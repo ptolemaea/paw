@@ -1,4 +1,4 @@
-  /* ---- SLOOP TIMELINE: the Timeline page and the Theme studio ---- */
+  /* ---- FABLETON: the Timeline page and the Theme studio ---- */
   body.tl [data-tab="song"], body.tl [data-tab="projects"] > .card:not(#bkgroup), body.tl nav [data-tab="sequencer"],
   body.tl .lvsecs, body.tl .lvplbox, body.tl .lvguide, body.tl [data-lvm="loop"], body.tl [data-lvm="song"], body.tl [data-lvm="songrec"], body.tlold #p-timeline > :not(#tlold), body:not(.tlold) #tlold { display: none !important; }
   #p-timeline, #p-theme { max-width: none; }
@@ -17,6 +17,10 @@
   #tlheads .hd[aria-selected=true] { background: var(--s2); }
   #tlheads .hd[aria-selected=true]::before { opacity: 1; }
   #tlheads .hd b { font-weight: 400; color: var(--fg); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tlheads .hd b { display: flex; gap: 6px; }
+  #tlheads .hd b span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  #tlheads .hd button.x { padding: 0 6px; color: var(--dim); background: none; border: 0; }
+  #tlheads .hd button.x:hover, #tlheads .hd button.x:focus-visible { color: var(--red); }
   #tlheads .hd .row { display: flex; gap: 4px; align-items: center; margin-top: 8px; }
   #tlheads .hd button { padding: 2px 8px; }
   #tlheads .hd button[aria-pressed=true] { background: var(--c); color: #000; }

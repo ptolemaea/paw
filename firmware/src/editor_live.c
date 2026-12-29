@@ -24,7 +24,7 @@
 #define ED_LIVE 77u
 UI_SMALL static void ed_live(const uint8_t *a, uint32_t na)
 {
-    uint32_t i, m = 0, s = 0, play;
+    uint32_t i, m = 0, so = 0, rc = 0, s = 0, play;
     if (na >= 2u) {
         switch (a[0]) {
         case 1:
@@ -39,6 +39,14 @@ UI_SMALL static void ed_live(const uint8_t *a, uint32_t na)
             }
             break;
         case 2:
+#if SLOOP_TIMELINE
+            /* (editor_tl.c ed_mute) */
+            if (na >= 4u && a[1] == LY_MIX && a[2] < 8u) {   /* mute / solo 1..4: those tracks, whatever the screen shows */
+                if (a[3] & 1u)
+                    ed_mute(TW(a[2] & 3u), a[2] >= 4u);
+                break;
+            }
+#endif
             if (na >= 4u && a[1] >= LY_SCALE && a[1] <= LY_SONG && a[2] < 16u)
                 layer_key(a[1], key_of_white(a[2]), a[3] & 1u);
             break;
@@ -62,30 +70,31 @@ UI_SMALL static void ed_live(const uint8_t *a, uint32_t na)
             break;
         case 6:                                         /* ROLL: the key 0x80 + note (keyboard_block leaves it alone) */
         case 7:                                         /* ERASE */
-            if (na >= (a[0] == 6u ? 5u : 4u) && a[1] < NTRK) {
-                track_t *t = &trk[a[1]];
+            if (na >= (a[0] == 6u ? 5u : 4u) && ED_TK(a[1])) {
+                uint32_t tk = TW(a[1]);
+                track_t *t = &trk[tk];
                 uint32_t nt = is_drum(t) ? a[2] & 15u : a[2] & 127u, down = a[a[0] == 6u ? 4 : 3] & 1u;
                 fm1_irq_off();
                 if (a[0] == 6u) {
                     for (i = 0; i < NROLL; i++)
-                        if (roll[i].on && roll[i].key == (0x80u | nt) && roll[i].trk == a[1])
+                        if (roll[i].on && roll[i].key == (0x80u | nt) && roll[i].trk == tk)
                             roll_end(i);
                     if (down)
                         roll_start(0x80u | nt, t, nt, a[3] & 3u);
                 } else if (down) {
-                    if (!erasing(t) || er_trk != a[1])
+                    if (!erasing(t) || er_trk != tk)
                         undo_erase_sess = (undo_sess += 4u) | 2u;
-                    if (er_trk != a[1]) {
+                    if (er_trk != tk) {
                         er_lanes = 0;
                         er_notes[0] = er_notes[1] = er_notes[2] = er_notes[3] = 0;
-                        er_trk = (uint8_t)a[1];
+                        er_trk = (uint8_t)tk;
                     }
                     if (is_drum(t))
                         er_lanes |= (uint16_t)(1u << nt);
                     else
                         er_notes[nt >> 5] |= 1u << (nt & 31u);
                     erase_now(t);
-                } else if (er_trk == a[1]) {
+                } else if (er_trk == tk) {
                     if (is_drum(t))
                         er_lanes &= (uint16_t)~(1u << nt);
                     else
@@ -95,15 +104,15 @@ UI_SMALL static void ed_live(const uint8_t *a, uint32_t na)
             }
             break;
         case 8:                                         /* the pattern: each change one undo */
-            if (na >= 4u && a[1] < NTRK) {
+            if (na >= 4u && ED_TK(a[1])) {
                 int32_t d = a[3] & 1u ? 1 : -1;
                 ui.step_sess = 0;
                 if (a[2] == 0u)
-                    pattern_rotate(&trk[a[1]], d);
+                    pattern_rotate(&trk[TW(a[1])], d);
                 else if (a[2] == 1u && !SLOOP_TIMELINE)
-                    pattern_length(&trk[a[1]], d);
+                    pattern_length(&trk[TW(a[1])], d);
                 else if (a[2] == 2u)
-                    pattern_transpose(&trk[a[1]], d);
+                    pattern_transpose(&trk[TW(a[1])], d);
                 ui.step_sess = 0;
                 sync_reload = 1;
             }
@@ -149,8 +158,10 @@ UI_SMALL static void ed_live(const uint8_t *a, uint32_t na)
             break;
         }
     }
-    for (i = 0; i < NTRK; i++) {
-        m |= (trk[i].p[P_MUTE] != 0) << i;
+    for (i = 0; i < NTRK0; i++) {                       /* (tracks 1..4; the added ones: TRACK, TL) */
+        m |= (trk[TW(i)].p[P_MUTE] != 0) << i;
+        so |= ((song.solo >> TW(i)) & 1u) << i;
+        rc |= ((song.rec >> TW(i)) & 1u) << i;
     }
     ed_b(a[0]);
 #if SLOOP_TIMELINE                                          /* (no sections: song mode, playing the song) */
@@ -170,9 +181,9 @@ UI_SMALL static void ed_live(const uint8_t *a, uint32_t na)
     ed_b(chain_i);
 #endif
     ed_b(m);
-    ed_b(song.solo & 15u);
-    ed_b(song.rec & 15u);
-    ed_b(song.sel);
+    ed_b(so);
+    ed_b(rc);
+    ed_b(TC(song.sel));
     ed_b((uint32_t)(punch.req + 1));
     ed_b(clamp((int32_t)((song.cpu_q8 * 100u) >> 8), 0, 127));
 #if SLOOP_TIMELINE
@@ -185,10 +196,10 @@ UI_SMALL static void ed_live(const uint8_t *a, uint32_t na)
     ed_b(arrangement.entry[arrangement_clock.index % ARR_STEPS].bars);
     ed_b(arrangement_ready() & 15u);
 #endif
-    for (i = 0; i < NTRK; i++) {
-        int32_t pk = i == TRK_DRUM ? drums.peak : trk[i].peak, lg = 0;
-        ed_b(trk[i].seq_idx);
-        ed_b(trk_len(&trk[i]));
+    for (i = 0; i < NTRK0; i++) {
+        int32_t pk = i == 3u ? drums.peak : trk[TW(i)].peak, lg = 0;
+        ed_b(trk[TW(i)].seq_idx);
+        ed_b(trk_len(&trk[TW(i)]));
         if (pk >= 64) {
             while ((pk >> lg) > 1)
                 lg++;

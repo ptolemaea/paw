@@ -148,6 +148,7 @@ function stSkin() {
   document.body.classList.toggle("skin", on); document.body.classList.toggle("skinlight", on && THEME.light(T.bg));
   r.setProperty("color-scheme", on && THEME.light(T.bg) ? "light" : "dark");
   T.trk.forEach((c, k) => { TLC[k] = on ? THEME.hex(c) : ["#287cff", "#1ecc70", "#ffc618", "#ff621a"][k]; });
+  tlMore(T.trk).forEach((c, k) => { TLC[4 + k] = on ? THEME.hex(c) : TLADD[k]; });   /* tracks 5 to 8 */
   stStore.set("skin", on);
 }
 
@@ -169,7 +170,7 @@ async function stReadSlots() {
 }
 function stSlots() {
   const ok = tlOk(), box = $("tsslots");
-  $("tsdev").textContent = ok ? "Eight places on the FM-1. HOME held, COLOR walks through them." : dev && dev.info ? "This FM-1 runs another version of SLOOP. Install SLOOP TIMELINE to keep themes on it." : "Connect the FM-1 to keep up to eight themes on it. You can make and share themes without it.";
+  $("tsdev").textContent = ok ? "Eight places on the FM-1. HOME held, COLOR walks through them." : dev && dev.info ? "This FM-1 runs SLOOP. Install Fableton to keep themes on it." : "Connect the FM-1 to keep up to eight themes on it. You can make and share themes without it.";
   $("tslive").disabled = !ok;
   if (!ok || !ST.slots) { box.replaceChildren(); return; }
   box.replaceChildren(...ST.slots.map((s, k) => {

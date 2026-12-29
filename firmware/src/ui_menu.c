@@ -151,15 +151,22 @@ UI_SMALL static void draw_menu(void)
         cv_begin(240, pass ? 95u : 124u, C_BLACK);
         cv_oy = pass ? -124 : 0;
         if (ui.menu == 2) {
-            cv_text(4, 4, &FONT_L, "SLOOP", C_WHITE);
-            cv_rect(96, 10, 8, 4, TE_COL[0]), cv_rect(96, 16, 12, 4, TE_COL[1]);   /* the sail */
-            cv_rect(96, 22, 16, 4, TE_COL[2]), cv_rect(96, 28, 20, 4, TE_COL[3]);
-            cv_text(4, 36, &FONT_S, SLOOP_TIMELINE ? "BASED ON SLOOP 2.8.5, FELUCCA" : "BASED ON FELUCCA", C_AMB);
+            i = SLOOP_TIMELINE ? 144u : 96u;
+            cv_text(4, 4, &FONT_L, SLOOP_TIMELINE ? "FABLETON" : "SLOOP", C_WHITE);
+            cv_rect((int32_t)i, 10, 8, 4, TE_COL[0]), cv_rect((int32_t)i, 16, 12, 4, TE_COL[1]);   /* the sail */
+            cv_rect((int32_t)i, 22, 16, 4, TE_COL[2]), cv_rect((int32_t)i, 28, 20, 4, TE_COL[3]);
+            cv_text(4, 36, &FONT_S, SLOOP_TIMELINE ? "BY PTOLEMAEA" : "BASED ON FELUCCA", C_AMB);
             cv_text(4, 54, &FONT_S, FELUCCA_VERSION, C_HI);
             cv_text(236 - text_w(&FONT_S, __DATE__), 54, &FONT_S, __DATE__, C_GRAY);   /* build date */
+#if SLOOP_TIMELINE                                      /* Fableton's source, then what it is built on: SLOOP, and SLOOP on Felucca */
+            cv_text(4, 72, &FONT_S, "BUILT ON SLOOP 2.8.5, ISOD89", C_HI);
+            cv_text(4, 88, &FONT_S, "AND FELUCCA BY LEO KUROSHITA,", C_HI);
+            cv_text(4, 104, &FONT_S, "H\xDCGELTON", C_HI);
+#else
             cv_text(cv_text(4, 72, &FONT_S, "LEO KUROSHITA", C_HI) + 8, 72, &FONT_S, "@KUROGEDELIC", C_AMB);
             cv_text(4, 88, &FONT_S, "H\xDCGELTON INSTRUMENTS", C_HI);   /* Latin-1 U-umlaut */
             cv_text(4, 104, &FONT_S, "HUGELTON.COM", C_AMB);
+#endif
 #if FELUCCA_CPU1
             {
                 char sv[12];
@@ -171,8 +178,8 @@ UI_SMALL static void draw_menu(void)
 #if FELUCCA_CPU1                                    /* (the host tests include this file without cpu1.c) */
             cv_text(236 - text_w(&FONT_S, cpu1_label()), 119, &FONT_S, cpu1_label(), C_AMB);   /* 2 CORES / 1 CORE (cpu1.c) */
 #endif
-            cv_text(4, 132, &FONT_S, "GITHUB.COM/ISOD89/SLOOP-FM1", C_AMB);   /* (the source of SLOOP) */
-            cv_text(4, 146, &FONT_S, "FONT: TERMINUS (OFL)", C_DIM);
+            cv_text(4, 132, &FONT_S, SLOOP_TIMELINE ? "GITHUB.COM/PTOLEMAEA" : "GITHUB.COM/ISOD89/SLOOP-FM1", C_AMB);   /* (the source) */
+            cv_text(4, 146, &FONT_S, SLOOP_TIMELINE ? "FONT: TERMINUS, MANROPE (OFL)" : "FONT: TERMINUS (OFL)", C_DIM);
             cv_text(4, 159, &FONT_S, "SAMPLES: VERSILIAN (CC0)", C_DIM);
             cv_text(4, 172, &FONT_S, "+ SONIC PI (CC0)", C_DIM);
             cv_text(4, 185, &FONT_S, "PHASE: CRISPYZEBRA (GPL)", C_DIM);

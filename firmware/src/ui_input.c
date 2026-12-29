@@ -159,10 +159,11 @@ UI_SMALL static uint32_t keys_lit(void)
             return (blink ? scale_keys(1) : 0u) | keys_sounding(t) | fm1_in.notes;
         return scale_keys(0) & ~(blink ? 0u : scale_keys(1));
     case LY_MIX:                                   /* tracks heard: 1..4; soloed: 5..8; a fill: 9, armed / on: 10; tap: the beat */
-        for (i = 0; i < 4u; i++) {
-            if (!trk_silent(&trk[i]))
+        for (i = 0; i < 4u; i++) {                 /* (the four rows on the screen) */
+            uint32_t q = trk_at(trk_row0() + i);
+            if (!trk_silent(&trk[q]))
                 m |= 1u << key_of_white(i);
-            if ((song.solo >> i) & 1u)
+            if ((song.solo >> q) & 1u)
                 m |= 1u << key_of_white(4u + i);
         }
         if (fill_now)
@@ -560,7 +561,7 @@ UI_SMALL static void project_new(void)
         track_defaults(t);
         if (SLOOP_TIMELINE)
             t->p[P_SLEN] = NSTEP, t->p[P_SDIV] = 2;     /* (the ring) */
-        if (i < NPART) {
+        if (i < NPART && trk_has(i)) {
             set_engine_of(t, TRK_DEF[i][0]);
             apply_preset_to(t, TRK_DEF[i][1]);
         }
@@ -602,9 +603,13 @@ UI_SMALL static void edit_param(uint32_t slot, int32_t steps)
         if (slot == 0u && !is_drum(TSEL)) {
             uint32_t total, cur = preset_pos(&total);
             if (total)
-                preset_go((uint32_t)(((int32_t)cur + steps % (int32_t)total + (int32_t)total) % (int32_t)total));
+                preset_go(preset_step(cur, steps, total));
         } else if (slot == 1u && !is_drum(TSEL)) {
-            select_engine((TSEL->eng_req + (steps > 0 ? 1u : NENGINES - 1u)) % NENGINES);
+            uint32_t e = TSEL->eng_req;
+            do
+                e = (e + (steps > 0 ? 1u : NENGINES - 1u)) % NENGINES;
+            while (SLOOP_TIMELINE && !eng_fits(TSEL, e));
+            select_engine(e);
         } else if (slot == 3u && !is_drum(TSEL)) {          /* (2.7) KNOB 4: FAV, right adds the sound, left removes it */
             fav_toggle(steps > 0);
         }
@@ -681,7 +686,7 @@ UI_SMALL static void edit_param(uint32_t slot, int32_t steps)
     case G_CLRSEQ:
         *vp = 0;
 #if SLOOP_TIMELINE
-        tl_clear_track(song.sel % NTRK);
+        tl_clear_track(song.sel);
         ui_message("TRACK CLEARED");
         break;
 #endif
@@ -718,6 +723,7 @@ UI_SMALL static void edit_param(uint32_t slot, int32_t steps)
                 tl_wipe(k, 0, TL_BARS);
             memset(tl.mk, 0, sizeof tl.mk);
             tl.lp_on = 0, tl.lp_a = 0, tl.lp_n = 4;
+            tl.add = 0;                                 /* (the four tracks every song starts with) */
         }
         fm1_irq_on();
         tl_cur = 0;
@@ -784,7 +790,7 @@ UI_SMALL static void midi_entry(void)                              /* (top of ui
                                                          * than the one recording: nothing is recorded, say why (once a
                                                          * take, and not when MIDI plays that track too: an external
                                                          * sequencer on the other tracks does not flash it) */
-                char b[2] = {(char)('1' + tr), 0};
+                char b[2] = {(char)('1' + trk_pos(tr)), 0};
                 ui_say("MIDI PLAYS TRACK ", b);
                 rh_st = 2;
             } else if (rec_arm && tr == rec_trk) {
@@ -794,7 +800,7 @@ UI_SMALL static void midi_entry(void)                              /* (top of ui
         }
         if (&trk[tr] != t) {
             if (!song.playing) {
-                char b[2] = {(char)('1' + tr), 0};
+                char b[2] = {(char)('1' + trk_pos(tr)), 0};
                 ui_say("MIDI PLAYS TRACK ", b);
             }
             continue;
@@ -1192,7 +1198,7 @@ UI_SMALL static void holds_input(uint32_t pressed, uint32_t now_ms)
         t->nheld = 0;                                     /* and the latched arp chord */
         t->arp_phys = 0;
         fm1_irq_on();
-        b[0] = (char)('1' + ui.hold_trk);
+        b[0] = (char)('1' + trk_pos(ui.hold_trk));
         ui_say("TRACK ", b);
         ui.hold_kind = 0;
         rec_on = 0;                                       /* (until REC is up: nothing more) */
@@ -1432,10 +1438,10 @@ UI_SMALL static void ui_input(void)
         if (is_drum(TSEL))
             TDRUM->p[P_E0] = (int16_t)clamp(TDRUM->p[P_E0] + s, 0, DRUM_KITS - 1);
         else if (total)
-            preset_go((uint32_t)(((int32_t)cur + s % (int32_t)total + (int32_t)total) % (int32_t)total));
+            preset_go(preset_step(cur, s, total));
     }
     if ((s = panel_enc(EN_ALGO)) != 0 && !ft_on)     /* ALGORITHM: the selected track, on every page (not in a take) */
-        track_select((uint32_t)clamp((int32_t)song.sel + (s > 0 ? 1 : -1), 0, NTRK - 1));
+        track_step(s);
 #if !SLOOP_TIMELINE
     if (vis_shown() && !rec_wait && !ft_on) {           /* the visualiser: SELECT its style; KNOB 1..4 (the TRACKS
                                                          * screen's, out of sight) do nothing */

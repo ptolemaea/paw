@@ -647,6 +647,19 @@ static void sound_change(track_t *t)
 static void engine_block(track_t *t)
 {
     uint32_t i, any = 0;
+#if SLOOP_TIMELINE
+    if (!trk_has((uint32_t)(t - trk))) {                /* a track taken out: its last notes over, its room is given back */
+        for (i = 0; i < NVOICE; i++)
+            any |= t->v[i].active;
+        if (!any) {
+            (void)eng_take(t, 0);
+            t->engine = 0;
+            t->xf_on = t->pold = 0;
+            t->xp_n = 0;
+        }
+        return;
+    }
+#endif
     if (t->xf_on || t->eng_req != t->engine || t->pold) {
         if (!t->xf_on) {
             for (i = 0; i < NVOICE; i++)
@@ -668,6 +681,12 @@ static void engine_block(track_t *t)
         if (t->xf_on && t->eng_req == ENGI_FM6 && ((fm6_pend >> ((uint32_t)(t - trk) % NPART)) & 1u))
             return;                                     /* (2.6) FM6: the new notes wait for the preset's patch
                                                          * (eng_fm6.c fm6_poll, main loop): not a note of the old */
+#if SLOOP_TIMELINE
+        if (!eng_take(t, t->eng_req % NENGINES)) {
+            t->xf_on = 1, t->xf = 0;                    /* (its room comes back when another part has faded: the notes wait) */
+            return;
+        }
+#endif
         t->engine = t->eng_req % NENGINES;
         t->xf_on = 0;
         t->pold = 0;

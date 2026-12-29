@@ -192,7 +192,7 @@ run "regression: target cost of the render loops" python3 tests/target_budget.py
 # split of the units against none) under every mode of the host double of core 1, and under ThreadSanitizer
 run "the render split over the two cores: every mode of the second core's host double (tests/cpu1_modes.sh)" sh tests/cpu1_modes.sh
 
-run "SLOOP TIMELINE: engine, UI, companion (tests/run_timeline.sh)" sh tests/run_timeline.sh
+run "FABLETON: engine, UI, companion (tests/run_timeline.sh)" sh tests/run_timeline.sh
 run "installer CLI (fm1_install.py) against a simulated FM-1" python3 tests/install_test.py
 run "the offline editor (one file, nothing next to it); the offline site (sw.js, manifest)" python3 tests/site_test.py
 

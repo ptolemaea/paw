@@ -10,6 +10,10 @@
 #include <assert.h>
 static void ui_message(const char *s) { (void)s; }
 static uint8_t sync_reload;
+static uint32_t def_sounds;
+static void tl_def_sound(uint32_t k) { trk[k].eng_req = 0; def_sounds++; }
+static int song_ok(void) { return tl_blocks_ok(tl_heap, tl_top) && tl_cells_ok(tl.c[0], NTRK * TL_BARS); }
+static void all_tracks(void) { tl.add = 15; tl_reload(); }   /* the song has eight */
 static int fails;
 static void check(int ok, const char *w) { printf("timeline: %-78s %s\n", w, ok ? "ok" : "FAIL"); fails += !ok; }
 typedef struct { uint32_t beat, pos, note; int bar; } ev_t;
@@ -33,7 +37,7 @@ static void reset(void)
     tl_blank();
     for (i = 0; i < NTRK; i++) { steps_clear(&trk[i]); trk[i].p[P_VOICE] = V_POLY; }
     memset(&drums, 0, sizeof drums); drums.set = -2;
-    song.g[G_BPM] = 240; song.rec = 0; rec_wait = 0; song.sel = 3; rec_tempo = 1; rec_count = 0;
+    song.g[G_BPM] = 240; song.rec = 0; rec_wait = 0; song.sel = TRK_DRUM; rec_tempo = 1; rec_count = 0;
     nev = 0; undo_sess = 1; fm1_in.notes = fm1_in.buttons = 0; kb_prev = 0;
     tl_service();
 }
@@ -68,7 +72,7 @@ int main(void)
     {   /* pack / unpack */
         uint8_t a[TL_ENC_MAX], b[TL_ENC_MAX]; int ok = 1; uint32_t mx = 0, sum = 0;
         for (i = 0; i < 4000 && ok; i++) {
-            track_t *t = &trk[i & 3]; uint32_t na, nb, h; step_t s[16]; int8_t mu[16];
+            track_t *t = &trk[i % NTRK]; uint32_t na, nb, h; step_t s[16]; int8_t mu[16];
             rnd_bar(t, 16); memcpy(s, &t->step[16], sizeof s); memcpy(mu, &t->micro[16], 16);
             na = tl_encode(t, 16, a); if (na > mx) mx = na; sum += na;
             h = tl_store(a, na); if (!na) continue;
@@ -126,20 +130,21 @@ int main(void)
     }
     reset();
     for (k = 1; k <= 6; k++) {   /* overdub in a loop: a hit a pass, each stays */
-        int ok; char w[90]; uint32_t l; reset(); song.sel = 3; tl_loop_set(8, (int)k, 1); tl_cur = 8; tl_service(); rec_wait = 1; transport_req = 1; ms(2);
+        int ok; char w[90]; uint32_t l; reset(); song.sel = TRK_DRUM; tl_loop_set(8, (int)k, 1); tl_cur = 8; tl_service(); rec_wait = 1; transport_req = 1; ms(2);
         for (l = 0; l < 4; l++) { drum_input(l, LV_NORM, 0, 1); bars(k); }
         seq_stop(); song.rec = 0; tl_service(); tl_service();
         for (n = 0, l = 0; l < k; l++) { uint32_t s; tl_cur = (uint16_t)(8 + l); tl_service(); for (s = 0; s < 16; s++) n |= dstep_mask(&TDRUM->dstep[((8 + l) & 3) * 16 + s]); }
         ok = n == 15u && tl_end >= 9 && tl_end <= 8 + k; snprintf(w, sizeof w, "overdub in a loop of %u bars: the hits of four passes are all there", k); check(ok, w);
     }
     reset();
-    {   /* the clip operations against a plain model: 6000 random ones, with undo and redo */
+    {   /* the clip operations against a plain model: 6000 random ones on eight tracks, with undo and redo */
+        all_tracks();
         static uint8_t cl[NTRK][TL_BARS]; int ok = 1; uint32_t op, cnt[12] = {0};
         (void)cl;
-        for (i = 0; i < 60; i++) { song.sel = R(4); tl_cur = R(60); tl_service(); rnd_bar(TSEL, (tl_cur & 3) * 16); tl_service(); }
+        for (i = 0; i < 60; i++) { song.sel = R(NTRK); tl_cur = R(60); tl_service(); rnd_bar(TSEL, (tl_cur & 3) * 16); tl_service(); }
         for (op = 0; op < 6000 && ok; op++) {
             static tl_song_t before; uint32_t o = R(12), a, e, t; int32_t s; int did = 0;
-            song.sel = R(4); tl_cur = R(90); tl_service(); t = song.sel; before = tl; fm1_ms += 2000;
+            song.sel = R(NTRK); tl_cur = R(90); tl_service(); t = song.sel; before = tl; fm1_ms += 2000;
             if (o == 0 && tl_clip(&tl, t, tl_cur, &a, &e)) { s = (int32_t)R(30) - 15; did = tl_knob(TO_MOVE, s); s = clamp(s, -(int)a, (int)(TL_BARS - e)); for (n = 0; n < e - a; n++) ok &= (tl.c[t][(int)a + s + (int)n] & TLC_H) == (before.c[t][a + n] & TLC_H); }
             else if (o == 1 && tl_clip(&tl, t, tl_cur, &a, &e)) { s = (int32_t)R(20) - 10; did = tl_knob(TO_LEN, s); s = clamp(s, 1 - (int)(e - a), (int)(TL_BARS - e)); for (n = 0; (int)n < (int)(e - a) + s; n++) ok &= (tl.c[t][a + n] & TLC_H) == (before.c[t][a + n % (e - a)] & TLC_H); { uint32_t a2, e2; ok &= tl_clip(&tl, t, a, &a2, &e2) && a2 == a && e2 == (uint32_t)((int)e + s); } }
             else if (o == 2) did = tl_knob(TO_COPY, (int)R(4));
@@ -147,17 +152,17 @@ int main(void)
             else if (o == 4 && R(3) == 0) did = tl_del();
             else if (o == 5) did = tl_dup();
             else if (o == 6) { if (tl_copy()) { tl_cur = R(90); before = tl; did = tl_paste() == 1; } }
-            else if (o == 7) { tl_loop_set(R(60), 1 + R(8), R(2)); before = tl; did = tl_insert(); if (did) for (t = 0; t < 4; t++) for (n = tl_cur; n + tl.lp_n < TL_BARS; n++) ok &= (tl.c[t][n + tl.lp_n] & TLC_H) == (before.c[t][n] & TLC_H); }
+            else if (o == 7) { tl_loop_set(R(60), 1 + R(8), R(2)); before = tl; did = tl_insert(); if (did) for (t = 0; t < NTRK; t++) for (n = tl_cur; n + tl.lp_n < TL_BARS; n++) ok &= (tl.c[t][n + tl.lp_n] & TLC_H) == (before.c[t][n] & TLC_H); }
             else if (o == 8 && R(3) == 0) { before = tl; did = tl_del_time(); }
-            else if (o == 9 && R(2)) { before = tl; did = tl_dup_time(); if (did) for (t = 0; t < 4; t++) for (n = 0; n < tl.lp_n; n++) ok &= (tl.c[t][tl.lp_a + n] & TLC_H) == (before.c[t][before.lp_a + n] & TLC_H); }
+            else if (o == 9 && R(2)) { before = tl; did = tl_dup_time(); if (did) for (t = 0; t < NTRK; t++) for (n = 0; n < tl.lp_n; n++) ok &= (tl.c[t][tl.lp_a + n] & TLC_H) == (before.c[t][before.lp_a + n] & TLC_H); }
             else if (o == 10) { rnd_bar(TSEL, (tl_cur & 3) * 16); undo_mark(TSEL, undo_sess += 4); tl_service(); }
             else if (o == 11) { if (undo_swap(0)) { if (R(2)) undo_swap(1); } }
             cnt[o] += (uint32_t)did;
             if (did && ok) { static tl_song_t af; af = tl; ok = undo_swap(0) && !memcmp(&tl.c, &before.c, sizeof tl.c); if (ok) ok = undo_swap(1) && !memcmp(&tl, &af, sizeof tl); }
-            for (t = 0; t < 4 && ok; t++) for (n = 0; n < TL_BARS; n++) {   /* every map: a clip starts with its start, blocks exist */
+            for (t = 0; t < NTRK && ok; t++) for (n = 0; n < TL_BARS; n++) {   /* every map: a clip starts with its start, blocks exist */
                 uint16_t c = tl.c[t][n]; ok &= !(c & TLC_H) || ((c & TLC_IN) && tl_h_ok(c & TLC_H));
                 ok &= !((c & TLC_IN) && !(c & TLC_ST) && (!n || !used_of(tl.c[t][n - 1]))); ok &= !(!(c & TLC_IN) && c); }
-            ok &= tl_song_ok(&tl, tl_heap, tl_top);
+            ok &= song_ok();
             if (!ok) printf("op %u kind %u\n", op, o);
         }
         printf("timeline: done:"); for (i = 0; i < 12; i++) printf(" %u", cnt[i]); printf("\n");
@@ -166,21 +171,46 @@ int main(void)
     reset();
     {   /* full: every bar different and dense */
         uint32_t w = 0; int ok = 1; static uint8_t enc[NTRK][TL_BARS][TL_ENC_MAX]; static uint16_t ln[NTRK][TL_BARS];
-        for (i = 0; i < 200 && !tl_full; i++) for (k = 0; k < 4 && !tl_full; k++) { song.sel = k; tl_cur = (uint16_t)i; tl_service(); undo_mark(TSEL, undo_sess += 4); rnd_bar(TSEL, (i & 3) * 16); ln[k][i] = (uint16_t)tl_encode(TSEL, (i & 3) * 16, enc[k][i]); tl_service(); if (!tl_full) w++; }
+        all_tracks();
+        for (i = 0; i < 200 && !tl_full; i++) for (k = 0; k < NTRK && !tl_full; k++) { song.sel = k; tl_cur = (uint16_t)i; tl_service(); undo_mark(TSEL, undo_sess += 4); rnd_bar(TSEL, (i & 3) * 16); ln[k][i] = (uint16_t)tl_encode(TSEL, (i & 3) * 16, enc[k][i]); tl_service(); if (!tl_full) w++; }
         printf("timeline: %u dense random bars, all different, fit (heap %u of %u words)\n", w, tl_top, TL_HEAPW);
         check(tl_full && w > 120, "the heap full: it says so, nothing breaks");
-        for (n = 0, k = 0; k < 4; k++) for (i = 0; i < 200; i++) { uint32_t h = tl.c[k][i] & TLC_H; if (h) { ok &= tl_len(h) == ln[k][i] && !memcmp(tl_data(h), enc[k][i], ln[k][i]); n++; } }
+        for (n = 0, k = 0; k < NTRK; k++) for (i = 0; i < 200; i++) { uint32_t h = tl.c[k][i] & TLC_H; if (h) { ok &= tl_len(h) == ln[k][i] && !memcmp(tl_data(h), enc[k][i], ln[k][i]); n++; } }
         check(ok && n >= w, "every bar that fitted is intact");
-        check(tl_song_ok(&tl, tl_heap, tl_top), "the full song checks out");
-        tl_heap[0] ^= 1u << 20; check(!tl_song_ok(&tl, tl_heap, tl_top), "a damaged one does not"); tl_heap[0] ^= 1u << 20;
+        check(song_ok(), "the full song checks out");
+        tl_heap[0] ^= 1u << 20; check(!song_ok(), "a damaged one does not"); tl_heap[0] ^= 1u << 20;
     }
     {   /* a real song's size: eight-note lines and a beat, every bar different */
         reset(); tl_full = 0;
-        for (i = 0; i < 200 && !tl_full; i++) for (k = 0; k < 4 && !tl_full; k++) { uint32_t s; track_t *t; song.sel = k; tl_cur = (uint16_t)i; tl_service(); t = TSEL;
+        for (i = 0; i < 200 && !tl_full; i++) for (k = 0; k < 4 && !tl_full; k++) { uint32_t s; track_t *t; song.sel = TW(k); tl_cur = (uint16_t)i; tl_service(); t = TSEL;
             for (s = 0; s < 16; s++) { uint32_t x = (i & 3) * 16 + s; if (k == 3) { memset(&t->dstep[x], 0, 10); if (!(s & 1)) dstep_set(&t->dstep[x], 8, LV_NORM, 0); if (R(4) == 0) dstep_set(&t->dstep[x], R(6), LV_NORM, 0); } else { memset(&t->step[x], 0, 10); t->step[x].time = (s & 1) ? ST_TIE : ST_NOTE; if (!(s & 1)) { t->step[x].n = 1; t->step[x].note[0] = 40 + R(40); t->step[x].vel = 100; } } }
             tl_service(); }
         printf("timeline: 8 notes a bar and a beat, never the same bar twice: %u bars of 200 fit\n", i);
         check(i >= 100, "over 100 bars of four tracks with no bar repeated fit in memory");
+    }
+    {   /* tracks 5 to 8: added, played with the others, gone and back with undo and redo */
+        int ok; uint32_t a, e, q, on;
+        reset(); check(trk_count() == 4 && trk_at(3) == TRK_DRUM && !trk_has(3), "a new song has four tracks, the drums the fourth");
+        tl_edit(); tl.add = 1; tl_reload(); check(trk_count() == 5 && trk_at(4) == 3 && trk_pos(3) == 4, "a fifth track, below the drums");
+        song.sel = 3; tl_cur = 0; tl_service(); trk[3].step[0].time = ST_NOTE; trk[3].step[0].n = 1; trk[3].step[0].note[0] = 60; trk[3].step[0].vel = 100; tl_service(); check(tl_clip(&tl, 3, 0, &a, &e) && e == 1, "notes on it are a clip of its own");
+        seq_start(); for (on = 0, i = 0; i < 20; i++) { block(); on |= trk[3].v[0].active; } check(on, "it plays"); seq_stop(); ms(80);
+        undo_mark(TSEL, undo_sess += 4); tl_wipe(3, 0, TL_BARS); tl.add = 0; tl_reload(); tl_service(); ok = trk_count() == 4 && song.sel == TRK_DRUM && track_empty(&trk[3]) && tl_end == 0; check(ok, "taken out: its clips too, another one is selected");
+        check(undo_swap(0) && trk_count() == 5 && tl_clip(&tl, 3, 0, &a, &e) && trk[3].step[0].note[0] == 60, "undo: it is back, with its notes"); check(undo_swap(1) && trk_count() == 4 && tl_end == 0, "redo: gone again"); undo_swap(0);
+        /* the room of the big engines: every order of 20000 changes ends with every part on what it asked for, none on top of another */
+        all_tracks(); ok = 1;
+        for (i = 0; i < 20000 && ok; i++) {
+            uint32_t t = R(NPART), en = R(4) ? (const uint8_t[]){ENGI_FM6, ENGI_GRAIN, ENGI_PHYS, ENGI_DRAWBAR}[R(4)] : R(NENGINES), used = 0;
+            if (R(9) == 0) { tl.add ^= (uint8_t)(1u << R(4)); tl_tracks(); }
+            if (trk_has(t) && eng_fits(&trk[t], en)) trk[t].eng_req = (uint8_t)en;
+            if (trk_has(t) && R(3) == 0) { trk[t].p[P_E0] = 0; trk_note_on(&trk[t], 48 + R(24), 100); }
+            for (q = R(12); q; q--) block();
+            if (R(20) == 0) { panic_req = 255; for (q = 0; q < 700; q++) block();
+                for (t = 0; t < NPART; t++) { uint32_t m = eng_arena_at[t] ? ((1u << eng_arena_q[t]) - 1u) << (eng_arena_at[t] - 1u) : 0u; ok &= !(m & used); used |= m; if (trk_has(t)) ok &= trk[t].engine == trk[t].eng_req && eng_arena_q[t] == eng_size(trk[t].engine); else ok &= !m; } }
+        }
+        check(ok, "GRAIN, PHYS, FM6 and WHEEL share their room among seven parts: 20000 changes while playing, none in another's way");
+        /* STUT: four buffers, eight tracks */
+        reset(); all_tracks(); for (k = 0; k < NTRK; k++) trk[k].p[P_SLCR] = SL_STUT; block(); for (n = 0, q = 0, k = 0; k < NTRK; k++) { n += sl_at[k] != 0; if (sl_at[k]) ok &= !((q >> sl_at[k]) & 1u), q |= 1u << sl_at[k]; } trk[0].p[P_SLCR] = 0; block(); block();
+        check(ok && n == 4 && !sl_at[0] && sl_at[4], "STUT: four tracks repeat at once, a fifth gets the place of one that stops"); for (k = 0; k < NTRK; k++) trk[k].p[P_SLCR] = 0;
     }
     printf("timeline: %s\n", fails ? "FAILED" : "all ok");
     return fails != 0;

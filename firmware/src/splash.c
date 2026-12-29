@@ -4,6 +4,29 @@
 #ifndef UI_SMALL                 /* (2.7) compiled for size: not the audio path (gfx.c UI_SMALL); the host tests: nothing */
 #define UI_SMALL
 #endif
+#if SLOOP_TIMELINE
+/* FABLETON: black, the name in white with pink notes in its o, who made it in pink, and what it is built on
+ * (tools/gen_splash.py draws it) */
+#include "fableton_splash.h"
+UI_SMALL static void sloop_splash(void)
+{
+    uint32_t y, i = 0, n = 0, c = 0, k;
+    for (y = 0; y < 240u; y += 120u) {
+        cv_begin(240, 120, C_BLACK);
+        for (k = 0; k < 240u * 120u; k++) {
+            while (!n && i < sizeof FB_SPLASH_RLE) {
+                c = FB_SPLASH_RLE[i] & 15u;
+                n = (uint32_t)(FB_SPLASH_RLE[i++] >> 4) + 1u;
+                if (c == 15u)
+                    c = 0, n *= 16u;
+            }
+            if (n)
+                n--, cv_px[k] = swap16(FB_SPLASH_PAL[c]);
+        }
+        cv_blit(0, y);
+    }
+}
+#else
 #ifndef FELUCCA_LOGO_TEXT       /* (2.7) 1: the boot logo as text, "S" and "LOOP" in the four track colours (4.6 KB of flash
                                  * less: tools/build.py builds so by itself when the flash is full) */
 #define FELUCCA_LOGO_TEXT 0
@@ -64,3 +87,4 @@ UI_SMALL static void sloop_splash(void)
     cv_text(120 - text_w(&FONT_S, "based on felucca") / 2, 18, &FONT_S, "based on felucca", RGB(96, 96, 104));
     cv_blit(0, 202);
 }
+#endif

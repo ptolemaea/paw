@@ -1,6 +1,6 @@
-    <!-- SLOOP TIMELINE: the song -->
+    <!-- FABLETON: the song -->
     <section class="panel" id="p-timeline" data-tab="timeline" data-dev hidden>
-      <div class="card" id="tlold"><h2>This FM-1 has no timeline yet</h2><p>It runs another version of SLOOP. Everything else here works with it; install SLOOP TIMELINE on the FM-1 for the song timeline and for custom themes.</p></div>
+      <div class="card" id="tlold"><h2>This FM-1 has no timeline yet</h2><p>It runs SLOOP. Everything else here works with it; install Fableton on the FM-1 for the song timeline and for custom themes.</p></div>
       <div class="tlbar" id="tltop">
         <span class="big" id="tlpos">1.1</span>
         <span class="grp"><button id="tlplay" class="pri">play</button><button id="tlrec" class="rec">rec</button></span>
@@ -16,6 +16,7 @@
         <div id="tlscroll" tabindex="0" role="application" aria-label="Song timeline. Arrow keys move the cursor, Space plays, Delete removes the clip."><canvas id="tlcv"></canvas><div id="tlwide"></div></div>
       </div>
       <div class="tlbar" style="margin-top:10px">
+        <span class="grp"><button id="tladd" title="A new synth track below the others, eight at most" hidden>+ track</button></span>
         <span class="grp"><button id="tldup">duplicate</button><button id="tlsplit">split</button><button id="tldel" class="warn">delete</button><button id="tlcopy">copy</button><button id="tlpaste">paste</button></span>
         <span class="grp"><button id="tlrep">repeat loop</button><button id="tlins">insert bars</button><button id="tlrem" class="warn">remove bars</button></span>
         <span class="dim" id="tlsay" role="status"></span>
@@ -29,12 +30,12 @@
         <h2>Song file</h2>
         <p class="dim">The FM-1 holds one song and saves it by itself when it is stopped. Keep the others here as files: sounds, mix, sections and every note.</p>
         <p class="bar"><button id="tlsave" class="pri">save song to file</button> <button id="tlopen">open song file</button> <button id="tlmidi">export MIDI for a DAW</button> <button id="tlkeep">save on the FM-1</button>
-          <input id="tlfile" type="file" accept=".slooptimeline,application/json" hidden> <span class="dim" id="tlmem"></span></p>
+          <input id="tlfile" type="file" accept=".fableton,.slooptimeline,application/json" hidden> <span class="dim" id="tlmem"></span></p>
         <progress id="tlprog" max="1" value="0" hidden></progress>
       </div>
       <div class="card" id="tldevkeys">
         <h2>On the FM-1 itself</h2>
-        <div class="tlkeys two"><div><kbd>SELECT</kbd><span class="dim">moves the cursor along the bars</span></div><div><kbd>ALGORITHM</kbd><span class="dim">picks the track: 1, 2, 3, drums</span></div><div><kbd>PRESETS</kbd><span class="dim">picks its sound</span></div><div><kbd>KNOB 1 to 4</kbd><span class="dim">move the clip, make it longer (it repeats), copy it, zoom</span></div><div><kbd>PLAY</kbd><span class="dim">plays from the cursor</span></div><div><kbd>REC</kbd><span class="dim">arms; your first note starts the take. REC again ends it, PLAY stops</span></div><div><kbd>SEQ</kbd><span class="dim">opens the clip's notes; HOME goes back</span></div><div><kbd>HOME</kbd><span class="dim">timeline, mixer, back to the play head</span></div><div><kbd>SAVE, tapped</kbd><span class="dim">saves the song</span></div><div><kbd>SAVE, held</kbd><span class="dim">every edit, named on the screen, one per white key: copy, paste, duplicate, delete, split, section names, loop, repeat, insert, remove, undo, redo</span></div><div><kbd>EDIT + OCT- / OCT+</kbd><span class="dim">undo, redo</span></div><div><kbd>HOME, held</kbd><span class="dim">the menu: colours, record count-in, record quantize</span></div></div>
+        <div class="tlkeys two"><div><kbd>SELECT</kbd><span class="dim">moves the cursor along the bars</span></div><div><kbd>ALGORITHM</kbd><span class="dim">picks the track</span></div><div><kbd>PRESETS</kbd><span class="dim">picks its sound</span></div><div><kbd>KNOB 1 to 4</kbd><span class="dim">move the clip, make it longer (it repeats), copy it, zoom</span></div><div><kbd>PLAY</kbd><span class="dim">plays from the cursor</span></div><div><kbd>REC</kbd><span class="dim">arms; your first note starts the take. REC again ends it, PLAY stops</span></div><div><kbd>SEQ</kbd><span class="dim">opens the clip's notes; HOME goes back</span></div><div><kbd>HOME</kbd><span class="dim">timeline, mixer, back to the play head</span></div><div><kbd>SAVE, tapped</kbd><span class="dim">saves the song</span></div><div><kbd>SAVE, held</kbd><span class="dim">every edit, named on the screen, one per white key: copy, paste, duplicate, delete, split, section names, loop, repeat, insert, remove, undo, redo, + track, - track</span></div><div><kbd>EDIT + OCT- / OCT+</kbd><span class="dim">undo, redo</span></div><div><kbd>HOME, held</kbd><span class="dim">the menu: colours, record count-in, record quantize</span></div></div>
       </div>
       <div class="card">
         <h2>Shortcuts here</h2>

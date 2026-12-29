@@ -43,6 +43,85 @@ typedef union {
     fm6_part_t fm6;                      /* eng_fm6.c: six notes and the operator buses */
     uint32_t phys[PHYS_ARENA / 4u];      /* eng_phys.c: two SYMP slots or three small ones */
 } eng_arena_t;
+#if SLOOP_TIMELINE
+/* FABLETON: seven parts share the room three had. A part holds an arena, or a quarter of one (FM6, WHEEL: their state is
+ * small), only while its engine needs it (voice.c engine_block takes and gives back: core 0, before the block's parts are
+ * handed out). eng_fits: what the UI asks before a sound: three arenas are enough for any three parts */
+#define ARENA_N 3u
+#define ARENA_W (PHYS_ARENA / 16u)                /* a quarter, in words */
+_Static_assert(sizeof(eng_arena_t) == 16u * ARENA_W && sizeof(fm6_part_t) <= 4u * ARENA_W && sizeof(drw_part_t) <= 4u * ARENA_W, "quarters");
+static uint32_t eng_arena[4u * ARENA_N][ARENA_W] __attribute__((section(".pool")));
+static uint8_t eng_arena_own[NPART];            /* the engine + 1 whose state is in it, 0 = none */
+static uint8_t eng_arena_at[NPART], eng_arena_q[NPART];   /* its first quarter + 1 (0: none), its quarters */
+static uint32_t eng_size(uint32_t e) { return e == ENGI_GRAIN || e == ENGI_PHYS ? 4u : e == ENGI_FM6 || e == ENGI_DRAWBAR ? 1u : 0u; }
+static int eng_fits(const track_t *t, uint32_t e)     /* room for engine e on t, with what the song's other tracks play? */
+{
+    uint32_t k, big = eng_size(e) == 4u, small = eng_size(e) == 1u;
+    if (!eng_size(e))
+        return 1;
+    for (k = 0; k < NPART; k++)
+        if (trk_has(k) && &trk[k] != t) {
+            big += eng_size(trk[k].eng_req) == 4u;
+            small += eng_size(trk[k].eng_req) == 1u;
+        }
+    return big + (small + 3u) / 4u <= ARENA_N;
+}
+static uint32_t eng_arena_find(uint32_t q, uint32_t below)   /* q free quarters side by side: the first + 1, 0 none */
+{
+    uint32_t k, used = 0, a;
+    for (k = 0; k < NPART; k++)
+        if (eng_arena_at[k])
+            used |= ((1u << eng_arena_q[k]) - 1u) << (eng_arena_at[k] - 1u);
+    if (q == 4u) {
+        for (a = ARENA_N; a-- > 0;)                   /* (the big ones from the end, the small ones from the start) */
+            if (!((used >> (4u * a)) & 15u))
+                return 4u * a + 1u;
+    } else {
+        for (a = 0; a < 4u * ARENA_N && a < below; a++)
+            if (!((used >> a) & 1u))
+                return a + 1u;
+    }
+    return 0;
+}
+static int eng_take(const track_t *t, uint32_t e)     /* part t goes to engine e: its room. 0: none yet (another part gives it back) */
+{
+    uint32_t p = (uint32_t)(t - trk), q = eng_size(e), k, n;
+    if (p >= NPART)
+        return 1;
+    if (eng_arena_q[p] == q && (!q || eng_arena_at[p]))
+        return 1;
+    eng_arena_at[p] = eng_arena_q[p] = eng_arena_own[p] = 0;
+    if (!q)
+        return 1;
+    n = eng_arena_find(q, 99u);
+    if (!n && q == 4u) {                              /* small ones scattered over two arenas: closed up */
+        for (k = 0; k < NPART; k++)
+            if (eng_arena_q[k] == 1u && (n = eng_arena_find(1u, eng_arena_at[k] - 1u)) != 0u) {
+                memcpy(eng_arena[n - 1u], eng_arena[eng_arena_at[k] - 1u], sizeof eng_arena[0]);
+                eng_arena_at[k] = (uint8_t)n;
+            }
+        n = eng_arena_find(q, 99u);
+    }
+    eng_arena_at[p] = (uint8_t)n;
+    eng_arena_q[p] = (uint8_t)(n ? q : 0u);
+    return n != 0u;
+}
+static void *eng_arena_of(const track_t *t, uint32_t eng)
+{
+    uint32_t p = (uint32_t)(t - trk), at;
+    if (p >= NPART)
+        return 0;
+    if (!eng_arena_at[p])
+        (void)eng_take(t, eng);                       /* (the tests: an engine set by hand) */
+    at = eng_arena_at[p] ? eng_arena_at[p] - 1u : 4u * (p % ARENA_N);
+    if (eng_arena_own[p] != eng + 1u) {
+        memset(eng_arena[at], 0, 4u * ARENA_W * eng_size(eng));
+        eng_arena_own[p] = (uint8_t)(eng + 1u);
+    }
+    return eng_arena[at];
+}
+#define ENG_ARENA(p) (eng_arena[eng_arena_at[(p) % NPART] ? eng_arena_at[(p) % NPART] - 1u : 0u])
+#else
 static eng_arena_t eng_arena[NPART] __attribute__((section(".pool")));
 static uint8_t eng_arena_own[NPART];            /* the engine + 1 whose state is in it, 0 = none */
 #ifdef ARENA_STATS
@@ -66,6 +145,8 @@ static void *eng_arena_of(const track_t *t, uint32_t eng)
     }
     return &eng_arena[p];
 }
+#define ENG_ARENA(p) (&eng_arena[(p) % NPART])
+#endif
 
 /* fx.c units_split: rendering t this block would draw rng() (libc.c), so t stays on core 0, where the draws
  * keep their order: a sounding voice's slot is not on the part's MODEL (phys_render resets it with a draw).
@@ -74,7 +155,7 @@ static int phys_render_draws(const track_t *t, int32_t model)   /* model: the MO
 {
     uint32_t p = (uint32_t)(t - trk), md = (uint32_t)model % PM_COUNT, big = md == PM_SYMP, i;
     uint32_t sz = big ? PHYS_SLOT_BIG : PHYS_SLOT_SMALL;
-    const uint8_t *a = (const uint8_t *)&eng_arena[p % NPART];
+    const uint8_t *a = (const uint8_t *)ENG_ARENA(p);
     if (p >= NPART)
         return 0;
     if (eng_arena_own[p] != ENGI_PHYS + 1u || phys_lay[p] != big + 1u)

@@ -122,7 +122,7 @@ function liShow() {
 async function tlBackup(arc) {
   if (!tlOk()) return arc;
   const o = { version: 1, song: null, themes: [], lights: null };
-  try { const img = await tlImage(); o.song = { crc: crc32(img), image: b64enc(img) }; } catch (e) { if (e.message !== TLRC[5]) throw e; o.nosong = true; } finally { tlProg(null); }
+  try { const { img, more } = await tlImage(); o.song = { crc: crc32(img), image: b64enc(img), ...(more ? { moreCrc: crc32(more), more: b64enc(more) } : {}) }; } catch (e) { if (e.message !== TLRC[5]) throw e; o.nosong = true; } finally { tlProg(null); }
   const r = new Reader(await thrq([0]));
   r.b();
   const n = r.b();
@@ -135,7 +135,7 @@ async function tlBackup(arc) {
 }
 function tlBackupCheck(file) {
   const o = file.timeline;
-  if (o && o.song) { const img = b64dec(o.song.image || ""); if (crc32(img) !== o.song.crc) throw new BackupError("bkBad", "the song is damaged"); }
+  if (o && o.song) { const img = b64dec(o.song.image || ""); if (crc32(img) !== o.song.crc || (o.song.more && crc32(b64dec(o.song.more)) !== o.song.moreCrc)) throw new BackupError("bkBad", "the song is damaged"); }
 }
 async function tlRestore(file) {
   const o = file.timeline;
@@ -146,6 +146,6 @@ async function tlRestore(file) {
     const a = await thrq([2, k, ...(o.themes[k] ? pack7(b64dec(o.themes[k])) : [])], { timeout: 2500, retries: 0 });
     if (a[1]) throw new BackupError("bkWrite", `theme ${k + 1} rc ${a[1]}`);
   }
-  if (o.song) { try { await tlSend(b64dec(o.song.image)); } finally { tlProg(null); } }
+  if (o.song) { try { await tlSend(b64dec(o.song.image), o.song.more ? b64dec(o.song.more) : null); } finally { tlProg(null); } }
   TS.dev = null; ST.dev = null; LI.dev = null;      /* (read again) */
 }

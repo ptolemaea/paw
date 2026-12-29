@@ -7,7 +7,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SLOOP TIMELINE companion</title>
+<title>Fableton companion</title>
 <!--PWA--><link rel="manifest" href="../sloop.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="../icon-192.png"><!--/PWA-->
 <style>
   /* SLOOP 2.4 editor: the FM-1's screen on a big display. Black, the four track colours, the device's own
@@ -843,7 +843,7 @@
   }
 
 /*TL-CSS-BEGIN*/
-  /* ---- SLOOP TIMELINE: the Timeline page and the Theme studio ---- */
+  /* ---- FABLETON: the Timeline page and the Theme studio ---- */
   body.tl [data-tab="song"], body.tl [data-tab="projects"] > .card:not(#bkgroup), body.tl nav [data-tab="sequencer"],
   body.tl .lvsecs, body.tl .lvplbox, body.tl .lvguide, body.tl [data-lvm="loop"], body.tl [data-lvm="song"], body.tl [data-lvm="songrec"], body.tlold #p-timeline > :not(#tlold), body:not(.tlold) #tlold { display: none !important; }
   #p-timeline, #p-theme { max-width: none; }
@@ -862,6 +862,10 @@
   #tlheads .hd[aria-selected=true] { background: var(--s2); }
   #tlheads .hd[aria-selected=true]::before { opacity: 1; }
   #tlheads .hd b { font-weight: 400; color: var(--fg); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tlheads .hd b { display: flex; gap: 6px; }
+  #tlheads .hd b span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  #tlheads .hd button.x { padding: 0 6px; color: var(--dim); background: none; border: 0; }
+  #tlheads .hd button.x:hover, #tlheads .hd button.x:focus-visible { color: var(--red); }
   #tlheads .hd .row { display: flex; gap: 4px; align-items: center; margin-top: 8px; }
   #tlheads .hd button { padding: 2px 8px; }
   #tlheads .hd button[aria-pressed=true] { background: var(--c); color: #000; }
@@ -946,24 +950,9 @@
 <body>
 <div class="app">
   <aside class="side">
-    <a class="brand" href="#sound" aria-label="SLOOP">
-      <svg viewBox="44 24 572 186" role="img" aria-hidden="true">
-        <path d="M59.29 200.71 A100.00 100.00 0 1 1 200.71 200.71" fill="none" stroke="#F2F2F2" stroke-width="12" stroke-linecap="round"/>
-        <rect x="95" y="46" width="10" height="136" rx="5" fill="#F2F2F2"/>
-        <polygon points="111,50 111,50 131.34,75 111,75" fill="#287CFF"/>
-        <polygon points="111,81 136.22,81 156.56,106 111,106" fill="#1ECC70"/>
-        <polygon points="111,112 161.44,112 181.78,137 111,137" fill="#FFC618"/>
-        <polygon points="111,143 186.66,143 207,168 111,168" fill="#FF621A"/>
-        <rect x="66" y="192" width="128" height="12" rx="6" fill="#F2F2F2"/>
-        <path d="M290.88 130 A14.88 15 0 1 1 304.37 108.66" fill="none" stroke="#F2F2F2" stroke-width="12" stroke-linecap="round"/>
-        <path d="M290.88 130 A14.88 15 0 1 1 277.39 151.34" fill="none" stroke="#F2F2F2" stroke-width="12" stroke-linecap="round"/>
-        <line x1="337.76" y1="68" x2="337.76" y2="160" stroke="#F2F2F2" stroke-width="12" stroke-linecap="round"/>
-        <circle cx="399.76" cy="130" r="30" fill="none" stroke="#F2F2F2" stroke-width="12"/>
-        <circle cx="489.76" cy="130" r="30" fill="none" stroke="#F2F2F2" stroke-width="12"/>
-        <circle cx="579.76" cy="130" r="30" fill="none" stroke="#F2F2F2" stroke-width="12"/>
-        <line x1="549.76" y1="130" x2="549.76" y2="196" stroke="#F2F2F2" stroke-width="12" stroke-linecap="round"/>
-      </svg>
-      <span>timeline</span>
+    <a class="brand" href="#timeline" aria-label="Fableton">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 396 90" role="img" aria-label="Fableton"><path fill="#F2F2F2" d="M7 80V8H49V16.9H15.9V39.5H43V48.5H15.9V80ZM68.8 81.5Q62.7 81.5 58.6 79.3Q54.5 77 52.5 73.4Q50.4 69.8 50.4 65.4Q50.4 61.1 52 58Q53.6 54.9 56.6 52.8Q59.5 50.8 63.6 49.5Q67.5 48.5 72.3 47.7Q77 46.9 81.9 46.3Q86.8 45.6 91.1 45L87.9 46.9Q88.1 39.7 85 36.2Q82 32.8 74.6 32.8Q69.7 32.8 66 35Q62.4 37.2 60.9 42.2L52.4 39.7Q54.4 32.6 60 28.5Q65.5 24.5 74.7 24.5Q82 24.5 87.3 27.1Q92.6 29.8 94.9 35Q96.1 37.5 96.4 40.5Q96.7 43.4 96.7 46.6V80H88.8V67L90.6 68.2Q87.6 74.8 82.1 78.2Q76.6 81.5 68.8 81.5ZM70.1 74Q74.9 74 78.4 72.3Q82 70.6 84.1 67.8Q86.2 65 86.9 61.6Q87.7 59.1 87.7 56Q87.8 53 87.8 51.3L90.9 52.6Q86.6 53.2 82.4 53.8Q78.2 54.3 74.4 55Q70.7 55.6 67.7 56.5Q65.5 57.1 63.5 58.2Q61.6 59.3 60.4 61.1Q59.2 62.8 59.2 65.3Q59.2 67.5 60.4 69.5Q61.5 71.5 63.9 72.8Q66.2 74 70.1 74ZM129.8 81.5Q122.2 81.5 117 77.7Q111.8 74 109.2 67.5Q106.5 61 106.5 53Q106.5 44.8 109.2 38.3Q111.8 31.9 117.1 28.2Q122.3 24.5 129.9 24.5Q137.4 24.5 142.8 28.2Q148.2 31.9 151.2 38.4Q154.1 44.9 154.1 53Q154.1 61 151.2 67.5Q148.2 74 142.8 77.7Q137.4 81.5 129.8 81.5ZM105 80V8H114V40.2H113V80ZM128.8 73.3Q134.1 73.3 137.6 70.7Q141.1 68 142.8 63.3Q144.6 58.7 144.6 53Q144.6 47.2 142.9 42.6Q141.2 38 137.6 35.3Q134 32.6 128.5 32.6Q123.2 32.6 119.8 35.2Q116.3 37.8 114.7 42.4Q113 46.9 113 53Q113 58.8 114.6 63.5Q116.3 68.1 119.8 70.7Q123.3 73.3 128.8 73.3ZM161.4 80V6.5H170.3V80ZM204.2 81.5Q196.2 81.5 190.3 78Q184.3 74.5 181.1 68.1Q177.8 61.8 177.8 53.3Q177.8 44.5 181 38Q184.2 31.5 190.1 28Q195.9 24.5 203.8 24.5Q211.9 24.5 217.6 28.2Q223.3 32 226.2 39Q229.1 45.9 228.7 55.5H219.7V52.3Q219.6 42.4 215.7 37.4Q211.8 32.5 204.1 32.5Q195.8 32.5 191.5 37.8Q187.2 43.1 187.2 53Q187.2 62.5 191.5 67.8Q195.8 73 203.8 73Q209.1 73 213.1 70.6Q217 68.2 219.2 63.5L227.8 66.5Q224.7 73.7 218.3 77.6Q212 81.5 204.2 81.5ZM184.2 55.5V48.3H224.1V55.5ZM265.3 80Q260.6 81 255.9 80.8Q251.2 80.6 247.5 78.9Q243.9 77.2 242 73.5Q240.4 70.3 240.3 67Q240.1 63.8 240.1 59.6V11H249V59.2Q249 62.5 249.1 64.8Q249.2 67.2 250.1 68.9Q251.9 72.1 255.9 72.7Q259.8 73.2 265.3 72.3ZM229.2 33.3V26H265.3V33.3ZM379.6 80V53Q379.6 49.1 378.9 45.5Q378.2 42 376.6 39.2Q374.9 36.3 372.1 34.7Q369.2 33 364.9 33Q361.6 33 358.9 34.2Q356.1 35.3 354.2 37.6Q352.2 39.9 351.2 43.4Q350.1 46.9 350.1 51.5L344.2 49.8Q344.2 41.9 347.1 36.3Q349.9 30.6 355 27.6Q360.1 24.6 367.1 24.6Q372.3 24.6 376 26.2Q379.8 27.9 382.2 30.6Q384.6 33.3 386 36.7Q387.4 40.1 388 43.6Q388.6 47 388.6 50.1V80ZM341.1 80V26H349.1V40.4H350.1V80Z"/><circle fill="none" stroke="#F2F2F2" stroke-width="8.8" cx="301.8" cy="52.5" r="27.6"/><g fill="#ff2484"><path d="M298.6 60L298.8 61.6L298.2 63.2L296.9 64.7L295.1 65.7L293.1 66.2L291.2 66L289.6 65.3L288.6 64L288.5 62.5L289.1 60.8L290.3 59.4L292.1 58.3L294.1 57.9L296.1 58L297.6 58.8Z"/><path d="M314.7 56.8L314.8 58.4L314.2 60L313 61.5L311.2 62.5L309.2 63L307.2 62.9L305.7 62.1L304.7 60.9L304.5 59.3L305.1 57.7L306.4 56.2L308.2 55.2L310.2 54.7L312.1 54.8L313.7 55.6Z"/><path d="M296 43.2L298.6 43.2L298.6 61.8L296 61.8Z"/><path d="M312.1 40L314.6 40L314.6 58.7L312.1 58.7Z"/><path d="M296 43L314.6 39.4L314.6 45L296 48.5Z"/></g></svg>
+      <span>companion</span>
     </a>
     <nav class="tabs" id="tabs" role="tablist" aria-orientation="vertical">
       <div class="navh" data-t="navTrack"></div>
@@ -1041,9 +1030,9 @@
 
 
 <!--TL-MARKUP-BEGIN-->
-    <!-- SLOOP TIMELINE: the song -->
+    <!-- FABLETON: the song -->
     <section class="panel" id="p-timeline" data-tab="timeline" data-dev hidden>
-      <div class="card" id="tlold"><h2>This FM-1 has no timeline yet</h2><p>It runs another version of SLOOP. Everything else here works with it; install SLOOP TIMELINE on the FM-1 for the song timeline and for custom themes.</p></div>
+      <div class="card" id="tlold"><h2>This FM-1 has no timeline yet</h2><p>It runs SLOOP. Everything else here works with it; install Fableton on the FM-1 for the song timeline and for custom themes.</p></div>
       <div class="tlbar" id="tltop">
         <span class="big" id="tlpos">1.1</span>
         <span class="grp"><button id="tlplay" class="pri">play</button><button id="tlrec" class="rec">rec</button></span>
@@ -1059,6 +1048,7 @@
         <div id="tlscroll" tabindex="0" role="application" aria-label="Song timeline. Arrow keys move the cursor, Space plays, Delete removes the clip."><canvas id="tlcv"></canvas><div id="tlwide"></div></div>
       </div>
       <div class="tlbar" style="margin-top:10px">
+        <span class="grp"><button id="tladd" title="A new synth track below the others, eight at most" hidden>+ track</button></span>
         <span class="grp"><button id="tldup">duplicate</button><button id="tlsplit">split</button><button id="tldel" class="warn">delete</button><button id="tlcopy">copy</button><button id="tlpaste">paste</button></span>
         <span class="grp"><button id="tlrep">repeat loop</button><button id="tlins">insert bars</button><button id="tlrem" class="warn">remove bars</button></span>
         <span class="dim" id="tlsay" role="status"></span>
@@ -1072,12 +1062,12 @@
         <h2>Song file</h2>
         <p class="dim">The FM-1 holds one song and saves it by itself when it is stopped. Keep the others here as files: sounds, mix, sections and every note.</p>
         <p class="bar"><button id="tlsave" class="pri">save song to file</button> <button id="tlopen">open song file</button> <button id="tlmidi">export MIDI for a DAW</button> <button id="tlkeep">save on the FM-1</button>
-          <input id="tlfile" type="file" accept=".slooptimeline,application/json" hidden> <span class="dim" id="tlmem"></span></p>
+          <input id="tlfile" type="file" accept=".fableton,.slooptimeline,application/json" hidden> <span class="dim" id="tlmem"></span></p>
         <progress id="tlprog" max="1" value="0" hidden></progress>
       </div>
       <div class="card" id="tldevkeys">
         <h2>On the FM-1 itself</h2>
-        <div class="tlkeys two"><div><kbd>SELECT</kbd><span class="dim">moves the cursor along the bars</span></div><div><kbd>ALGORITHM</kbd><span class="dim">picks the track: 1, 2, 3, drums</span></div><div><kbd>PRESETS</kbd><span class="dim">picks its sound</span></div><div><kbd>KNOB 1 to 4</kbd><span class="dim">move the clip, make it longer (it repeats), copy it, zoom</span></div><div><kbd>PLAY</kbd><span class="dim">plays from the cursor</span></div><div><kbd>REC</kbd><span class="dim">arms; your first note starts the take. REC again ends it, PLAY stops</span></div><div><kbd>SEQ</kbd><span class="dim">opens the clip's notes; HOME goes back</span></div><div><kbd>HOME</kbd><span class="dim">timeline, mixer, back to the play head</span></div><div><kbd>SAVE, tapped</kbd><span class="dim">saves the song</span></div><div><kbd>SAVE, held</kbd><span class="dim">every edit, named on the screen, one per white key: copy, paste, duplicate, delete, split, section names, loop, repeat, insert, remove, undo, redo</span></div><div><kbd>EDIT + OCT- / OCT+</kbd><span class="dim">undo, redo</span></div><div><kbd>HOME, held</kbd><span class="dim">the menu: colours, record count-in, record quantize</span></div></div>
+        <div class="tlkeys two"><div><kbd>SELECT</kbd><span class="dim">moves the cursor along the bars</span></div><div><kbd>ALGORITHM</kbd><span class="dim">picks the track</span></div><div><kbd>PRESETS</kbd><span class="dim">picks its sound</span></div><div><kbd>KNOB 1 to 4</kbd><span class="dim">move the clip, make it longer (it repeats), copy it, zoom</span></div><div><kbd>PLAY</kbd><span class="dim">plays from the cursor</span></div><div><kbd>REC</kbd><span class="dim">arms; your first note starts the take. REC again ends it, PLAY stops</span></div><div><kbd>SEQ</kbd><span class="dim">opens the clip's notes; HOME goes back</span></div><div><kbd>HOME</kbd><span class="dim">timeline, mixer, back to the play head</span></div><div><kbd>SAVE, tapped</kbd><span class="dim">saves the song</span></div><div><kbd>SAVE, held</kbd><span class="dim">every edit, named on the screen, one per white key: copy, paste, duplicate, delete, split, section names, loop, repeat, insert, remove, undo, redo, + track, - track</span></div><div><kbd>EDIT + OCT- / OCT+</kbd><span class="dim">undo, redo</span></div><div><kbd>HOME, held</kbd><span class="dim">the menu: colours, record count-in, record quantize</span></div></div>
       </div>
       <div class="card">
         <h2>Shortcuts here</h2>
@@ -1308,9 +1298,9 @@
 
 
 <!--TL-LIGHTS-BEGIN-->
-    <!-- SLOOP TIMELINE: the lights -->
+    <!-- FABLETON: the lights -->
     <section class="panel" id="p-lights" data-tab="lights" data-dev hidden>
-      <div class="card" id="liold"><h2>These settings need SLOOP TIMELINE 1.1</h2><p>The FM-1 connected here runs an older version. Install 1.1 on it, then connect again. Your song and your themes stay.</p></div>
+      <div class="card" id="liold"><h2>These settings need Fableton</h2><p>The FM-1 connected here runs an older version. Install the new one on it, then connect again. Your song and your themes stay.</p></div>
       <div id="linew">
         <div class="card">
           <div id="lipanel" role="group" aria-label="The FM-1's buttons and keys. Press one to make it glow or not."><div id="libtns"></div><div id="likeys"></div></div>
@@ -1410,7 +1400,7 @@
       </div>
     </section>
 <!--TL-THEME-END-->
-    <footer>SLOOP TIMELINE, a modified version of SLOOP 2.8.5 by isod89, based on Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments</a>. GPL-3.0.<br>
+    <footer>Fableton by ptolemaea, built on SLOOP 2.8.5 by isod89, based on Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments</a>. GPL-3.0.<br>
       <span data-t="foot"></span> M-VAVE and FM-1 are trademarks of their respective owners.<br>
       <a href="FUKIAI-LICENSE.txt" data-t="iconsCredit"></a> · <span data-t="fontCredit"></span></footer>
   </main>
@@ -2672,7 +2662,7 @@ function backupObjects(file) {
       throw new BackupError("bkBad", `object ${o.id}: damaged`);
     m.set(o.id, d);
   }
-  if (!(m.has(0) || file.timeline || / TL \d/.test(file.firmware || "")) || !m.has(1)) throw new BackupError("bkBad", "incomplete backup");
+  if (!(m.has(0) || file.timeline || / TL \d|FABLETON/.test(file.firmware || "")) || !m.has(1)) throw new BackupError("bkBad", "incomplete backup");
   return m;
 }
 /* write it back: banks, projects, the working project, the settings, then the samples */
@@ -4739,9 +4729,9 @@ function fm1Ports(access) {
 }
 
 /*TL-CORE-BEGIN*/
-/* ---- SLOOP TIMELINE (firmware protocol v13: editor_tl.c): the codec of a bar, songs, MIDI, themes. No page in here: the
+/* ---- FABLETON (firmware protocol v13 on: editor_tl.c): the codec of a bar, songs, MIDI, themes. No page in here: the
    tests run it in Node (web/timeline/test_core.mjs) */
-const TLP = { TL: 78, THEMES: 79, BARS: 200, SPB: 16, META: 2560,
+const TLP = { TL: 78, THEMES: 79, BARS: 200, SPB: 16, META: 2560, XOFF: 2560 + 32768, XMETA: 2304,
   MARKS: ["", "INTRO", "VERSE", "PRE", "CHORUS", "BRIDGE", "BREAK", "BUILD", "DROP", "SOLO", "OUTRO"] };
 const u21 = (v) => [v & 127, (v >> 7) & 127, (v >> 14) & 127];
 const u35 = (v) => [0, 1, 2, 3, 4].map((k) => Math.floor(v / 2 ** (7 * k)) & 127);
@@ -4850,6 +4840,9 @@ const TLB = {
     },
   },
 };
+/* the colours of tracks 5 to 8: the FM-1's own, or a theme's four, each halfway to the next (gfx.c palette_set) */
+const TLADD = ["#a064ff", "#28ccd8", "#e864c4", "#aad632"];
+const tlMore = (trk) => trk.map((c, k) => c.map((x, j) => (x + trk[(k + 1) & 3][j]) >> 1));
 /* the song's cells -> clips: [{t, a, n}] */
 function tlClips(cells) {
   const out = [];
@@ -4881,7 +4874,8 @@ function tlMidi(song) {
   const LV = [96, 40, 68, 122], tracks = [chunk(head)];
   const HIT = song.drumNotes || [36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56];
   song.tracks.forEach((tr, t) => {
-    const ev = [], nm = bytes(tr.name || "TRACK " + (t + 1)), ch = t === 3 ? 9 : t;
+    if (tr.off) return;                          /* (a track the song does not have) */
+    const ev = [], nm = bytes(tr.name || "TRACK " + (t + 1)), ch = t === 3 ? 9 : t;                   /* (tracks 1, 2, 3, drums, 5 .. 8: channels 1, 2, 3, 10, 5 .. 8) */
     ev.push([0, 0, 0xFF, 3, nm.length, ...nm]);
     const put = (at, len, note, vel, rat, mi) => {
       const n = rat + 1, u = (SP * (rat ? 1 : len)) / n;
@@ -5253,7 +5247,7 @@ const TEXT = {
     foot: "Chrome か Edge で使えます。", iconsCredit: "アイコン: Fukiai（MIT）Hügelton Instruments",
     nomidi: "このブラウザでは使えません。Chrome か Edge で開いてください。",
     denied: "MIDI（SysEx）の使用が許可されませんでした。",
-    nodevice: "SLOOP が見つかりません。USB で接続して、もう一度押してください。",
+    nodevice: "Fableton が見つかりません。USB で接続して、もう一度押してください。",
     connecting: "接続中", reading: "読み込み中 ", steploading: "ステップを読み込み中 ",
     ready: "接続しました", disconnected: "切断されました", lost: "FM-1 が外されました",
     noreply: "応答がありません", error: "エラー: ", busy: "処理中",
@@ -5302,7 +5296,7 @@ const TEXT = {
     putDone: "本体に書き込みました: スロット ", storedSlot: "本体に保存しました: スロット ", erasedSlot: "消去しました: スロット ",
     loadedUser: "読み込みました: ", reloaded: "本体で音色が変わったので読み直しました", readingBank: "スロットを読み込み中",
     badEngine: "このファームウェアにないエンジンです: ", flashFail: "書き込みに失敗しました（rc {rc}）",
-    installer: "SLOOP インストーラー",
+    installer: "Fableton インストーラー",
     offline: "エディタをダウンロード（パソコンでオフライン用：Chrome / Edge で開く）",
     install: "アプリとしてインストール（オフラインで使える・Android も）",
     tabSeq: "シーケンサー", tabTracks: "トラック", tabSettings: "設定",
@@ -5591,7 +5585,7 @@ const TEXT = {
     foot: "Works in Chrome or Edge.", iconsCredit: "Icons: Fukiai (MIT), Hügelton Instruments",
     nomidi: "This browser cannot do it. Open the page in Chrome or Edge.",
     denied: "MIDI (SysEx) access was not allowed.",
-    nodevice: "SLOOP not found. Connect the FM-1 by USB and press Connect again.",
+    nodevice: "Fableton not found. Connect the FM-1 by USB and press Connect again.",
     connecting: "Connecting", reading: "Reading ", steploading: "Reading steps ",
     ready: "Connected", disconnected: "Disconnected", lost: "The FM-1 was unplugged",
     noreply: "No reply from the device", error: "Error: ", busy: "Busy",
@@ -5640,7 +5634,7 @@ const TEXT = {
     putDone: "Written to the device: slot ", storedSlot: "Stored on the device: slot ", erasedSlot: "Erased slot ",
     loadedUser: "Loaded ", reloaded: "The sound changed on the device: read again", readingBank: "Reading the slots",
     badEngine: "This firmware has no such engine: ", flashFail: "Write failed (rc {rc})",
-    installer: "SLOOP installer",
+    installer: "Fableton installer",
     offline: "Download the editor (offline on a computer: open it in Chrome or Edge)",
     install: "Install the app (works offline, Android too)",
     tabSeq: "Sequencer", tabTracks: "Tracks", tabSettings: "Settings",
@@ -6719,21 +6713,21 @@ const TCOL = ["var(--t1)", "var(--t2)", "var(--t3)", "var(--t4)"];
 function renderTrackbar() {
   renderPreviewKeys();
   const box = $("trackbtns");
-  const ntrk = hasTracks() ? dev.info.ntrk : 0;
-  if (box.children.length !== ntrk || box.dataset.lang !== lang) {
-    box.dataset.lang = lang;
-    box.replaceChildren(...Array.from({ length: ntrk }, (_, i) => el("button", { type: "button", "data-i": i, style: `--c:${TCOL[i % 4]}`,
-      onclick: () => selectTrack(i) }, el("span", { class: "no", text: String(i + 1) }), el("span", { class: "nm" }))));
+  const ntrk = hasTracks() ? dev.info.ntrk : 0, ids = tlBarIds(ntrk);
+  if (box.dataset.ids !== ids.join() || box.dataset.lang !== lang) {
+    box.dataset.lang = lang; box.dataset.ids = ids.join();
+    box.replaceChildren(...ids.map((i, row) => el("button", { type: "button", "data-i": i, style: `--c:${tlBarCol(i)}`,
+      onclick: () => selectTrack(i) }, el("span", { class: "no", text: String(row + 1) }), el("span", { class: "nm" }))));
   }
   for (const b of box.children) {
-    const i = +b.dataset.i, x = dev.mix && dev.mix.tracks[i];
+    const i = +b.dataset.i, x = (dev.mix && dev.mix.tracks[i]) || (dev.tks || [])[i];
     b.setAttribute("aria-pressed", i === (dev.sel || 0) ? "true" : "false");
     const nm = !x ? [i === ntrk - 1 ? "DRUMS" : "", ""] : x.engine >= dev.info.nengines ? [(dev.kitNames || [])[x.e0] || "", "drums"]
       : [(dev.names[x.engine] || [])[x.preset] || "", String(dev.info.engines[x.engine] || "").toLowerCase()];
     b.lastChild.replaceChildren(nm[0] + " ", el("span", { class: "dim", text: nm[1] }));
-    b.title = `${t("track")} ${i + 1}`;
+    b.title = `${t("track")} ${ids.indexOf(i) + 1}`;
   }
-  document.documentElement.style.setProperty("--trk", TCOL[(dev.sel || 0) % 4]);
+  document.documentElement.style.setProperty("--trk", tlBarCol(dev.sel || 0));
   renderPreview();
 }
 function selectTrack(i) {
@@ -7440,7 +7434,7 @@ function midiExport() {
   const len = stepLen(), div = curDiv(), tr = dev.sel || 0, drum = isDrum();
   const notes = drum && drumGrid() && dev.dstepsOk ? SMF.fromDrums(dev.dsteps, len, div) : SMF.fromSteps(dev.steps, len, div);
   if (!notes.length) { sayK("midiEmpty"); return; }
-  downloadBytes(`sloop-track${tr + 1}.mid`, SMF.write(notes, { bpm: gBpm(), ch: drum ? 9 : tr, name: `SLOOP track ${tr + 1}` }));
+  downloadBytes(`fableton-track${tr + 1}.mid`, SMF.write(notes, { bpm: gBpm(), ch: drum ? 9 : tr, name: `Fableton track ${tr + 1}` }));
   sayK("midiSaved", String(notes.length));
 }
 let MI = null;                                           /* the file being imported: {name, smf, src} */
@@ -7522,8 +7516,11 @@ $("midifile").addEventListener("change", async (e) => {
 /*TL-PAGE-BEGIN*/
 /* ---- the Timeline page (firmware editor_tl.c) */
 const tlOk = () => !!dev && !!dev.info && dev.info.proto >= 13;
-const TLC = ["#287cff", "#1ecc70", "#ffc618", "#ff621a"];
-const TS = { st: null, cells: null, marks: [], blocks: new Map(), epoch: -1, gen: -1, sel: null, z: 34, busy: false, timer: 0, drag: null, over: null, sess: 1, nsel: null, dirty: true, follow: true, bars: null, dev: null, copyA: null, mix: null };
+const tlHas8 = () => tlOk() && dev.info.proto >= 15;      /* FABLETON 1.2: tracks added and taken out */
+const TLC = ["#287cff", "#1ecc70", "#ffc618", "#ff621a", ...TLADD];
+/* a track is known by its number less one: 0..2 synths, 3 the drums, 4..7 the added ones; TS.tr lists those there are, row by row */
+const tlRow = (t) => TS.tr.indexOf(t);
+const TS = { st: null, cells: null, marks: [], blocks: new Map(), epoch: -1, gen: -1, sel: null, z: 34, busy: false, timer: 0, drag: null, over: null, sess: 1, nsel: null, dirty: true, follow: true, bars: null, dev: null, copyA: null, mix: null, tr: [0, 1, 2, 3], mixAt: 0 };
 const tlrq = (args, o) => rq([TLP.TL, args], { timeout: 700, retries: 2, ...o });
 const thrq = (args, o) => rq([TLP.THEMES, args], { timeout: 700, retries: 2, ...o });
 const v14 = (v) => v14enc(v);
@@ -7533,12 +7530,15 @@ function tlState(a) {
   const f = r.b(), o = { playing: f & 1, rec: (f >> 1) & 1, armed: (f >> 2) & 1, loop: (f >> 3) & 1, unsaved: (f >> 4) & 1, full: (f >> 5) & 1, cur: r.v(), bar: r.v(), s16: r.b(), end: r.v() };
   o.gen = r.b() | (r.b() << 7) | (r.b() << 14);
   Object.assign(o, { sel: r.b(), la: r.v(), ln: r.v(), undo: r.b(), redo: r.b(), mem: r.b(), zoom: r.b(), clip: r.v(), epoch: r.b() });
+  o.add = r.i < a.length ? r.b() : 0;                     /* v15: the added tracks there are */
+  o.tr = [0, 1, 2, 3, 4, 5, 6, 7].filter((k) => k < 4 || (o.add >> (k - 4)) & 1);
   return o;
 }
 async function tlDo(...args) { const s = tlState(await tlrq(args)); await tlTake(s, true); return s; }
 async function tlRead() {
   const cells = [];
-  for (let k = 0; k < 4; k++) {
+  for (let k = 0; k < 8; k++) {
+    if (!TS.st.tr.includes(k)) { cells.push(Array.from({ length: TLP.BARS }, () => ({ h: 0, in: 0, st: 0 }))); continue; }
     const a = await tlrq([1, k]), c = [];
     for (let b = 0; b < TLP.BARS; b++) { const v = a[2 + 2 * b] | (a[3 + 2 * b] << 7); c.push({ h: v & 1023, in: (v >> 10) & 1, st: (v >> 11) & 1 }); }
     cells.push(c);
@@ -7554,13 +7554,16 @@ async function tlRead() {
 async function tlTake(s, now) {
   const old = TS.st;
   TS.st = s;
+  const more = s.tr.join() !== TS.tr.join();
+  if (more) { TS.tr = s.tr; TS.gen = -1; if (TS.sel && !s.tr.includes(TS.sel.t)) TS.sel = null; }
   if (s.epoch !== TS.epoch) { TS.blocks.clear(); TS.epoch = s.epoch; TS.gen = -1; }
   if (s.gen !== TS.gen && (now || !s.rec || Date.now() - (TS.readAt || 0) > 500)) {
     await tlRead();
     TS.gen = s.gen; TS.readAt = Date.now(); TS.dirty = true;
     if (!TS.ndrag && !TS.pend) tlLoadNotes();
   }
-  if (!old || old.sel !== s.sel) { TS.dirty = true; tlHeads(); }
+  if (more) await tlReadMix();
+  else if (!old || old.sel !== s.sel) { TS.dirty = true; tlHeads(); }
   tlPaint();
 }
 async function tlPoll() {
@@ -7568,7 +7571,10 @@ async function tlPoll() {
   if (tab !== "timeline" || !tlOk() || !dev.dump) return;
   if (!TS.busy && !document.hidden) {
     TS.busy = true;
-    try { await tlTake(tlState(await tlrq([0], { quiet: true, key: "tl" }))); } catch (e) { if (!/closed|timeout/.test(e.message)) console.error(e); } finally { TS.busy = false; }
+    try {
+      await tlTake(tlState(await tlrq([0], { quiet: true, key: "tl" })));
+      if (Date.now() - TS.mixAt > 1500 && !$("tlheads").matches(":active")) await tlReadMix();   /* what is turned on the FM-1 */
+    } catch (e) { if (!/closed|timeout/.test(e.message)) console.error(e); } finally { TS.busy = false; }
   }
   TS.timer = setTimeout(tlPoll, TS.st && TS.st.playing ? 90 : 260);
 }
@@ -7586,24 +7592,40 @@ async function tlMix() {
 function tlHeads() {
   const box = $("tlheads"), m = (typeof mixer !== "undefined" && mixer) || null;
   box.replaceChildren(el("div", { class: "corner", id: "tlend", text: TS.st ? `${TS.st.end} bars` : "" }));
-  for (let k = 0; k < 4; k++) {
-    const d = TS.mix && TS.mix[k], hd = el("div", { class: "hd", "aria-selected": String(TS.st && TS.st.sel === k), style: `--c:${TLC[k]}`, "data-k": String(k) },
-      el("b", { text: `${k + 1}  ${d ? d.name : k === 3 ? "DRUMS" : ""}` }),
+  TS.tr.forEach((k, row) => {
+    const d = TS.mix && TS.mix[k], more = k > 3 && tlHas8(), hd = el("div", { class: "hd", "aria-selected": String(TS.st && TS.st.sel === k), style: `--c:${TLC[k]}`, "data-k": String(k) },
+      el("b", {}, el("span", { text: `${row + 1}  ${d ? d.name : k === 3 ? "DRUMS" : ""}` }), more ? el("button", { class: "x", text: "x", title: `Remove track ${row + 1}`, "aria-label": `Remove track ${row + 1}`, "data-a": "x" }) : ""),
       el("div", { class: "row" }, el("button", { text: "m", title: "Mute", "data-a": "m", "aria-pressed": String(!!(d && d.mute)) }), el("button", { text: "s", title: "Solo", "data-a": "s", "aria-pressed": String(!!(d && d.solo)) }),
-        el("input", { type: "range", min: "0", max: "127", value: String(d ? d.level : 100), "aria-label": `Track ${k + 1} level` })));
+        el("input", { type: "range", min: "0", max: "127", value: String(d ? d.level : 100), "aria-label": `Track ${row + 1} level` })));
     box.append(hd);
-  }
+  });
+  $("tladd").hidden = !tlHas8(); $("tladd").disabled = TS.tr.length > 7;
 }
+/* the bar of tracks at the top of every page: the added ones too */
+const tlBarIds = (n) => (n && dev && dev.tks && tlHas8() ? dev.tks.map((x, k) => (x.on ? k : -1)).filter((k) => k >= 0) : Array.from({ length: n }, (_, i) => i));
+const tlBarCol = (i) => (i < 4 ? TCOL[i] : TLC[i]);
 async function tlReadMix() {
-  const tr = parse[CMD.TRACK](await rq(req.track())), L = parse[CMD.LIVE](await rq(req.live(0, 0)));
-  TS.mix = tr.tracks.map((x, k) => ({ level: x.level, mute: !!x.mute, solo: !!((L.solo >> k) & 1), name: k === 3 ? (dev.kitNames && dev.dump && x.preset != null ? dev.kitNames[x.preset] || "DRUMS" : "DRUMS") : (dev.names[x.engine] || [])[x.preset] || "SOUND" }));
-  tlHeads();
+  const d = dev, a = await rq(req.track()), tr = parse[CMD.TRACK](a);
+  if (d !== dev) return;
+  const nm = (x, k) => (k === 3 ? (dev.kitNames && dev.dump && x.preset != null ? dev.kitNames[x.preset] || "DRUMS" : "DRUMS") : (dev.names[x.engine] || [])[x.preset] || "SOUND");
+  const mix = tr.tracks.map((x, k) => ({ level: x.level, mute: !!x.mute, solo: !!((tr.solo >> k) & 1), name: nm(x, k) }));
+  if (tlHas8()) {                                         /* v15: after the four, those added (editor.c ED_TRACK) */
+    const r = new Reader(a);
+    r.i = 2 + 6 * tr.ntrk + 1;
+    const add = r.b();
+    dev.tks = tr.tracks.map((x) => ({ ...x, on: 1 }));
+    for (let k = 4; k < 8; k++) { const x = { engine: r.b(), preset: r.b(), level: r.v(), mute: r.b(), armed: r.b() }; mix.push({ level: x.level, mute: !!x.mute, solo: !!(x.armed >> 1), name: nm(x, k) }); dev.tks.push({ ...x, on: (add >> (k - 4)) & 1 }); }
+    if (JSON.stringify(dev.tks.map((x) => [x.on, x.engine, x.preset])) !== dev.tksWas) { dev.tksWas = JSON.stringify(dev.tks.map((x) => [x.on, x.engine, x.preset])); renderTrackbar(); }
+  }
+  TS.mixAt = Date.now();
+  if (JSON.stringify(mix) !== JSON.stringify(TS.mix) || $("tlheads").children.length !== TS.tr.length + 1) { TS.mix = mix; tlHeads(); }
 }
 $("tlheads").addEventListener("click", (e) => {
   const hd = e.target.closest(".hd"), b = e.target.closest("button");
   if (!hd) return;
   const k = +hd.dataset.k;
-  if (b) tlAct(async () => { await rq(req.live(2, 6, k + (b.dataset.a === "s" ? 4 : 0), 1)); await tlReadMix(); });
+  if (b && b.dataset.a === "x") { TS.sel = null; tlAct(async () => { const row = tlRow(k) + 1; await tlDo(19, k); tlLoadNotes(); tlSay(`Track ${row} removed. Undo brings it back.`); }); }
+  else if (b) tlAct(async () => { const solo = b.dataset.a === "s"; if (tlHas8()) await tlDo(20, k, solo ? 1 : 0); else await rq(req.live(2, 6, k + (solo ? 4 : 0), 1)); await tlReadMix(); });
   else if (e.target.tagName !== "INPUT") tlAct(() => tlDo(5, k, ...v14(TS.st.cur)));
 });
 $("tlheads").addEventListener("input", (e) => {
@@ -7614,10 +7636,12 @@ $("tlheads").addEventListener("input", (e) => {
   rq(req.trackMix(k, v, TS.mix && TS.mix[k].mute ? 1 : 0), { key: "tlmix" + k, quiet: true }).catch(() => {});
 });
 
+$("tladd").addEventListener("click", () => tlAct(async () => { const n = TS.tr.length; await tlDo(18); tlSay(TS.tr.length > n ? `Track ${TS.tr.length} added, with a sound to start from. Turn PRESETS on the FM-1, or open Sound here, to change it.` : "Stop recording first."); }));
+
 /* ---- the timeline itself, one canvas as wide as the view, scrolled by the box round it */
 const RH = 44, LH = 74;
 function tlSize() {
-  const sc = $("tlscroll"), cv = $("tlcv"), w = sc.clientWidth, h = RH + 4 * (LH + 0), dpr = window.devicePixelRatio || 1;
+  const sc = $("tlscroll"), cv = $("tlcv"), w = sc.clientWidth, h = RH + TS.tr.length * LH, dpr = window.devicePixelRatio || 1;
   $("tlwide").style.cssText = `width:${TLP.BARS * TS.z + 60}px;height:1px;margin-top:-1px`;
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px"; }
   return { w, h, dpr, x0: sc.scrollLeft };
@@ -7636,7 +7660,7 @@ function tlPaint() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = C.bg; g.fillRect(0, 0, w, h);
   g.font = "16px 'SLOOP Terminus', monospace"; g.textBaseline = "top";
-  g.fillStyle = C.s2; g.fillRect(0, RH + s.sel * LH, w, LH);
+  g.fillStyle = C.s2; g.fillRect(0, RH + tlRow(s.sel) * LH, w, LH);
   const first = Math.max(0, Math.floor(x0 / Z)), last = Math.min(TLP.BARS, Math.ceil((x0 + w) / Z)), ev = Z >= 26 ? 1 : Z >= 13 ? 4 : 8;
   for (let b = first; b <= last; b++) {
     const major = b % 4 === 0;
@@ -7644,7 +7668,7 @@ function tlPaint() {
     if (b % ev === 0 && b < TLP.BARS) { g.fillStyle = C.dim; g.fillText(String(b + 1), X(b) + 4, 24); g.fillRect(Math.round(X(b)), 26, 1, 18); }
   }
   g.fillStyle = C.line;
-  for (let k = 0; k <= 4; k++) g.fillRect(0, RH + k * LH - 1, w, 1);
+  for (let k = 0; k <= TS.tr.length; k++) g.fillRect(0, RH + k * LH - 1, w, 1);
   /* the loop */
   g.globalAlpha = s.loop ? 1 : 0.35; g.fillStyle = C.fg; g.fillRect(X(s.la), 38, s.ln * Z, 6); g.globalAlpha = 1;
   if (s.loop) { g.globalAlpha = 0.05; g.fillRect(X(s.la), RH, s.ln * Z, h - RH); g.globalAlpha = 1; }
@@ -7658,7 +7682,7 @@ function tlPaint() {
   /* the clips */
   const drag = TS.drag, gone = drag && drag.moved && !drag.copy ? drag.clip : null;
   const clip = (c, a, n, t, ghost) => {
-    const x = X(a) + 1, y = RH + t * LH + 3, cw = n * Z - 2, ch = LH - 8, on = TS.sel && TS.sel.t === c.t && TS.sel.a === c.a && !ghost;
+    const x = X(a) + 1, y = RH + tlRow(t) * LH + 3, cw = n * Z - 2, ch = LH - 8, on = TS.sel && TS.sel.t === c.t && TS.sel.a === c.a && !ghost;
     if (x > w || x + cw < 0) return;
     const mute = TS.mix && TS.mix[t] && TS.mix[t].mute, col = mute ? "#77777f" : TLC[t];
     g.globalAlpha = ghost ? 0.75 : 1;
@@ -7669,7 +7693,7 @@ function tlPaint() {
     tlClipNotes(g, c, x, y + 13, cw, ch - 17, col, n);
     g.globalAlpha = 1;
   };
-  for (const c of tlClips(TS.cells)) { if (gone && c.t === gone.t && c.a === gone.a) { g.globalAlpha = 0.25; g.strokeStyle = TLC[c.t]; g.strokeRect(X(c.a) + 1.5, RH + c.t * LH + 3.5, c.n * Z - 3, LH - 9); g.globalAlpha = 1; continue; } clip(c, c.a, c.n, c.t, false); }
+  for (const c of tlClips(TS.cells)) { if (gone && c.t === gone.t && c.a === gone.a) { g.globalAlpha = 0.25; g.strokeStyle = TLC[c.t]; g.strokeRect(X(c.a) + 1.5, RH + tlRow(c.t) * LH + 3.5, c.n * Z - 3, LH - 9); g.globalAlpha = 1; continue; } clip(c, c.a, c.n, c.t, false); }
   if (drag && drag.moved && drag.clip) clip(drag.clip, drag.a, drag.n, drag.t, true);
   /* the cursor, the play head */
   g.fillStyle = C.fg;
@@ -7716,9 +7740,9 @@ function tlHit(e) {
   const bar = Math.max(0, Math.min(TLP.BARS - 1, Math.floor(b)));
   if (y < 20) return { zone: "marks", b, bar };
   if (y < RH) return { zone: "ruler", b, bar, loop: y >= 34 && TS.st && b >= TS.st.la - 0.2 && b <= TS.st.la + TS.st.ln + 0.2 };
-  if (k < 0 || k > 3 || !TS.cells) return { zone: "" };
-  const c = tlClipAt(k, bar);
-  return { zone: "lane", t: k, b, bar, clip: c, edge: !!c && c.a + c.n - b < Math.min(0.3, 9 / TS.z + 0.02) };
+  if (k < 0 || k >= TS.tr.length || !TS.cells) return { zone: "" };
+  const t = TS.tr[k], c = tlClipAt(t, bar);
+  return { zone: "lane", t, b, bar, clip: c, edge: !!c && c.a + c.n - b < Math.min(0.3, 9 / TS.z + 0.02) };
 }
 $("tlcv").addEventListener("pointerdown", (e) => {
   if (!TS.st || !TS.cells || e.button) return;
@@ -7746,7 +7770,9 @@ $("tlcv").addEventListener("pointermove", (e) => {
   if (d.zone === "move") {
     const k = Math.floor((e.clientY - r.top - RH) / LH), a = Math.max(0, Math.min(TLP.BARS - d.n, d.clip.a + Math.round(b - d.from)));
     d.copy = e.altKey;
-    d.a = a; d.t = d.clip.t === 3 ? 3 : Math.max(0, Math.min(2, k));
+    d.a = a;
+    const over = TS.tr[Math.max(0, Math.min(TS.tr.length - 1, k))];
+    if (d.clip.t !== 3 && over !== 3) d.t = over;           /* (a synth clip stays off the drums, theirs on them) */
     d.moved = d.moved || a !== d.clip.a || d.t !== d.clip.t;
     $("tlcv").style.cursor = d.copy ? "copy" : "grabbing";
   } else if (d.zone === "len") {
@@ -7850,7 +7876,7 @@ document.addEventListener("keydown", (e) => {
   if (k === "-") return go(() => tlZoom(TS.z / 1.25));
   const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (mv) go(() => tlAct(async () => {
-    const b = Math.max(0, Math.min(TLP.BARS - 1, TS.st.cur + mv[0] * (e.shiftKey ? 4 : 1))), t = Math.max(0, Math.min(3, TS.st.sel + mv[1]));
+    const b = Math.max(0, Math.min(TLP.BARS - 1, TS.st.cur + mv[0] * (e.shiftKey ? 4 : 1))), t = TS.tr[Math.max(0, Math.min(TS.tr.length - 1, tlRow(TS.st.sel) + mv[1]))];
     await tlDo(5, t, ...v14(b));
     const cl = tlClipAt(t, b);
     TS.sel = cl ? { t, a: cl.a } : null;
@@ -7868,7 +7894,7 @@ function tlLoadNotes() {
   if (!c) { TS.nt = null; $("tlnhead").textContent = "Notes"; $("tlnhint").textContent = ""; return; }
   const drum = c.t === 3, bars = Array.from({ length: c.n }, (_, k) => tlBarOf(c.t, c.a + k)), was = TS.nt;
   TS.nt = { c, drum, bars, raw: bars.map((b) => TLB.encode(b, drum).join()), notes: drum ? null : TLB.notes(bars) };
-  $("tlnhead").textContent = `Track ${c.t + 1}, bars ${c.a + 1}${c.n > 1 ? " to " + (c.a + c.n) : ""}`;
+  $("tlnhead").textContent = `Track ${tlRow(c.t) + 1}, bars ${c.a + 1}${c.n > 1 ? " to " + (c.a + c.n) : ""}`;
   $("tlnhint").textContent = drum ? "Click to add or remove a hit." : "Click to add a note, drag it to move it, drag its end for its length, double-click to remove it.";
   if (!was || was.c.t !== c.t || was.c.a !== c.a) { TS.nsel = null; requestAnimationFrame(() => { if (!drum && TS.nt && TS.nt.notes.length) { const m = TS.nt.notes.reduce((s, n) => s + n.note, 0) / TS.nt.notes.length; $("tlnwrap").scrollTop = (108 - m) * NH - 180; } else if (!drum) $("tlnwrap").scrollTop = (108 - 60) * NH - 180; }); }
 }
@@ -7968,26 +7994,38 @@ async function tlImage() {
     out.push(...d);
     tlProg(out.length / total);
   }
-  return Uint8Array.from(out);
+  const x = [];
+  while (tlHas8() && TS.st.add && x.length < TLP.XMETA) {  /* the added tracks */
+    a = await tlrq([14, ...u21(TLP.XOFF + x.length)], { timeout: 1500 });
+    if (a[1]) throw new Error("The added tracks did not come with the song. Try again.");
+    x.push(...unpack7(a.slice(8)));
+  }
+  return { img: Uint8Array.from(out), more: x.length ? Uint8Array.from(x) : null };
 }
-async function tlSend(img) {
+async function tlSend(img, more) {
   const words = (img.length - TLP.META) / 4;
   if (img.length < TLP.META || !Number.isInteger(words) || words > 8191) throw new Error(TLRC[2]);
-  let a = await tlrq([15, ...v14(words)], { timeout: 6000, retries: 0 });
+  if (more && more.length !== TLP.XMETA) throw new Error(TLRC[2]);
+  if (!tlHas8()) more = null;                              /* (before 1.2: the first four tracks) */
+  let a = await tlrq([15, ...v14(words), ...(more ? [1] : [])], { timeout: 6000, retries: 0 });
   if (a[1]) throw new Error(TLRC[a[1]] || TLRC[4]);
   for (let o = 0; o < img.length; o += 256) {
     a = await tlrq([16, ...u21(o), ...pack7(img.subarray(o, o + 256))], { timeout: 1500 });
     if (a[1]) throw new Error(TLRC[4]);
     tlProg(o / img.length);
   }
-  a = await tlrq([17, ...u35(crc32(img.subarray(0, TLP.META))), ...u35(crc32(img.subarray(TLP.META))), ...v14(words)], { timeout: 6000, retries: 0 });
+  for (let o = 0; more && o < more.length; o += 256) {
+    a = await tlrq([16, ...u21(TLP.XOFF + o), ...pack7(more.subarray(o, o + 256))], { timeout: 1500 });
+    if (a[1]) throw new Error(TLRC[4]);
+  }
+  a = await tlrq([17, ...u35(crc32(img.subarray(0, TLP.META))), ...u35(crc32(img.subarray(TLP.META))), ...v14(words), ...(more ? u35(crc32(more)) : [])], { timeout: 6000, retries: 0 });
   if (a[1]) throw new Error(TLRC[a[1]] || TLRC[2]);
 }
 const tlStamp = () => new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", ".");
 const tlFile = (fn) => tlAct(async () => { try { await fn(); } catch (e) { tlSay(e.message); sayK("ready"); } finally { tlProg(null); } });
 $("tlsave").addEventListener("click", () => tlFile(async () => {
-  const img = await tlImage();
-  download(`Song ${tlStamp()}.slooptimeline`, { format: "sloop-timeline-song", version: 1, bars: TS.st.end, bpm: dev.dump.g[0], crc: crc32(img), image: b64enc(img) });
+  const { img, more } = await tlImage();                    /* (the format's name is as SLOOP TIMELINE 1.0 made it: it opens these) */
+  download(`Song ${tlStamp()}.fableton`, { format: "sloop-timeline-song", version: 1, bars: TS.st.end, bpm: dev.dump.g[0], crc: crc32(img), image: b64enc(img), ...(more ? { tracks: TS.tr.length, moreCrc: crc32(more), more: b64enc(more) } : {}) });
   tlSay("Saved to a file."); await tlDo(0);
 }));
 $("tlkeep").addEventListener("click", () => tlFile(async () => { const a = await tlrq([13], { timeout: 6000, retries: 0 }); tlSay(a[1] ? TLRC[a[1]] : "Saved on the FM-1."); await tlDo(0); }));
@@ -7996,17 +8034,17 @@ $("tlfile").addEventListener("change", async () => {
   const f = $("tlfile").files[0];
   $("tlfile").value = "";
   if (!f) return;
-  let img = null;
-  try { const o = JSON.parse(await f.text()); if (o.format === "sloop-timeline-song") { img = b64dec(o.image); if (crc32(img) !== o.crc) img = null; } } catch (e) { img = null; }
-  if (!img) { tlSay("That file is not a timeline song, or it is damaged."); return; }
+  let img = null, more = null;
+  try { const o = JSON.parse(await f.text()); if (o.format === "sloop-timeline-song") { img = b64dec(o.image); if (crc32(img) !== o.crc) img = null; if (o.more) { more = b64dec(o.more); if (crc32(more) !== o.moreCrc) img = null; } } } catch (e) { img = null; }
+  if (!img) { tlSay("That file is not a Fableton song, or it is damaged."); return; }
   if (TS.st.end && !confirm(`Open "${f.name}"? The song on the FM-1 is replaced. Save it to a file first if you want to keep it.`)) return;
-  tlFile(async () => { await tlSend(img); TS.sel = null; TS.gen = -1; tlSay("Song opened."); needReload = true; await tlDo(0); await tlReadMix(); });
+  tlFile(async () => { await tlSend(img, more); TS.sel = null; TS.gen = -1; tlSay("Song opened."); needReload = true; await tlDo(0); await tlReadMix(); });
 });
 $("tlmidi").addEventListener("click", () => tlFile(async () => {
   if (!TS.st.end) { tlSay("The song is empty."); return; }
-  const tracks = TS.cells.map((c, t) => ({ name: TS.mix ? TS.mix[t].name : "", bars: c.slice(0, TS.st.end).map((x) => (x.h ? TLB.decode(TS.blocks.get(x.h) || [], t === 3) : null)) }));
+  const tracks = TS.cells.map((c, t) => ({ off: !TS.tr.includes(t), name: TS.mix ? TS.mix[t].name : "", bars: c.slice(0, TS.st.end).map((x) => (x.h ? TLB.decode(TS.blocks.get(x.h) || [], t === 3) : null)) }));
   downloadBytes(`Song ${tlStamp()}.mid`, tlMidi({ bpm: dev.dump.g[0], marks: TS.marks, tracks }));
-  tlSay("MIDI exported: four tracks, the tempo and the sections.");
+  tlSay(`MIDI exported: ${TS.tr.length} tracks, the tempo and the sections.`);
 }));
 function tlShow() {
   document.body.classList.toggle("tl", tlOk());
@@ -8017,7 +8055,7 @@ function tlShow() {
   document.body.classList.toggle("tlold", !!dev && !!dev.dump && !tlOk());
   if (tlOk() && dev.dump && (tab === "song" || tab === "sequencer")) { showTab("timeline"); return; }
   if (tab !== "timeline" || !tlOk() || !dev.dump) return;
-  if (TS.dev !== dev) { Object.assign(TS, { dev, st: null, cells: null, gen: -1, epoch: -1, sel: null, nt: null, mix: null }); TS.blocks.clear(); tlHeads(); tlLoadNotes(); tlAct(tlReadMix); }
+  if (TS.dev !== dev) { Object.assign(TS, { dev, st: null, cells: null, gen: -1, epoch: -1, sel: null, nt: null, mix: null, tr: [0, 1, 2, 3] }); TS.blocks.clear(); tlHeads(); tlLoadNotes(); tlAct(tlReadMix); }
   tlPoll();
 }
 /* ---- the Theme studio (firmware themes.c, editor_tl.c THEMES): it replaces SLOOP's Theme page, reads its theme lines, and works
@@ -8170,6 +8208,7 @@ function stSkin() {
   document.body.classList.toggle("skin", on); document.body.classList.toggle("skinlight", on && THEME.light(T.bg));
   r.setProperty("color-scheme", on && THEME.light(T.bg) ? "light" : "dark");
   T.trk.forEach((c, k) => { TLC[k] = on ? THEME.hex(c) : ["#287cff", "#1ecc70", "#ffc618", "#ff621a"][k]; });
+  tlMore(T.trk).forEach((c, k) => { TLC[4 + k] = on ? THEME.hex(c) : TLADD[k]; });   /* tracks 5 to 8 */
   stStore.set("skin", on);
 }
 
@@ -8191,7 +8230,7 @@ async function stReadSlots() {
 }
 function stSlots() {
   const ok = tlOk(), box = $("tsslots");
-  $("tsdev").textContent = ok ? "Eight places on the FM-1. HOME held, COLOR walks through them." : dev && dev.info ? "This FM-1 runs another version of SLOOP. Install SLOOP TIMELINE to keep themes on it." : "Connect the FM-1 to keep up to eight themes on it. You can make and share themes without it.";
+  $("tsdev").textContent = ok ? "Eight places on the FM-1. HOME held, COLOR walks through them." : dev && dev.info ? "This FM-1 runs SLOOP. Install Fableton to keep themes on it." : "Connect the FM-1 to keep up to eight themes on it. You can make and share themes without it.";
   $("tslive").disabled = !ok;
   if (!ok || !ST.slots) { box.replaceChildren(); return; }
   box.replaceChildren(...ST.slots.map((s, k) => {
@@ -8400,7 +8439,7 @@ function liShow() {
 async function tlBackup(arc) {
   if (!tlOk()) return arc;
   const o = { version: 1, song: null, themes: [], lights: null };
-  try { const img = await tlImage(); o.song = { crc: crc32(img), image: b64enc(img) }; } catch (e) { if (e.message !== TLRC[5]) throw e; o.nosong = true; } finally { tlProg(null); }
+  try { const { img, more } = await tlImage(); o.song = { crc: crc32(img), image: b64enc(img), ...(more ? { moreCrc: crc32(more), more: b64enc(more) } : {}) }; } catch (e) { if (e.message !== TLRC[5]) throw e; o.nosong = true; } finally { tlProg(null); }
   const r = new Reader(await thrq([0]));
   r.b();
   const n = r.b();
@@ -8413,7 +8452,7 @@ async function tlBackup(arc) {
 }
 function tlBackupCheck(file) {
   const o = file.timeline;
-  if (o && o.song) { const img = b64dec(o.song.image || ""); if (crc32(img) !== o.song.crc) throw new BackupError("bkBad", "the song is damaged"); }
+  if (o && o.song) { const img = b64dec(o.song.image || ""); if (crc32(img) !== o.song.crc || (o.song.more && crc32(b64dec(o.song.more)) !== o.song.moreCrc)) throw new BackupError("bkBad", "the song is damaged"); }
 }
 async function tlRestore(file) {
   const o = file.timeline;
@@ -8424,7 +8463,7 @@ async function tlRestore(file) {
     const a = await thrq([2, k, ...(o.themes[k] ? pack7(b64dec(o.themes[k])) : [])], { timeout: 2500, retries: 0 });
     if (a[1]) throw new BackupError("bkWrite", `theme ${k + 1} rc ${a[1]}`);
   }
-  if (o.song) { try { await tlSend(b64dec(o.song.image)); } finally { tlProg(null); } }
+  if (o.song) { try { await tlSend(b64dec(o.song.image), o.song.more ? b64dec(o.song.more) : null); } finally { tlProg(null); } }
   TS.dev = null; ST.dev = null; LI.dev = null;      /* (read again) */
 }
 /*TL-PAGE-END*/
@@ -10086,6 +10125,7 @@ async function readMixer() {
     if (mixTouched("pan", i)) x.pan = o.pan;
   });
   d.mix = m;
+  if (tlHas8()) await tlReadMix();
   if (m.sel !== d.sel && !panning) { d.sel = m.sel; needReload = true; }   /* selected on the device, push missed */
   renderMixer();
 }
@@ -11064,7 +11104,7 @@ $("bk-save").addEventListener("click", () => op(async () => {
   try {
     const arc = await backupCapture(rq, dev.info, bkProgress("bkSaving"));
     await tlBackup(arc);
-    download(`SLOOP-backup-${today()}.json`, arc);
+    download(`Fableton-backup-${today()}.json`, arc);
     sayK("bkSaved");
   } catch (e) { bkReport(e); } finally { $("bk-prog").hidden = true; }
 }));
@@ -12630,7 +12670,7 @@ function lvxRecStop() {
   try { r.src.disconnect(); r.node.disconnect(); r.stream.getTracks().forEach((x) => x.stop()); r.ctx.close(); } catch (e) { /* gone */ }
   if (r.n) {
     const d = new Date(), stamp = `${today()}-${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}`;
-    downloadBytes(`SLOOP-live-${stamp}.wav`, LVX.wav(r.chunks, r.ctx.sampleRate, 2));
+    downloadBytes(`Fableton-live-${stamp}.wav`, LVX.wav(r.chunks, r.ctx.sampleRate, 2));
     sayK("lvxRecSaved", LVX.clock(Date.now() - r.t0));
   }
   lvxRenderTools();
@@ -12747,7 +12787,7 @@ function lvShow() {
   if (!dev || !dev.dump) return;
   if (!lvShown) {
     lvShown = true;
-    LV.target = dev.sel ?? 0;
+    LV.target = dev.sel < 4 ? dev.sel : 0;               /* (this page has tracks 1 to 4) */
     if (!LV.pl.restored) { LV.pl.restored = true; plRestore(); }
     lvxRestore();
     op(async () => {

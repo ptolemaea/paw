@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Put SLOOP TIMELINE's pages (web/timeline/) into the editor: web/editor.html is SLOOP 2.8.5's, patched in place once.
+"""Put Fableton's pages (web/timeline/) into the editor: web/editor.html is SLOOP 2.8.5's, patched in place once.
    python3 web/build_timeline.py        (again after a change in web/timeline/)"""
 import re
 from pathlib import Path
@@ -38,8 +38,8 @@ if "TL-CSS-BEGIN" not in s:                          # the first time: SLOOP's T
     s = s.replace("const lvSongNext = () => {", "const lvSongNext = () => { if (tlOk()) return;", 1)
     s = s.replace('const TAB_KEY = "felucca-editor-tab";', 'const TAB_KEY = "sloop-timeline-tab";', 1)
     s = s.replace("  const newest = Math.max(0, ...[0, 2, 3, 4, 5]", "  if (info.proto >= 13) for (const id of [0, 2, 3, 4, 5, 35]) m.delete(id);   /* SLOOP TIMELINE: no projects, USR4 holds the song */\n  const newest = Math.max(0, ...[0, 2, 3, 4, 5]", 1)
-    s = s.replace("<title>SLOOP Editor</title>", "<title>SLOOP TIMELINE companion</title>", 1).replace("      <span>editor</span>\n", "      <span>timeline</span>\n", 1)
-    s = s.replace("<footer>SLOOP, based on Felucca", "<footer>SLOOP TIMELINE, a modified version of SLOOP 2.8.5 by isod89, based on Felucca", 1)
+    s = s.replace("<title>SLOOP Editor</title>", "<title>Fableton companion</title>", 1).replace("      <span>editor</span>\n", "      <span>companion</span>\n", 1)
+    s = s.replace("<footer>SLOOP, based on Felucca", "<footer>Fableton by ptolemaea, built on SLOOP 2.8.5 by isod89, based on Felucca", 1)
 if "tlBackup(arc)" not in s:                         # 1.1: the Lights page; the song, the themes and the lights in a backup
     one = lambda a, b: s.replace(a, b, 1) if s.count(a) == 1 else (_ for _ in ()).throw(SystemExit("not once: " + a[:60]))
     s = one('      <button role="tab" data-tab="theme"', '      <button role="tab" data-tab="lights" data-t="tabLights" data-ic="symbol_pan"></button>\n      <button role="tab" data-tab="theme"')
@@ -48,13 +48,31 @@ if "tlBackup(arc)" not in s:                         # 1.1: the Lights page; the
     s = one('tabTimeline: "Timeline",', 'tabTimeline: "Timeline", tabLights: "Lights", tlBkHelp: "Everything on the FM-1 in one file: the song with its sounds, your themes and lights, the user presets, the FM6 patch bank, the samples and the settings. Restoring it replaces all of these.",')
     s = one('tabTimeline: "タイムライン",', 'tabTimeline: "タイムライン", tabLights: "ライト", tlBkHelp: "FM-1 のすべてを 1 つのファイルに: ソング、テーマ、ライト、ユーザープリセット、FM6 パッチ、サンプル、設定。復元するとこれらが置き換わります。",')
     s = one("    case 79: return a[0] === args[0] &&", "    case 80: return a[0] === args[0];   /* LEDS */\n    case 79: return a[0] === args[0] &&")
-    s = one("if (!m.has(0) || !m.has(1))", "if (!(m.has(0) || file.timeline || / TL \\d/.test(file.firmware || \"\")) || !m.has(1))")
+    s = one("if (!m.has(0) || !m.has(1))", "if (!(m.has(0) || file.timeline || / TL \\d|FABLETON/.test(file.firmware || \"\")) || !m.has(1))")
     s = one('dev.info, bkProgress("bkSaving"));\n    download(', 'dev.info, bkProgress("bkSaving"));\n    await tlBackup(arc);\n    download(')
     s = one("file = JSON.parse(await f.text()); backupObjects(file); }", "file = JSON.parse(await f.text()); backupObjects(file); tlBackupCheck(file); }")
     s = one('await backupRestore(rq, file, bkProgress("bkRestoring"));', 'await backupRestore(rq, file, bkProgress("bkRestoring"));\n      await tlRestore(file);')
+if "tlBarIds" not in s:                              # 1.2, Fableton: its name; the track bar and the Sound pages know tracks 5 to 8
+    one = lambda a, b: s.replace(a, b, 1) if s.count(a) == 1 else (_ for _ in ()).throw(SystemExit("not once: " + a[:60]))
+    i = s.index('      <svg viewBox="44 24 572 186"'); j = s.index("</svg>", i) + len("</svg>\n")
+    s = s[:i] + "      " + (W.parent / "assets" / "logo" / "fableton-logo.svg").read_text().strip().replace("currentColor", "#F2F2F2") + "\n" + s[j:]
+    s = one('<a class="brand" href="#sound" aria-label="SLOOP">', '<a class="brand" href="#timeline" aria-label="Fableton">')
+    for a, b in (('nodevice: "SLOOP not found.', 'nodevice: "Fableton not found.'), ('nodevice: "SLOOP が', 'nodevice: "Fableton が'), ('installer: "SLOOP installer"', 'installer: "Fableton installer"'),
+                 ('installer: "SLOOP インストーラー"', 'installer: "Fableton インストーラー"'), ("`SLOOP-backup-", "`Fableton-backup-"), ("`SLOOP-live-", "`Fableton-live-"),
+                 ("`sloop-track${tr + 1}.mid`", "`fableton-track${tr + 1}.mid`"), ("name: `SLOOP track ", "name: `Fableton track ")):
+        s = one(a, b)
+    s = one("  const ntrk = hasTracks() ? dev.info.ntrk : 0;\n  if (box.children.length !== ntrk || box.dataset.lang !== lang) {\n    box.dataset.lang = lang;",
+            "  const ntrk = hasTracks() ? dev.info.ntrk : 0, ids = tlBarIds(ntrk);\n  if (box.dataset.ids !== ids.join() || box.dataset.lang !== lang) {\n    box.dataset.lang = lang; box.dataset.ids = ids.join();")
+    s = one("...Array.from({ length: ntrk }, (_, i) => el(\"button\", { type: \"button\", \"data-i\": i, style: `--c:${TCOL[i % 4]}`,\n      onclick: () => selectTrack(i) }, el(\"span\", { class: \"no\", text: String(i + 1) })",
+            "...ids.map((i, row) => el(\"button\", { type: \"button\", \"data-i\": i, style: `--c:${tlBarCol(i)}`,\n      onclick: () => selectTrack(i) }, el(\"span\", { class: \"no\", text: String(row + 1) })")
+    s = one("const i = +b.dataset.i, x = dev.mix && dev.mix.tracks[i];\n    b.setAttribute", "const i = +b.dataset.i, x = (dev.mix && dev.mix.tracks[i]) || (dev.tks || [])[i];\n    b.setAttribute")
+    s = one('    b.title = `${t("track")} ${i + 1}`;', '    b.title = `${t("track")} ${ids.indexOf(i) + 1}`;')
+    s = one('setProperty("--trk", TCOL[(dev.sel || 0) % 4]);\n  renderPreview', 'setProperty("--trk", tlBarCol(dev.sel || 0));\n  renderPreview')
+    s = one("    LV.target = dev.sel ?? 0;", "    LV.target = dev.sel < 4 ? dev.sel : 0;               /* (this page has tracks 1 to 4) */")
+    s = one("  d.mix = m;\n  if (m.sel", "  d.mix = m;\n  if (tlHas8()) await tlReadMix();\n  if (m.sel")
 s = block("CSS", r("style.css"), s, "</style>", False)
 s = block("MARKUP", r("markup.html"), s, "    <!-- 2.7: LIVE, the FM-1 under the hands", False)
-s = block("THEME", r("theme.html"), s, "    <footer>SLOOP TIMELINE", False)
+s = block("THEME", r("theme.html"), s, "    <footer>Fableton", False)
 s = block("LIGHTS", r("lights.html"), s, "<!--TL-THEME-BEGIN-->", False)
 s = block("CORE", r("core.js"), s, "/*PROTO-END*/", False)
 s = block("PAGE", r("page.js") + r("studio.js") + r("lights.js"), s, "/* (SLOOP TIMELINE: the Theme studio is in web/timeline/studio.js) */")

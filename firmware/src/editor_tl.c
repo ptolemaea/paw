@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* SLOOP TIMELINE's part of the editor protocol (web/EDITOR_PROTOCOL.md "Timeline"), included by editor.c.
+/* FABLETON's part of the editor protocol (web/EDITOR_PROTOCOL.md "Timeline"), included by editor.c.
  * TL = 78: an op and its arguments (v: a v14, two 7-bit bytes, low first, offset 8192); the reply starts with the op:
  *   0 state     -> flags (1 playing 2 recording 4 armed 8 loop 16 not saved 32 no clip room), cursor v, bar v, 1/16 of the bar,
  *                  end v, change count (3 x 7 bits), track, loop at v, loop bars v, undo steps, redo steps, memory %, zoom,
@@ -14,7 +14,9 @@
  *  12 a clip to another place: t, bar v, t2, bar2 v, copy         13 the song saved -> rc
  *  14 read the song's image: off (3 x 7) -> rc, off, total, pack7 of up to 252 bytes (13 first)
  *  15 write one: words v -> rc      16 its bytes: off (3 x 7), pack7 -> rc      17 done: the two CRCs (5 x 7 each) -> rc
- * 4..12 answer with the state. rc: 0 ok, 1 malformed, 2 refused, 3 stop first, 4 flash, 5 samples in USR4
+ *  18 a track more, selected       19 an added one out: t       20 MUTE (0) / SOLO (1) turned over: t, which       (v15; a track
+ *     over the wire is its number less one: 3 the drums, 4..7 the added ones; the state's last byte says which there are)
+ * 4..12 and 18..20 answer with the state. rc: 0 ok, 1 malformed, 2 refused, 3 stop first, 4 flash, 5 samples in USR4
  * THEMES = 79: 0 the bank -> n, the place shown + 1, then n x (used, name)   1 k -> k, used, pack7 (56 bytes)
  *   2 k, pack7: kept (none: removed) -> rc    3 pack7: shown now, kept nowhere -> rc    4 what was shown before 3
  *   5 k: shown (16 + k), or a built-in palette (0..4) -> rc
@@ -25,6 +27,14 @@
 #define ED_TL 78u
 #define ED_THEMES 79u
 #define ED_LEDS 80u
+UI_SMALL static void ed_mute(uint32_t t, uint32_t solo)          /* a track's MUTE / SOLO turned over */
+{
+    if (solo)
+        song.solo ^= (uint8_t)(1u << t);
+    else
+        trk[t].p[P_MUTE] = (int16_t)!trk[t].p[P_MUTE];
+    ui.force = 1;
+}
 UI_SMALL static void ed_u21(uint32_t v) { ed_b(v); ed_b(v >> 7); ed_b(v >> 14); }
 UI_SMALL static uint32_t ed_r21(const uint8_t *a) { return a[0] | (uint32_t)a[1] << 7 | (uint32_t)a[2] << 14; }
 UI_SMALL static uint32_t ed_r32(const uint8_t *a)
@@ -44,7 +54,7 @@ UI_SMALL static void ed_tl_state(void)
     ed_b((clk_beat & 3u) * 4u + clk_pos / (BEAT_U / 4u));
     ed_v(tl_end);
     ed_u21(tl_gen);
-    ed_b(song.sel);
+    ed_b(TC(song.sel));
     ed_v(tl.lp_a);
     ed_v(tl.lp_n);
     ed_b(tl_hp);
@@ -53,14 +63,16 @@ UI_SMALL static void ed_tl_state(void)
     ed_b(tl_z);
     ed_v((int32_t)tl_cb_n);
     ed_b(tl_epoch & 127u);
+    ed_b(tl.add);                                 /* v15: the added tracks there are (bit k: track number 4 + k) */
 }
+#define TLX_OFF (TLF_META + TL_HEAPW * 4u)          /* where a song image has the added tracks' part (ops 14, 16) */
 static uint32_t ed_tl_sess, ed_tl_mark;            /* a drawing session of the companion: one undo step */
 UI_SMALL static uint32_t ed_tl_bar(const uint8_t *a, uint32_t na)   /* 9: a bar's notes */
 {
-    uint32_t t = a[0] % NTRK, b, n, h = 0, words, c;
+    uint32_t t = TW(a[0] % NTRK), b, n, h = 0, words, c;
     static uint32_t one[1u + TL_ENC_MAX / 4u + 1u];
     static tl_song_t *probe;
-    if (na < 4u)
+    if (na < 4u || !trk_has(t))
         return 1;
     (void)probe;
     b = ed_bar(a + 1);
@@ -102,7 +114,7 @@ UI_SMALL static void ed_tl(const uint8_t *a, uint32_t na)
         {
             uint32_t b;
             for (b = 0; b < TL_BARS; b++) {
-                uint32_t c = tl.c[i][b], v = (c & TLC_H) | ((c & TLC_IN) != 0) << 10 | ((c & TLC_ST) != 0) << 11;
+                uint32_t c = tl.c[TW(i)][b], v = (c & TLC_H) | ((c & TLC_IN) != 0) << 10 | ((c & TLC_ST) != 0) << 11;
                 ed_b(v);
                 ed_b(v >> 7);
             }
@@ -123,20 +135,22 @@ UI_SMALL static void ed_tl(const uint8_t *a, uint32_t na)
         }
         return;
     case 4:
-        if (na > 1u && a[1] < 16u)
+        if (na > 1u && a[1] < 14u)                 /* (14, 15 were START, END until v14) */
             tl_layer_key(a[1]);
+        else if (na > 1u && a[1] < 16u)
+            tl_cursor(a[1] == 14u ? 0 : tl_end);
         break;
     case 5:
         if (na < 4u)
             break;
-        track_select(a[1] % NTRK);
+        track_select(TW(a[1] % NTRK));
         tl_cursor((int32_t)ed_bar(a + 2));
         ui.force = 1;
         break;
     case 6:
-        if (na < 7u || a[1] < TO_MOVE || a[1] > TO_COPY || song.rec)
+        if (na < 7u || a[1] < TO_MOVE || a[1] > TO_COPY || song.rec || !ED_TK(a[2]))
             break;
-        track_select(a[2] % NTRK);
+        track_select(TW(a[2]));
         tl_cur = (uint16_t)ed_bar(a + 3);
         tl_op = 0;
         tl_knob(a[1], ed_rv(a + 5));
@@ -171,7 +185,7 @@ UI_SMALL static void ed_tl(const uint8_t *a, uint32_t na)
         }
         break;
     case 11:
-        if (na < 6u || song.rec)
+        if (na < 6u || song.rec || !ED_TK(a[1]))
             break;
         i = ed_bar(a + 2);
         {
@@ -179,7 +193,7 @@ UI_SMALL static void ed_tl(const uint8_t *a, uint32_t na)
             uint32_t n = (uint32_t)clamp(ed_rv(a + 4), 1, (int32_t)(TL_BARS - i));
             tl_edit();
             fm1_irq_off();
-            tl_put(a[1] % NTRK, i, &none, 1, n);
+            tl_put(TW(a[1]), i, &none, 1, n);
             fm1_irq_on();
             tl_reload();
         }
@@ -187,9 +201,9 @@ UI_SMALL static void ed_tl(const uint8_t *a, uint32_t na)
     case 12: {
         uint32_t t, u, b, x, e, k;
         const tl_song_t *h;
-        if (na < 8u || song.rec)
+        if (na < 8u || song.rec || !ED_TK(a[1]) || !ED_TK(a[4]))
             break;
-        t = a[1] % NTRK, i = ed_bar(a + 2), u = a[4] % NTRK, x = ed_bar(a + 5);
+        t = TW(a[1]), i = ed_bar(a + 2), u = TW(a[4]), x = ed_bar(a + 5);
         if ((t == TRK_DRUM) != (u == TRK_DRUM) || !tl_clip(&tl, t, i, &b, &e))
             break;
         tl_edit();
@@ -223,6 +237,23 @@ UI_SMALL static void ed_tl(const uint8_t *a, uint32_t na)
         }
         off = ed_r21(a + 1);
         total = TLF_META + h.words * 4u;
+        if (off >= TLX_OFF) {                      /* v15: the added tracks' part, at an offset of its own; 2: there is none */
+            static tlx_hdr_t x;
+            if (off >= TLX_OFF + TLX_META || st_read(TLX_BASE((uint32_t)tl_copy_at), &x, sizeof x) || x.magic != TLX_MAGIC || x.mcrc != h.mcrc) {
+                ed_b(2);
+                return;
+            }
+            n = TLX_OFF + TLX_META - off > 252u ? 252u : TLX_OFF + TLX_META - off;
+            if (st_read(TLX_BASE((uint32_t)tl_copy_at) + 256u + off - TLX_OFF, d, n)) {
+                ed_b(4);
+                return;
+            }
+            ed_b(0);
+            ed_u21(off);
+            ed_u21(TLX_OFF + TLX_META);
+            ed_pack7(d, n);
+            return;
+        }
         n = off >= total ? 0u : off < TLF_META ? (TLF_META - off > 252u ? 252u : TLF_META - off) : total - off > 252u ? 252u : total - off;
         if (n && st_read(TLF_BASE((uint32_t)tl_copy_at) + (off < TLF_META ? 256u + off : 0x1000u + off - TLF_META), d, n)) {
             ed_b(4);
@@ -234,7 +265,8 @@ UI_SMALL static void ed_tl(const uint8_t *a, uint32_t na)
         ed_pack7(d, n);
         return;
     }
-    case 15:
+    case 15: {                                     /* v15: a fourth byte: with added tracks. What was there for them goes */
+        uint32_t m = 0;
         if (song.playing || transport_req)
             rc = 3;
         else if (!flash_ok)
@@ -244,19 +276,22 @@ UI_SMALL static void ed_tl(const uint8_t *a, uint32_t na)
         else if (na >= 3u && ed_rv(a + 1) >= 0 && ed_rv(a + 1) <= (int32_t)TL_HEAPW) {
             tl_wr = (int8_t)(tl_copy_at == 0 ? 1 : 0);
             rc = tlf_erase((uint32_t)tl_wr, 1u + ((uint32_t)ed_rv(a + 1) + 1023u) / 1024u) ? 4u : 0u;
+            if (!rc && ((na >= 4u && a[3]) || (!st_read(TLX_BASE((uint32_t)tl_wr), &m, 4u) && m == TLX_MAGIC)))
+                rc = st_erase(TLX_BASE((uint32_t)tl_wr)) ? 4u : 0u;
             if (rc)
                 tl_wr = -1;
         }
         ed_b(rc);
         return;
+    }
     case 16: {
         uint8_t d[256] __attribute__((aligned(4)));
         uint32_t off, n;
         if (na >= 5u && tl_wr >= 0) {
             off = ed_r21(a + 1);
             n = ed_unpack7(a + 4, na - 4u, d, sizeof d);
-            if (!(off & 255u) && n && off + n <= TLF_META + TL_HEAPW * 4u && (off >= TLF_META || off + n <= TLF_META))
-                rc = tlf_prog(TLF_BASE((uint32_t)tl_wr) + (off < TLF_META ? 256u + off : 0x1000u + off - TLF_META), d, n) ? 4u : 0u;
+            if (!(off & 255u) && n && off + n <= TLX_OFF + TLX_META && (off >= TLF_META || off + n <= TLF_META))
+                rc = tlf_prog(off >= TLX_OFF ? TLX_BASE((uint32_t)tl_wr) + 256u + off - TLX_OFF : TLF_BASE((uint32_t)tl_wr) + (off < TLF_META ? 256u + off : 0x1000u + off - TLF_META), d, n) ? 4u : 0u;
         }
         ed_b(rc);
         return;
@@ -268,10 +303,11 @@ UI_SMALL static void ed_tl(const uint8_t *a, uint32_t na)
             uint32_t k = (uint32_t)tl_wr, mc = ed_r32(a + 1), dc = ed_r32(a + 6), w = (uint32_t)ed_rv(a + 11);
             panic_req = (1u << NTRK) - 1u;
             tl_wr = -1;
-            if (tlf_read(k, w, mc, dc)) {
+            if ((na < 18u || !tlx_head(k, mc, ed_r32(a + 13))) && tlf_read(k, w, mc, dc, na >= 18u)) {   /* v15: .. its check */
                 rc = tlf_commit(k, w, mc, dc) ? 4u : 0u;
-                tl_take_song((const tl_meta_t *)(const void *)&proj_tmp, w);
+                tl_take_song((const tl_meta_t *)(const void *)&proj_tmp, w, k, mc);
                 tl_saved_gen = tl_gen;
+                tl_saved_xcrc = tl_ext_crc();
             } else {                               /* not a song: the one that was there again */
                 rc = 2;
                 if (!tlf_load())
@@ -282,6 +318,18 @@ UI_SMALL static void ed_tl(const uint8_t *a, uint32_t na)
         ed_b(rc);
         return;
 #endif
+    case 18:                                       /* v15: a track more; one of the added ones out; MUTE / SOLO of any */
+        if (!song.rec)
+            (void)tl_track_add();
+        break;
+    case 19:
+        if (na > 1u && !song.rec && ED_TK(a[1]))
+            (void)tl_track_del(TW(a[1]));
+        break;
+    case 20:
+        if (na > 2u && ED_TK(a[1]))
+            ed_mute(TW(a[1]), a[2] & 1u);
+        break;
     default:
         break;
     }

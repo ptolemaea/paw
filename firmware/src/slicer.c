@@ -46,7 +46,8 @@ static const uint16_t SL_PAT[SL_NPAT] = {
 };
 static const uint8_t SL_DEN[6] = {2, 4, 8, 3, 6, 12};   /* P_SLRATE (N_SLDIV): a step = 1 / DEN beats */
 
-static int16_t sl_buf[NTRK][SL_LEN] __attribute__((section(".pool")));
+#define SL_NBUF (NTRK < 4 ? NTRK : 4)                /* FABLETON: four tracks can repeat at once, whichever they are */
+static int16_t sl_buf[SL_NBUF][SL_LEN] __attribute__((section(".pool")));
 typedef struct {
     uint32_t pos, len;           /* clock units into the step, its length */
     uint32_t base;               /* the step without swing (units) */
@@ -61,6 +62,7 @@ typedef struct {
     uint8_t rec_on;              /* recording this step */
 } sl_t;
 static sl_t sl[NTRK];
+static uint8_t sl_at[NTRK];                  /* its buffer + 1, 0 = none */
 static int32_t sl_dbuf[CTL];     /* the drum track's dry mono signal (slicer_drums) */
 
 static void slicer_start(uint32_t pos)   /* seq_start: step 0 of every track, pos units in */
@@ -118,7 +120,7 @@ static void sl_seg(const track_t *t, sl_t *s, int16_t *buf, int32_t *b, uint32_t
         s->gc += clamp(tg - s->gc, -SL_SLOPE, SL_SLOPE);
         s->w += clamp(tw - s->w, -SL_SLOPE, SL_SLOPE);
         y = s->gc ? x - mulq16(x, (uint32_t)s->gc << 1) : x;
-        if (s->rec_on) {                            /* 2:1, the pair's mean; Q15 >> 2 (the mix's headroom) */
+        if (s->rec_on && buf) {                     /* 2:1, the pair's mean; Q15 >> 2 (the mix's headroom) */
             if ((s->half_n++) & 1u) {
                 buf[s->rec] = (int16_t)clamp((s->half + x) >> 3, -32768, 32767);
                 if (++s->rec >= SL_LEN)
@@ -127,7 +129,7 @@ static void sl_seg(const track_t *t, sl_t *s, int16_t *buf, int32_t *b, uint32_t
                 s->half = x;
             }
         }
-        if (s->loop) {                              /* the repeat, windowed, read between samples */
+        if (s->loop && buf) {                       /* the repeat, windowed, read between samples */
             uint32_t rp = s->rp, e = s->loop - 1u - rp;
             int32_t r = buf[rp >> 1];
             if (rp & 1u)
@@ -162,10 +164,37 @@ static void slicer_track(const track_t *t, int32_t *b, uint32_t n)
         left = (s->len - s->pos + bpm - 1u) / bpm;  /* samples to the boundary */
         m = left < n - i ? left : n - i;
         if (act)
-            sl_seg(t, s, sl_buf[k], b + i, m, left);
+            sl_seg(t, s, sl_at[k] ? sl_buf[sl_at[k] - 1u] : 0, b + i, m, left);
         s->pos += m * bpm;
         i += m;
     }
+}
+
+/* before a block's units are handed out (core 0): the repeat buffers to the tracks on STUT */
+static void slicer_bufs(void)
+{
+#if NTRK > 4
+    uint32_t k, used = 0;
+    for (k = 0; k < NTRK; k++) {
+        if (sl_at[k] && trk[k].p[P_SLCR] != SL_STUT && !sl[k].w)
+            sl_at[k] = 0, sl[k].rec = 0, sl[k].rec_on = 0, sl[k].loop = 0;
+        used |= 1u << sl_at[k];
+    }
+    for (k = 0; k < NTRK; k++)
+        if (!sl_at[k] && trk[k].p[P_SLCR] == SL_STUT && trk_has(k)) {
+            uint32_t b = 1;
+            while (b <= SL_NBUF && ((used >> b) & 1u))
+                b++;
+            if (b > SL_NBUF)
+                return;                             /* (a fifth one plays on without its repeats) */
+            sl_at[k] = (uint8_t)b, used |= 1u << b;
+            sl[k].rec = 0, sl[k].rec_on = 0, sl[k].loop = 0;
+        }
+#else
+    uint32_t k;
+    for (k = 0; k < NTRK; k++)
+        sl_at[k] = (uint8_t)(k + 1u);
+#endif
 }
 
 /* a silent part must still be rendered: a repeat is playing or fading (fx.c mix_part) */

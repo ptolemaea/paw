@@ -61,7 +61,7 @@ typedef struct {
     uint32_t magic, size;
     int16_t g[PROJ_NG];
     uint8_t sel, drdly, rsv[2];                /* the selected track; 2.5: G_DRDLY */
-    proj_trk_t t[NTRK];
+    proj_trk_t t[NTRK0];                       /* parts 1..3, the drums (core.h TW) */
     uint32_t sum;
 } project_t;
 static int16_t pt_get(const proj_trk_t *t, uint32_t id)   /* p[id] of a stored track */
@@ -98,7 +98,7 @@ typedef struct {                               /* format 5, read only */
     uint32_t magic, size;
     int16_t g[PROJ_NG];
     uint8_t sel, drdly, rsv[2];
-    proj_trk_v5_t t[NTRK];
+    proj_trk_v5_t t[NTRK0];
     uint32_t sum;
 } project_v5_t;
 typedef struct {                               /* a track of format 4 (SLOOP 2.0 .. 2.3), read only */
@@ -113,7 +113,7 @@ typedef struct {                               /* format 4, read only */
     uint32_t magic, size;
     int16_t g[PROJ_NG];
     uint8_t sel, rsv[3];
-    proj_trk_v4_t t[NTRK];
+    proj_trk_v4_t t[NTRK0];
     uint32_t sum;
 } project_v4_t;
 typedef struct { uint8_t note[4], n, time, flags, vel; } step8_t;   /* the steps of formats 1..3 */
@@ -126,7 +126,7 @@ typedef struct {                               /* format 3 (SLOOP 1.x), read onl
     uint32_t magic, size;
     int16_t g[PROJ_NG_V3];
     uint8_t sel, rsv[3];
-    proj_trk_v3_t t[NTRK];
+    proj_trk_v3_t t[NTRK0];
     uint32_t sum;
 } project_v3_t;
 typedef struct {                               /* a track of formats 1 and 2, read only */
@@ -138,7 +138,7 @@ typedef struct {                               /* format 2 (until 0.9), read onl
     uint32_t magic, size;
     int16_t g[PROJ_NG_V2];
     uint8_t sel, rsv[3];
-    proj_trk_v2_t t[NTRK];
+    proj_trk_v2_t t[NTRK0];
     uint32_t sum;
 } project_v2_t;
 typedef struct {                               /* format 1 (until 0.5 beta), read only */
@@ -258,7 +258,7 @@ UI_SMALL static int proj_from_v4(project_t *q, const project_v4_t *v4, int n)
     q->size = sizeof *q;
     memcpy(q->g, v4->g, sizeof q->g);
     q->sel = v4->sel;
-    for (i = 0; i < NTRK; i++) {
+    for (i = 0; i < NTRK0; i++) {
         uint32_t k;
         proj_trk_plain(&q->t[i]);
         for (k = 0; k < PROJ_NC6; k++)                 /* by id up to P_CHORD, the parameters added since: */
@@ -288,7 +288,7 @@ UI_SMALL static int proj_from_v5(project_t *q, const project_v5_t *v5, int n)
     memcpy(q->g, v5->g, sizeof q->g);
     q->sel = v5->sel;
     q->drdly = v5->drdly;
-    for (i = 0; i < NTRK; i++) {
+    for (i = 0; i < NTRK0; i++) {
         const proj_trk_v5_t *s = &v5->t[i];
         proj_trk_t *d = &q->t[i];
         proj_trk_plain(d);
@@ -321,8 +321,8 @@ UI_SMALL static void proj_from_v3_ok(project_t *q, const project_v3_t *v3)
     q->size = sizeof *q;
     proj_g_from_old(q->g, v3->g);
     q->sel = v3->sel;
-    for (i = 0; i < NTRK; i++)
-        proj_trk_from_v3(&q->t[i], &v3->t[i], i == TRK_DRUM);
+    for (i = 0; i < NTRK0; i++)
+        proj_trk_from_v3(&q->t[i], &v3->t[i], i == 3u);
     q->sum = proj_sum(q);
 }
 UI_SMALL static int proj_from_v3(project_t *q, const project_v3_t *v3, int n)
@@ -346,8 +346,8 @@ UI_SMALL static int proj_from_v2(project_t *q, const project_v2_t *v2, int n)
     memset(v3, 0, sizeof *v3);
     memcpy(v3->g, v2->g, sizeof v3->g);
     v3->sel = v2->sel;
-    for (i = 0; i < NTRK; i++)
-        proj_trk_v2_to_v3(&v3->t[i], &v2->t[i], i == TRK_DRUM);
+    for (i = 0; i < NTRK0; i++)
+        proj_trk_v2_to_v3(&v3->t[i], &v2->t[i], i == 3u);
     proj_from_v3_ok(q, v3);
     return 1;
 }
@@ -365,14 +365,14 @@ UI_SMALL static int proj_from_v1(project_t *q, const project_v1_t *v1, int n)
     memcpy(v3->g, v1->g, sizeof v3->g);
     proj_trk_v2_to_v3(&v3->t[0], &v1->t, 0);
     proj_from_v3_ok(q, v3);
-    for (i = 1; i < NTRK; i++) {               /* the other tracks: their defaults, no steps */
+    for (i = 1; i < NTRK0; i++) {              /* the other tracks: their defaults, no steps */
         uint32_t k;
         for (k = 0; k < P_COUNT; k++)
             pt_set(&q->t[i], k, k >= P_E0 ? ENGINES[trk_def_engine(i)]->edit[k - P_E0].def : TP[k].def);
         q->t[i].engine = (uint8_t)trk_def_engine(i);
         q->t[i].preset = 0xFF;                 /* 0xFF: its default preset (project_load) */
         memset(q->t[i].step, 0, sizeof q->t[i].step);
-        if (i != TRK_DRUM)
+        if (i != 3u)
             for (k = 0; k < NSTEP; k++)
                 q->t[i].step[k].time = ST_REST;
         proj_trk_plain(&q->t[i]);
@@ -450,12 +450,12 @@ UI_SMALL static void drum_tw_put(project_t *p)
                 w[(l * 7u + b) / 16u] |= (uint16_t)(1u << ((l * 7u + b) % 16u));
     }
     for (l = 0; l < 7u; l++)
-        p->t[TRK_DRUM].e[l + 1u] = (int16_t)w[l];
-    p->g[G_SAVE] = (int16_t)(DRUM_TW_MARK | drum_tw_sum(p->t[TRK_DRUM].e));
+        p->t[3].e[l + 1u] = (int16_t)w[l];
+    p->g[G_SAVE] = (int16_t)(DRUM_TW_MARK | drum_tw_sum(p->t[3].e));
 }
 static void drum_tw_get(const project_t *p)
 {
-    const int16_t *e = p->t[TRK_DRUM].e;
+    const int16_t *e = p->t[3].e;
     uint32_t l, b, ok = (uint16_t)p->g[G_SAVE] == (DRUM_TW_MARK | drum_tw_sum(e));
     for (l = 0; l < DRUM_LANES; l++) {
         uint32_t v = 0;
@@ -467,6 +467,29 @@ static void drum_tw_get(const project_t *p)
     }
 }
 
+UI_SMALL static void proj_cap_trk(proj_trk_t *d, const track_t *t)   /* a track as it is now */
+{
+    uint32_t k;
+    for (k = 0; k < P_COUNT; k++)
+        pt_set(d, k, t->p[k]);
+    d->engine = t->eng_req;
+    d->preset = t->preset;
+    memcpy(d->step, t->step, sizeof t->step);
+    for (k = 0; k < NSTEP; k++)
+        pt_set_mf(d, k, t->micro[k], (uint32_t)t->fill[k / 4u] >> (2u * (k % 4u)));
+#if SLOOP_TIMELINE                                     /* (the ring may hold more locks than a project) */
+    {
+        uint32_t n = 0;
+        for (k = 0; k < NLOCK_P; k++)
+            d->lock[k].step = LOCK_FREE;
+        for (k = 0; k < NLOCK && n < NLOCK_P; k++)
+            if (t->lock[k].step != LOCK_FREE)
+                d->lock[n++] = t->lock[k];
+    }
+#else
+    memcpy(d->lock, t->lock, sizeof t->lock);
+#endif
+}
 UI_SMALL static void proj_capture(project_t *p)        /* what is playing now, as a project */
 {
     uint32_t i;
@@ -475,35 +498,72 @@ UI_SMALL static void proj_capture(project_t *p)        /* what is playing now, a
     p->size = sizeof *p;
     for (i = 0; i < PROJ_NG; i++)
         p->g[i] = song.g[i];
-    p->sel = song.sel;
+    p->sel = (uint8_t)TC(song.sel);
     p->drdly = (uint8_t)song.g[G_DRDLY];
     proj_tx_put(p);
-    for (i = 0; i < NTRK; i++) {
-        uint32_t k;
-        for (k = 0; k < P_COUNT; k++)
-            pt_set(&p->t[i], k, trk[i].p[k]);
-        p->t[i].engine = trk[i].eng_req;
-        p->t[i].preset = trk[i].preset;
-        memcpy(p->t[i].step, trk[i].step, sizeof trk[i].step);
-        for (k = 0; k < NSTEP; k++)
-            pt_set_mf(&p->t[i], k, trk[i].micro[k], (uint32_t)trk[i].fill[k / 4u] >> (2u * (k % 4u)));
-#if SLOOP_TIMELINE                                     /* (the ring may hold more locks than a project) */
-        {
-            uint32_t n = 0;
-            for (k = 0; k < NLOCK_P; k++)
-                p->t[i].lock[k].step = LOCK_FREE;
-            for (k = 0; k < NLOCK && n < NLOCK_P; k++)
-                if (trk[i].lock[k].step != LOCK_FREE)
-                    p->t[i].lock[n++] = trk[i].lock[k];
-        }
-#else
-        memcpy(p->t[i].lock, trk[i].lock, sizeof trk[i].lock);
-#endif
-    }
+    for (i = 0; i < NTRK0; i++)
+        proj_cap_trk(&p->t[i], &trk[TW(i)]);
     drum_tw_put(p);                                     /* (2.7) the drum sounds' TUNE and DECAY */
     p->sum = proj_sum(p);
 }
 
+/* a stored track into track k, every value back inside its range (rsv: the project's, what wrote it) */
+UI_SMALL static void proj_app_trk(uint32_t k, const proj_trk_t *s, uint32_t rsv)
+{
+    uint32_t i;
+    track_t *t = &trk[k];
+    uint32_t e = k < NPART ? s->engine % NENGINES : 0u;
+    t->eng_req = (uint8_t)e;
+    t->user = 0;                                    /* (no user preset slot is saved) */
+    t->lk_n = 0;                                    /* (the locks in force: the values come from the project) */
+    for (i = 0; i < P_COUNT; i++) {                 /* every value back inside its range */
+        const param_desc_t *d = k == TRK_DRUM && i == P_E0 ? &DRUM_KIT_DESC :   /* the drum kit */
+                                i >= P_E0 && i <= P_E7 ? &ENGINES[e]->edit[i - P_E0] : &TP[i];
+        t->p[i] = (int16_t)clamp(pt_get(s, i), d->min, d->max);
+    }
+    if (!(rsv & 0x40u) && !t->p[P_AMODE])
+        t->p[P_AHOLD] = 0;                          /* (2.7) saved before 2.7: HOLD with the arp OFF did nothing then; it
+                                                     * is KBD HOLD now, so it starts OFF (no note held by surprise) */
+    t->preset = (uint8_t)(ENGINES[e]->npresets ? (s->preset == 0xFFu ? 0u : s->preset) % ENGINES[e]->npresets : 0u);
+    memcpy(t->step, s->step, sizeof t->step);
+    memset(t->fill, 0, sizeof t->fill);
+    for (i = 0; i < NSTEP; i++) {                   /* the nudges and conditions (3 means normal: 0) */
+        uint32_t c = pt_fill(s, i);
+        t->micro[i] = (int8_t)clamp(pt_micro(s, i), MICRO_MIN, MICRO_MAX);
+        if (c != 3u)
+            t->fill[i / 4u] |= (uint8_t)(c << (2u * (i % 4u)));
+    }
+    for (i = NLOCK_P; i < NLOCK; i++)
+        t->lock[i].step = LOCK_FREE;
+    for (i = 0; i < NLOCK_P; i++) {
+        const plock_t *l = &s->lock[i];
+        uint32_t id = l->param;
+        if (l->step < NSTEP && id < P_COUNT && p_lockable(id)) {
+            const param_desc_t *d = k == TRK_DRUM && id == P_E0 ? &DRUM_KIT_DESC :
+                                    id >= P_E0 && id <= P_E7 ? &ENGINES[e]->edit[id - P_E0] : &TP[id];
+            t->lock[i].step = l->step;
+            t->lock[i].param = (uint8_t)id;
+            t->lock[i].val = (int16_t)clamp(l->val, d->min, d->max);
+        } else {
+            t->lock[i].step = LOCK_FREE;            /* no such step or parameter: the slot is free */
+            t->lock[i].param = 0;
+            t->lock[i].val = 0;
+        }
+    }
+    if (k != TRK_DRUM)
+        for (i = 0; i < NSTEP; i++) {
+            step_t *st = &t->step[i];
+            uint32_t j;
+            if (st->n > 4u)
+                st->n = 4;
+            if (st->time > ST_REST)
+                st->time = ST_REST;
+            st->vel &= 127u;                    /* (after 2.8.3: past 127 from a file, up to twice as loud) */
+            for (j = 0; j < 4u; j++)
+                st->note[j] &= 127u;
+        }
+    fm6_track_loaded(t);                            /* FM6: the project keeps PTCH, not the patch: its slot's */
+}
 /* a project's tracks (and its globals, all: a load; or only the drum level / reverb / delay: a song
  * section) into the working one, every value back inside its range. The audio ISR must not run
  * meanwhile (the song sections: called from it; a load: IRQ off) */
@@ -519,61 +579,8 @@ static void proj_apply(const project_t *p, int all)
     song.g[G_DRDLY] = (int16_t)clamp(p->drdly, GP[G_DRDLY].min, GP[G_DRDLY].max);   /* (a load and a section, as REV) */
     proj_tx_get(p);                                     /* GLO > TEXTURE (2.6): a load and a section */
     drum_tw_get(p);                                     /* (2.7) the drum sounds' TUNE and DECAY: a load and a section */
-    for (k = 0; k < NTRK; k++) {
-        track_t *t = &trk[k];
-        const proj_trk_t *s = &p->t[k];
-        uint32_t e = k < NPART ? s->engine % NENGINES : 0u;
-        t->eng_req = (uint8_t)e;
-        t->user = 0;                                    /* (no user preset slot is saved) */
-        t->lk_n = 0;                                    /* (the locks in force: the values come from the project) */
-        for (i = 0; i < P_COUNT; i++) {                 /* every value back inside its range */
-            const param_desc_t *d = k == TRK_DRUM && i == P_E0 ? &DRUM_KIT_DESC :   /* the drum kit */
-                                    i >= P_E0 && i <= P_E7 ? &ENGINES[e]->edit[i - P_E0] : &TP[i];
-            t->p[i] = (int16_t)clamp(pt_get(s, i), d->min, d->max);
-        }
-        if (!(p->rsv[0] & 0x40u) && !t->p[P_AMODE])
-            t->p[P_AHOLD] = 0;                          /* (2.7) saved before 2.7: HOLD with the arp OFF did nothing then; it
-                                                         * is KBD HOLD now, so it starts OFF (no note held by surprise) */
-        t->preset = (uint8_t)(ENGINES[e]->npresets ? (s->preset == 0xFFu ? 0u : s->preset) % ENGINES[e]->npresets : 0u);
-        memcpy(t->step, s->step, sizeof t->step);
-        memset(t->fill, 0, sizeof t->fill);
-        for (i = 0; i < NSTEP; i++) {                   /* the nudges and conditions (3 means normal: 0) */
-            uint32_t c = pt_fill(s, i);
-            t->micro[i] = (int8_t)clamp(pt_micro(s, i), MICRO_MIN, MICRO_MAX);
-            if (c != 3u)
-                t->fill[i / 4u] |= (uint8_t)(c << (2u * (i % 4u)));
-        }
-        for (i = NLOCK_P; i < NLOCK; i++)
-            t->lock[i].step = LOCK_FREE;
-        for (i = 0; i < NLOCK_P; i++) {
-            const plock_t *l = &s->lock[i];
-            uint32_t id = l->param;
-            if (l->step < NSTEP && id < P_COUNT && p_lockable(id)) {
-                const param_desc_t *d = k == TRK_DRUM && id == P_E0 ? &DRUM_KIT_DESC :
-                                        id >= P_E0 && id <= P_E7 ? &ENGINES[e]->edit[id - P_E0] : &TP[id];
-                t->lock[i].step = l->step;
-                t->lock[i].param = (uint8_t)id;
-                t->lock[i].val = (int16_t)clamp(l->val, d->min, d->max);
-            } else {
-                t->lock[i].step = LOCK_FREE;            /* no such step or parameter: the slot is free */
-                t->lock[i].param = 0;
-                t->lock[i].val = 0;
-            }
-        }
-        if (k != TRK_DRUM)
-            for (i = 0; i < NSTEP; i++) {
-                step_t *st = &t->step[i];
-                uint32_t j;
-                if (st->n > 4u)
-                    st->n = 4;
-                if (st->time > ST_REST)
-                    st->time = ST_REST;
-                st->vel &= 127u;                    /* (after 2.8.3: past 127 from a file, up to twice as loud) */
-                for (j = 0; j < 4u; j++)
-                    st->note[j] &= 127u;
-            }
-        fm6_track_loaded(t);                            /* FM6: the project keeps PTCH, not the patch: its slot's */
-    }
+    for (k = 0; k < NTRK0; k++)
+        proj_app_trk(TW(k), &p->t[k], p->rsv[0]);
 }
 
 #ifndef PROJ_HOST
@@ -683,7 +690,7 @@ UI_SMALL static void project_apply(const project_t *p)
         ex_off[k] = 0;                                  /* (2.7.1) MIDI EXPRESSION: full again, as after CC 121 */
     fm1_irq_off();                                      /* the audio ISR must not see half a project */
     proj_apply(p, 1);
-    song.sel = (uint8_t)(p->sel < NTRK ? p->sel : 0u);
+    song.sel = (uint8_t)(p->sel < NTRK0 ? TW(p->sel) : 0u);
     fm1_irq_on();
     for (k = 0; k < NPART; k++)                         /* a format 1 project: the default sounds of tracks 2, 3 */
         if (p->t[k].preset == 0xFFu) {
@@ -781,7 +788,7 @@ UI_SMALL static void autosave_resume(void)              /* power-on: the project
     }
     drch_seed = 0;
     proj_apply(q, 1);
-    song.sel = (uint8_t)(q->sel < NTRK ? q->sel : 0u);
+    song.sel = (uint8_t)(q->sel < NTRK0 ? TW(q->sel) : 0u);
     proj_foreign_parts(q);                         /* (2.8.4) Clipper's working project: its own sounds, default */
     for (n = 0; n < NPART; n++)
         trk[n].engine = trk[n].eng_req;        /* (nothing sounds yet: no fade) */

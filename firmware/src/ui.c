@@ -4,7 +4,7 @@
  * every element remembers what it last drew and is redrawn only on change. */
 #ifndef FELUCCA_VERSION
 #if SLOOP_TIMELINE
-#define FELUCCA_VERSION "SLOOP TL 1.1"  /* SLOOP TIMELINE, on SLOOP 2.8.5 */
+#define FELUCCA_VERSION "FABLETON 1.2"  /* SLOOP TIMELINE until 1.1; built on SLOOP 2.8.5 */
 #else
 #define FELUCCA_VERSION "SLOOP 2.8.5"  /* the beat machine firmware for the FM-1 (based on Felucca) */
 #endif
@@ -25,6 +25,7 @@ static int project_used(uint32_t slot);
 static int up_used(uint32_t k);              /* user presets: upreset.c */
 static int up_arp_of(uint32_t k, int16_t *a);   /* (2.7.1) user preset k's arp, MODE … ORDER: upreset.c */
 static int up_load(uint32_t k);
+static uint32_t up_engine(uint32_t k);
 static int up_load_to(track_t *t, uint32_t k);
 static uint32_t up_count(void);
 static uint32_t up_nth(uint32_t n);
@@ -607,7 +608,11 @@ UI_SMALL static void go_home(void)
  * writes the sequencer: every pattern is the one the player records or enters. */
 
 /* the parts' sounds at power-on (engine, preset): bass, pad, lead */
-static const uint8_t TRK_DEF[NPART][2] = {{0, 0}, {1, 0}, {4, 5}};   /* ANALOG 808 BOOM, DIGITAL RHODES, SAMPLE LOFI FLUTE */
+static const uint8_t TRK_DEF[NPART][2] = {{0, 0}, {1, 0}, {4, 5}
+#if SLOOP_TIMELINE
+    , {0, 13}, {1, 9}, {6, 6}, {5, 0}                   /* added tracks: ANALOG WARM PAD, DIGITAL KALIMBA, TRIO SYNC LEAD, VOICE CHOIR AAH */
+#endif
+};   /* ANALOG 808 BOOM, DIGITAL RHODES, SAMPLE LOFI FLUTE */
 UI_SMALL static uint32_t trk_def_engine(uint32_t i) { return i < NPART ? TRK_DEF[i][0] : 0u; }
 
 UI_SMALL static int seq_is_empty(const track_t *t) { return track_empty(t); }
@@ -697,6 +702,9 @@ UI_SMALL static void apply_preset_to(track_t *t, uint32_t pi)
     fm6_track_loaded(t);                             /* FM6: the preset's patch (its PTCH) */
 }
 
+#if SLOOP_TIMELINE
+static void eng_no_room(void) { ui_message("NO ROOM FOR THIS ENGINE"); }   /* engines.c eng_fits */
+#endif
 /* the engine's defaults and its first preset. With the audio IRQ off: the ISR sees the old engine with
  * its values or the new one with its own (voice.c engine_block), never one with the other's */
 UI_SMALL static void set_engine_of(track_t *t, uint32_t ei)
@@ -705,6 +713,12 @@ UI_SMALL static void set_engine_of(track_t *t, uint32_t ei)
     uint32_t i;
     if (is_drum(t))
         return;
+#if SLOOP_TIMELINE
+    if (!eng_fits(t, ei % NENGINES)) {                /* (the lists step over these: a sound asked for from outside) */
+        eng_no_room();
+        return;
+    }
+#endif
     fm1_irq_off();
     locks_restore(t);                                 /* (a lock in force: its base first, then the new sound) */
     sound_change(t);                                  /* (2.6: the sound as it is, before anything new is written) */
@@ -715,6 +729,13 @@ UI_SMALL static void set_engine_of(track_t *t, uint32_t ei)
     fm1_irq_on();
 }
 
+#if SLOOP_TIMELINE
+UI_SMALL static void tl_def_sound(uint32_t k)
+{
+    set_engine_of(&trk[k], TRK_DEF[k][0]);
+    apply_preset_to(&trk[k], TRK_DEF[k][1]);
+}
+#endif
 UI_SMALL static void apply_preset(uint32_t pi) { apply_preset_to(TSEL, pi); }
 UI_SMALL static void set_engine(uint32_t ei) { set_engine_of(TSEL, ei); }
 
@@ -977,6 +998,8 @@ UI_SMALL static int preset_go_to(track_t *t, uint32_t n)
         return up_load_to(t, k);
     if (e != t->eng_req)
         set_engine_of(t, e);
+    if (e != t->eng_req)
+        return 1;                                    /* (no room for it) */
     apply_preset_to(t, k);
     ui.force = 1;
     return 0;
@@ -1017,11 +1040,26 @@ UI_SMALL static void pc_poll(void)
                 continue;
         }
         str_cpy(b, "T1 PROG ", sizeof b);
-        b[1] = (char)('1' + i);
+        b[1] = (char)('1' + trk_pos(i));
         fmt_int(b + 8, (int32_t)n);
         ui_message(b);
         ui.force = 1;
     }
+}
+/* the list browsed: s sounds on from cur, over those the selected track has no room for (engines.c eng_fits) */
+UI_SMALL static uint32_t preset_step(uint32_t cur, int32_t s, uint32_t total)
+{
+    uint32_t n = (uint32_t)(((int32_t)cur + s % (int32_t)total + (int32_t)total) % (int32_t)total);
+#if SLOOP_TIMELINE
+    uint32_t i, k;
+    for (i = 0; i < total; i++) {
+        uint32_t e = preset_at(n, &k);
+        if (eng_fits(TSEL, e == NENGINES ? up_engine(k) : e))
+            break;
+        n = (n + (s > 0 ? 1u : total - 1u)) % total;
+    }
+#endif
+    return n;
 }
 UI_SMALL static void preset_go(uint32_t n)                    /* load list index n into the selected track */
 {
@@ -1035,6 +1073,8 @@ UI_SMALL static void preset_go(uint32_t n)                    /* load list index
     }
     if (e != TSEL->eng_req)
         select_engine(e);
+    if (e != TSEL->eng_req)
+        return;
     apply_preset(k);
     ui.force = 1;
 }
@@ -1062,7 +1102,7 @@ UI_SMALL static const param_desc_t *home_param(uint32_t k, int16_t **vp)
 /* select track i (KNOB 1 on TRACKS, the editor): its sound, pages and pattern from now on */
 UI_SMALL static void track_select(uint32_t i)
 {
-    if (i >= NTRK || i == song.sel)
+    if (!trk_has(i) || i == song.sel)
         return;
     song.sel = (uint8_t)i;
     rec_follow(i);                                   /* LIVE: recording follows the selected track */
@@ -1071,6 +1111,11 @@ UI_SMALL static void track_select(uint32_t i)
     ui.bank = 0;
     sync_reload = 1;
     ui.force = 1;
+}
+
+UI_SMALL static void track_step(int32_t s)              /* ALGORITHM: the track above / below */
+{
+    track_select(trk_at((uint32_t)clamp((int32_t)trk_pos(song.sel) + (s > 0 ? 1 : -1), 0, (int32_t)trk_count() - 1)));
 }
 
 /* ------------------------------------------------------- MIDI LEARN --- */
@@ -1098,7 +1143,8 @@ UI_SMALL static uint32_t ml_count(void)
 UI_SMALL static uint32_t ml_learn(uint32_t cc, uint32_t k, uint32_t id)
 {
     uint32_t i, e;
-    if (!ml_free_cc(cc) || k >= NTRK || id >= P_COUNT)
+    k = TC(k);                                   /* (kept as the track's number) */
+    if (!ml_free_cc(cc) || k > 3u || id >= P_COUNT)
         return 2;
     for (i = 0; i < ML_N; i++)
         if ((e = ml_tab[i]) >> 9 && ((e & 127u) == cc || ((e >> 9) == ml_code(id) && ((e >> 7) & 3u) == k)))
@@ -1134,11 +1180,15 @@ UI_SMALL static void ml_knob(const track_t *t, uint32_t id)
     char b[16];
     if (!mlu.on || id >= P_COUNT)
         return;
+    if (TC(trk_index(t)) > 3u) {
+        ui_message("LEARN: TRACKS 1-4");        /* (the settings keep two bits for the track) */
+        return;
+    }
     if (!mlu.pick || mlu.id != id || mlu.trk != (uint8_t)trk_index(t)) {
         mlu.trk = (uint8_t)trk_index(t);
         mlu.id = (uint8_t)id;
         b[0] = 'T';
-        b[1] = (char)('1' + mlu.trk);
+        b[1] = (char)('1' + trk_pos(mlu.trk));
         b[2] = ' ';
         str_cpy(b + 3, track_desc(t, id)->label, 9);
         ui_say(b, ": SEND A CC");
@@ -1166,7 +1216,7 @@ UI_SMALL static void ml_poll(void)
     str_cpy(a, "CC", 4);
     fmt_int(a + 2, (int32_t)cc);
     str_cpy(a + str_len(a), " = T", 5);
-    b[0] = (char)('1' + mlu.trk);
+    b[0] = (char)('1' + trk_pos(mlu.trk));
     b[1] = ' ';
     str_cpy(b + 2, track_desc(&trk[mlu.trk % NTRK], mlu.id)->label, 9);
     ui_say(a, b);

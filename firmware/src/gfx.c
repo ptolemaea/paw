@@ -80,11 +80,14 @@ static theme_t theme;                            /* the theme there is (theme_va
 static uint8_t theme_valid, theme_on;
 /* the tracks' colours: full, two thirds, one third (the built-in ones as they always were) */
 static const uint16_t TE_COL_DEF[4] = {RGB(40, 124, 255), RGB(30, 204, 112), RGB(255, 198, 24), RGB(255, 98, 26)};
+#if SLOOP_TIMELINE
+static const uint16_t TE_COL_ADD[4] = {RGB(160, 100, 255), RGB(40, 204, 216), RGB(232, 100, 196), RGB(170, 214, 50)};   /* tracks 5..8 */
+#endif
 static const uint16_t TE_MID_DEF[4] = {RGB(26, 82, 170), RGB(20, 136, 76), RGB(170, 132, 16), RGB(170, 66, 18)};
 static const uint16_t TE_DIM_DEF[4] = {RGB(14, 40, 86), RGB(10, 66, 38), RGB(86, 66, 8), RGB(86, 32, 8)};
-static uint16_t TE_COL[4] = {RGB(40, 124, 255), RGB(30, 204, 112), RGB(255, 198, 24), RGB(255, 98, 26)};
-static uint16_t TE_MID[4] = {RGB(26, 82, 170), RGB(20, 136, 76), RGB(170, 132, 16), RGB(170, 66, 18)};
-static uint16_t TE_DIM[4] = {RGB(14, 40, 86), RGB(10, 66, 38), RGB(86, 66, 8), RGB(86, 32, 8)};
+static uint16_t TE_COL[8] = {RGB(40, 124, 255), RGB(30, 204, 112), RGB(255, 198, 24), RGB(255, 98, 26)};   /* (4..7: added tracks) */
+static uint16_t TE_MID[8] = {RGB(26, 82, 170), RGB(20, 136, 76), RGB(170, 132, 16), RGB(170, 66, 18)};
+static uint16_t TE_DIM[8] = {RGB(14, 40, 86), RGB(10, 66, 38), RGB(86, 66, 8), RGB(86, 32, 8)};
 static uint16_t rgb565_scale(uint32_t c, uint32_t num, uint32_t den)
 {
     uint32_t r = ((c >> 11) & 31u) * num / den, g = ((c >> 5) & 63u) * num / den, b = (c & 31u) * num / den;
@@ -139,7 +142,7 @@ static uint16_t rgb565_over(uint32_t c, uint32_t a, uint32_t n)
 }
 static int theme_shown(void) { return theme_on && theme_valid; }
 #if SLOOP_TIMELINE
-/* SLOOP TIMELINE: what a theme says of the timeline (themes.c keeps it with the theme in the bank) */
+/* FABLETON (SLOOP TIMELINE until 1.1): what a theme says of the timeline (themes.c keeps it with the theme in the bank) */
 typedef struct {
     uint16_t play, rec, cur, grid;               /* the play head, recording, the cursor, the grid lines */
     uint8_t clip;                                /* the clips: 0 SOLID, 1 TINT, 2 OUTLINE */
@@ -191,6 +194,12 @@ static void palette_set(uint32_t i)              /* built-in palette i, or the t
         TE_DIM[k] = cu ? rgb565_scale(theme.trk[k], 1u, 3u) : TE_DIM_DEF[k];
     }
 #if SLOOP_TIMELINE
+    for (k = 0; k < 4u; k++) {                  /* tracks 5..8: your theme's colours, each halfway to the next one */
+        uint32_t a = theme.trk[k], b = theme.trk[(k + 1u) & 3u];
+        TE_COL[4u + k] = cu ? (uint16_t)((a & b) + (((a ^ b) & 0xF7DEu) >> 1)) : TE_COL_ADD[k];
+        TE_MID[4u + k] = cu && pal_bg ? rgb565_over(TE_COL[4u + k], 2u, 3u) : rgb565_scale(TE_COL[4u + k], 2u, 3u);
+        TE_DIM[4u + k] = cu && pal_bg ? rgb565_over(TE_COL[4u + k], 1u, 3u) : rgb565_scale(TE_COL[4u + k], 1u, 3u);
+    }
     if (cu && pal_bg)                           /* (a clip's body on a coloured or light background: toward it, not to black) */
         for (k = 0; k < 4u; k++) {
             TE_MID[k] = rgb565_over(theme.trk[k], 2u, 3u);

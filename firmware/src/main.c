@@ -176,6 +176,9 @@ UI_SMALL static void felucca_init(void)
         if (i < NPART) {
             set_engine_of(t, TRK_DEF[i][0]);
             apply_preset_to(t, TRK_DEF[i][1]);   /* with its sends */
+#if SLOOP_TIMELINE
+            (void)eng_take(t, t->eng_req);
+#endif
             t->engine = t->eng_req;
         }
         track_defaults_steps(t);              /* the sequencers start empty */
@@ -250,7 +253,8 @@ UI_SMALL static void fm1_main(void)
         panel_setup();                        /* OCT- + OCT+ held at power-on */
         settings_save();
     }
-    fm1_delay_ms(900);                                  /* (the logo stays a moment) */
+    fm1_wdt_feed();
+    fm1_delay_ms(SLOOP_TIMELINE ? 1600 : 900);          /* (the logo stays a moment) */
     lcd_fill(0, 0, 240, 240, C_BLACK);
 
     healthy_since = fm1_ms;

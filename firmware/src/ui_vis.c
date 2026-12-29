@@ -220,8 +220,10 @@ static void vis_update(void)
     }
     /* the tracks' peaks since the last look (as the TRACKS meters take them) and the notes that started */
     fm1_irq_off();
-    for (i = 0; i < NPART; i++) {
-        pk[i] = trk[i].peak;
+    pk[0] = pk[1] = pk[2] = 0;
+    for (i = 0; i < NPART; i++) {                       /* (added tracks: with 1..3) */
+        if (trk[i].peak > pk[i % 3u])
+            pk[i % 3u] = trk[i].peak;
         trk[i].peak = 0;
     }
     pk[3] = drums.peak;
@@ -234,11 +236,11 @@ static void vis_update(void)
     }
     fm1_irq_on();
     for (i = 0; i < 4u; i++) {
-        int32_t v = trk_level(i) && !trk[i].p[P_MUTE] ? vis_lvl(pk[i]) : 0;   /* (as the TRACKS meters) */
+        int32_t v = trk_level(TW(i)) && !trk[TW(i)].p[P_MUTE] ? vis_lvl(pk[i]) : 0;   /* (as the TRACKS meters) */
         vs.lvl[i] = (int16_t)v;
-        if ((hit >> i) & 1u) {
+        if ((hit >> TW(i)) & 1u) {
             vs.flash[i] = 8;
-            vs.wn[i] = (uint8_t)(2u + vis_note[i] % 12u / 2u);
+            vs.wn[i] = (uint8_t)(2u + vis_note[TW(i)] % 12u / 2u);
             if (vs.wamp[i] < 1000) vs.wamp[i] = 1000;
             if (vs.bh[i] < 8 * 256)                 /* BOUNCE: a kick, unless already high up */
                 vs.bv[i] = (int16_t)(3 * 256 + 51 * (int32_t)i);

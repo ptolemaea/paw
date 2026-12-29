@@ -467,7 +467,11 @@ typedef struct {
     int16_t line[IL_LEN];               /* FLANG / CHOR, at a quarter (headroom) */
 } ins_t;
 /* (in .bss, not the pool: tools/build.py keeps 8 KiB of the pool spare; RAM has room) */
-static ins_t ins[NPART + 4u];                    /* the parts; the drum track's L, R, REV, DLY */
+static ins_t ins[NPART + 4u]
+#if SLOOP_TIMELINE
+    __attribute__((section(".lowram")))
+#endif
+    ;                    /* the parts; the drum track's L, R, REV, DLY */
 
 static inline int32_t ins_mixq(int32_t m) { return m >= 127 ? 32768 : m <= 0 ? 0 : m * 258; }   /* MIX -> Q15 */
 static inline int32_t ins_mix(int32_t x, int32_t y, int32_t w) { return w == 32768 ? y : x + mulq16(y - x, (uint32_t)w << 1); }
@@ -869,12 +873,19 @@ static void mix_drums(uint32_t n, mixacc_t *mx)
     click_render(mx->l, mx->r, n);                        /* the metronome: its own voice (drums.c), any kit, any mute */
 }
 
+static int part_rings(uint32_t k)
+{
+    uint32_t i, any = 0;
+    for (i = 0; i < NVOICE; i++)
+        any |= trk[k].v[i].active;
+    return any != 0u;
+}
 /* the units of mask into the set mx, in their order */
 static void mix_units(uint32_t mask, uint32_t n, mixacc_t *mx, int32_t *scratch)
 {
     uint32_t k;
     for (k = 0; k < NPART; k++)
-        if (mask & (1u << k))
+        if ((mask & (1u << k)) && (trk_has(k) || part_rings(k)))   /* (a track the song does not have: nothing, once silent) */
             mix_part(&trk[k], n, mx, scratch);
     if (mask & U_DRUMS)
         mix_drums(n, mx);
@@ -901,11 +912,42 @@ static void cpu1_units_job(uint32_t arg)                /* core 1's job: the uni
     cpu1_job_ticks += cpu1_ticks() - t0;
 }
 
+#if SLOOP_TIMELINE
+/* FABLETON: the tracks shared out by what sounds on them now, the dearest first, each to the core with less to do; the drums
+ * on core 1. (What is rendered where does not change what is heard: the sums are of whole numbers) */
+static uint32_t units_share(void)
+{
+    static const uint8_t COST[NENGINES] = {2, 2, 2, 1, 2, 3, 2, 3, 4, 5, 4, 1};   /* a voice, about */
+    uint32_t w[NPART], k, i, left = 0, mask = U_DRUMS, l0 = 0, l1 = 1;
+    for (i = 0; i < NDRUM; i++)
+        l1 += drums.v[i].active != 0;
+    for (k = 0; k < NPART; k++) {
+        w[k] = 0;
+        for (i = 0; i < NVOICE; i++)
+            w[k] += trk[k].v[i].active ? COST[trk[k].engine % NENGINES] : 0u;
+        left |= (uint32_t)(w[k] != 0u) << k;
+    }
+    while (left) {
+        uint32_t m = 0;
+        for (k = 0, i = 0; k < NPART; k++)
+            if (((left >> k) & 1u) && w[k] >= m)
+                m = w[k], i = k;
+        left &= ~(1u << i);
+        if (l1 <= l0)
+            mask |= 1u << i, l1 += m;
+        else
+            l0 += m;
+    }
+    return mask;
+}
+#else
+static uint32_t units_share(void) { return (1u << (NPART - 1u)) | U_DRUMS; }
+#endif
 /* the units core 1 renders this block: the last part and the drums (cpu1_units when set: the menu, the tests),
  * less the parts that must stay here (above) */
 static uint32_t units_split(void)
 {
-    uint32_t mask = cpu1_units < 0 ? (1u << (NPART - 1u)) | U_DRUMS : (uint32_t)cpu1_units & U_ALL, k, nform = 0;
+    uint32_t mask = cpu1_units < 0 ? units_share() : (uint32_t)cpu1_units & U_ALL, k, nform = 0;
     if (!mask)
         return 0;
     for (k = 0; k < NPART; k++)
@@ -1189,6 +1231,7 @@ static void mix_block(int32_t *out, uint32_t n)
     }
     events_block(n);
     duck_block(n * (uint32_t)song.g[G_BPM]);
+    slicer_bufs();
     c1 = cpu1_on() ? units_split() : 0;                 /* core 1's units this block */
     if (c1) {
         for (i = 0; i < n; i++)

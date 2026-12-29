@@ -470,7 +470,7 @@ fill bar…) are sent once, never repeated on a timeout. The notes are not SysEx
 the tracks' channels (GLO > MIDI; OTHER = SEL: a free channel on the selected track; DR MAP for the drums). A device
 before 2.7 does not answer `LIVE`: the page keeps its mixer and keys (TRACK_MIX, TRACK_PARAM, SET, notes).
 
-## v13: Timeline, theme bank (SLOOP TIMELINE)
+## v13: Timeline, theme bank (Fableton, SLOOP TIMELINE until 1.1)
 
 INFO answers protocol 13. Commands 78 (TL) and 79 (THEMES), described op by op at the top of `firmware/src/editor_tl.c`. No projects or
 sections: backup objects 0 and 2..5 are not listed. SMP_INFO lists USR4 only while it holds samples; writing it is refused (the song is there).
@@ -495,3 +495,11 @@ INFO answers protocol 14. Command 80 (LEDS), described at the top of `firmware/s
   Felucca's own storage; never the app or the update area. Since SLOOP 2.4 every one of them, and
   `BK_PUT` of a preset bank, answers rc 3 while the song plays (as the panel refuses to save then): a
   flash erase silences the audio for about 50 ms.
+
+## v15: tracks 5 to 8 (Fableton 1.2)
+
+Over the wire a track is its number less one: 0 to 2 the synths, 3 the drums, 4 to 7 the added synth tracks, those the song has. INFO still says 4. Every command that takes a track takes 4 to 7 too when the track is there; LIVE's state has the first four.
+
+- `TRACK` (reply): after the solo byte, a byte with the added tracks there are (bit k: track 4 + k), then four entries as the first four, bit 1 of `armed` meaning soloed.
+- `TL` state: a last byte, the added tracks, as above. Op 18: a track more (selected). Op 19, track: an added one out, with its clips. Op 20, track, 0 / 1: its MUTE / SOLO turned over.
+- A song image has a third part, 2,304 bytes, at offset 35,328 (ops 14 and 16; op 14 answers 2 when there is none). Op 15 takes a fourth byte, 1 when it follows; op 17 its CRC-32 after the heap's word count. The meta part is as in v13; the byte after the loop's length has the added tracks.

@@ -297,6 +297,12 @@ UI_SMALL static int up_load_to(track_t *t, uint32_t k)       /* user preset k in
     int keep_arp;
     if (!up_used(k) || is_drum(t))
         return 1;
+#if SLOOP_TIMELINE
+    if (!eng_fits(t, up_rec(k)->engine)) {
+        eng_no_room();
+        return 1;
+    }
+#endif
     keep_arp = t->p[P_AMODE] && !arp_is_sounds(t);     /* (2.7.1: not the arp the old sound brought) */
     r = up_rec(k);
     up_values(r, v);
@@ -326,6 +332,7 @@ UI_SMALL static int up_load_to(track_t *t, uint32_t k)       /* user preset k in
 }
 UI_SMALL static int up_load(uint32_t k) { return up_load_to(TSEL, k); }   /* into the selected track */
 
+UI_SMALL static uint32_t up_engine(uint32_t k) { return up_rec(k)->engine; }
 UI_SMALL static uint32_t up_count(void)                 /* used slots */
 {
     uint32_t k, n = 0;
@@ -366,8 +373,8 @@ UI_SMALL static void up_ui(uint32_t op, uint32_t k)     /* 0 load, 1 erase, 2 sa
         return;
     }
     if (op == 0u) {
-        up_load(k);
-        ui_say("LOADED ", l);
+        if (!up_load(k))
+            ui_say("LOADED ", l);
         return;
     }
     if (song.playing || transport_req) {               /* a flash erase stops the audio ~50 ms */

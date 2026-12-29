@@ -80,13 +80,13 @@ UI_SMALL static void draw_head(void)
     }
     if (FELUCCA_ICONS) {                              /* the selected track: tape + number */
         cv_icon(156, 2, ICON_TAPE, C_GRAY);
-        b[0] = (char)('1' + song.sel);
+        b[0] = (char)('1' + trk_pos(song.sel));
         b[1] = 0;
-        cv_rect(168, 2, 12, 16, TE_COL[song.sel & 3u]);
+        cv_rect(168, 2, 12, 16, TE_COL[TC(song.sel)]);
         cv_text(170, 1, &FONT_S, b, C_BLACK);
     } else {
         b[0] = 'T';
-        b[1] = (char)('1' + song.sel);
+        b[1] = (char)('1' + trk_pos(song.sel));
         b[2] = 0;
         cv_text(158, 1, &FONT_S, b, C_HI);
     }
@@ -326,7 +326,7 @@ UI_SMALL static void graph_roll(const track_t *t, uint16_t c)
                 continue;
             y = bot - ((int32_t)st->note[j] - lo + 1) * rh + 1;
             f = note_force(st, j);
-            cv_rect(xa, y, xb - xa, rh - 1, f ? c : TE_DIM[song.sel & 3u]);
+            cv_rect(xa, y, xb - xa, rh - 1, f ? c : TE_DIM[TC(song.sel)]);
             if (f == 1u && rh > 4)                      /* SOFT: hollow */
                 cv_rect(xa + 1, y + 1, xb - xa - 2, rh - 3, C_BLACK);
             if (f == 4u)                                /* ACC: a white cap */
@@ -357,7 +357,7 @@ UI_SMALL static void graph_roll(const track_t *t, uint16_t c)
         const char *val[6] = {cs->flags & SF_SLIDE ? "ON" : "OFF", nu, FILL_N[step_fill(t, ui.cursor) % 3u], "", "", ""};
         fmt_int(nu, t->micro[ui.cursor]);
         if (t->micro[ui.cursor] > 0) { nu[0] = '+'; fmt_int(nu + 1, t->micro[ui.cursor]); }
-        sheet_bar(H_GRAPH - 16, SHEET_N, val, ui.sheet - 1u, TE_DIM[song.sel & 3u]);
+        sheet_bar(H_GRAPH - 16, SHEET_N, val, ui.sheet - 1u, TE_DIM[TC(song.sel)]);
     }
 }
 UI_SMALL static void graph_scale(const track_t *t, uint16_t c)
@@ -544,8 +544,8 @@ UI_SMALL static void graph_slots(void)
 #define TS_Y (Y_GRAPH + 38)
 #define TS_H 84                                      /* body: rows Y_GRAPH + 38 .. + 121 */
 static struct {
-    uint32_t head[NTRK], name[NTRK], fader[NTRK], ov[NTRK], mark[NTRK];
-    uint8_t meter[NTRK];
+    uint32_t head[NTRK0], name[NTRK0], fader[NTRK0], ov[NTRK0], mark[NTRK0];
+    uint8_t meter[NTRK0];
 } ts;
 
 UI_SMALL static int32_t meter_px(int32_t a)                   /* |sample| (Q15) -> px: 6 dB = TS_H / 10 */
@@ -583,17 +583,17 @@ UI_SMALL static void draw_tracks(void)
     uint32_t c;
     if (ui.force) {
         lcd_fill(0, Y_GRAPH, 240, H_GRAPH, C_BLACK);
-        for (c = 0; c < NTRK; c++)
+        for (c = 0; c < NTRK0; c++)
             ts.meter[c] = 0;
     }
-    for (c = 0; c < NTRK; c++) {
-        track_t *t = &trk[c];
-        uint32_t x0 = c * 60u + 4u, sel = c == song.sel, lvl = trk_level(c), mute = !lvl || t->p[P_MUTE];
-        uint32_t arm = (song.rec >> c) & 1u, st = arm ? (song.playing ? 1u : 2u) : mute ? 3u : 0u, sig;
+    for (c = 0; c < NTRK0; c++) {
+        track_t *t = &trk[TW(c)];                      /* (c: a track's number; the timeline has its mixer, ui_studio.c) */
+        uint32_t x0 = c * 60u + 4u, sel = TW(c) == song.sel, lvl = trk_level(TW(c)), mute = !lvl || t->p[P_MUTE];
+        uint32_t arm = (song.rec >> TW(c)) & 1u, st = arm ? (song.playing ? 1u : 2u) : mute ? 3u : 0u, sig;
         uint32_t len = t->p[P_SLEN] > 0 ? (uint32_t)t->p[P_SLEN] : 1u, row = 0xFFFFu;
         int32_t pk, m;
         char b[16];
-        if (c == TRK_DRUM) {
+        if (c == 3u) {
             pk = drums.peak;
             drums.peak = 0;
         } else {
@@ -619,7 +619,7 @@ UI_SMALL static void draw_tracks(void)
             cv_blit(x0, TS_HEAD_Y);
         }
         /* the sound: preset name (user preset, DRUM), cut to the column */
-        trk_short_name(c, b);
+        trk_short_name(TW(c), b);
         while (b[0] && text_w(&FONT_S, b) > 54)
             b[str_len(b) - 1u] = 0;
         sig = str_hash(2u + sel, b);
@@ -752,7 +752,7 @@ UI_SMALL static void draw_graph(void)
 {
     const page_t *pg = cur_page();
     const track_t *t = TSEL;
-    uint16_t c = TE_COL[song.sel & 3u];               /* LIVE: the curves in the track's colour */
+    uint16_t c = TE_COL[TC(song.sel)];               /* LIVE: the curves in the track's colour */
     uint32_t sig, top, drum_note = !ui.home && is_drum(t) && !page_for_drum(pg);
     if (!ui.home && pg->graph == GR_TRK) {
         draw_tracks();
@@ -887,7 +887,7 @@ UI_SMALL static void draw_foot(void)
     }
     str_cpy(s, ename, sizeof s);
     s[str_len(s) + 1u] = 0;
-    s[str_len(s)] = (char)('1' + song.sel);
+    s[str_len(s)] = (char)('1' + trk_pos(song.sel));
     str_cpy(s + str_len(s), pn, 16);
     str_cpy(s + str_len(s), ti, sizeof ti);
     {   /* step markers: the playhead only when it is in the shown bank, the cursor only in SEQ */
@@ -908,7 +908,7 @@ UI_SMALL static void draw_foot(void)
             if (si >= (uint32_t)t->p[P_SLEN])
                 continue;
             if (step_on(st))
-                cv_rect(sx, 2, 2, 9, TE_COL[song.sel & 3u]);
+                cv_rect(sx, 2, 2, 9, TE_COL[TC(song.sel)]);
             else
                 cv_rect(sx, 10, 1, 1, C_DIM);
             if ((song.playing && si == t->seq_idx) || (song.seq_mode && si == ui.cursor))
@@ -955,7 +955,7 @@ UI_SMALL static void draw_columns(void)
     if (cur_page()->scope == SC_TRK) {                 /* TRACK LEVEL LEN PAN of the selected track */
         const track_t *t = TSEL;
         uint32_t lvl = trk_level(song.sel);
-        fmt_int(val, (int32_t)song.sel + 1);
+        fmt_int(val, (int32_t)trk_pos(song.sel) + 1);
         draw_column(0, "TRACK", val, "/4", VAL(0u), (int32_t)song.sel * 1000 / (NTRK - 1), ICON_AUTO);
         if (!lvl || t->p[P_MUTE]) {                    /* (MUTE: a turn of KNOB 2 unmutes, tracks_edit) */
             str_cpy(val, "MUTE", 12);

@@ -440,9 +440,10 @@ UI_SMALL static void layer_key(uint32_t layer, uint32_t k, uint32_t down)
         if (k == 1u) {                                      /* (2.6) the black key F#3: MIDI LEARN on / off */
             ml_toggle();
         } else if (w >= 0 && w < 4) {
-            trk[w].p[P_MUTE] = (int16_t)!trk[w].p[P_MUTE];
+            track_t *q = &trk[trk_at(trk_row0() + (uint32_t)w)];
+            q->p[P_MUTE] = (int16_t)!q->p[P_MUTE];
         } else if (w >= 4 && w < 8) {
-            song.solo ^= (uint8_t)(1u << (w - 4));
+            song.solo ^= (uint8_t)(1u << trk_at(trk_row0() + (uint32_t)w - 4u));
         } else if (w == 8) {
             fill_held = 1;                                  /* FILL while held */
         } else if (w == 9) {
@@ -577,7 +578,8 @@ UI_SMALL static void layer_knobs(uint32_t layer)
             }
             break;
         case LY_MIX: {
-            int16_t *lv = k == TRK_DRUM ? &song.g[G_DRLVL] : &trk[k].p[P_LEVEL];
+            uint32_t q = trk_at(trk_row0() + k);        /* (the four rows on the screen) */
+            int16_t *lv = q == TRK_DRUM ? &song.g[G_DRLVL] : &trk[q].p[P_LEVEL];
             *lv = (int16_t)clamp(*lv + accel(EN_K1 + k, s, 127), 0, 127);
             break;
         }
@@ -595,9 +597,9 @@ UI_SMALL static void layer_knobs(uint32_t layer)
         ui.layer_used = 1;
         tl_cursor((int32_t)tl_cur + accel(EN_SELECT, s, 100));
     }
-    if (layer == LY_SONG && (s = panel_enc(EN_ALGO)) != 0) {
+    if ((layer == LY_SONG || layer == LY_MIX) && (s = panel_enc(EN_ALGO)) != 0) {
         ui.layer_used = 1;
-        track_select((uint32_t)clamp((int32_t)song.sel + (s > 0 ? 1 : -1), 0, NTRK - 1));
+        track_step(s);
     }
 #endif
     if (layer == LY_FX && (s = panel_enc(EN_SELECT)) != 0) {   /* (2.7.2) SELECT: the punch-in FX fade (GLO > ... ), not the
@@ -737,7 +739,7 @@ UI_SMALL static void layer_screen_draw(void)
     int32_t ratio[4] = {-1, -1, -1, -1};
     uint32_t i, layer = ui.layer, sel = song.sel;
     track_t *t = TSEL;
-    uint16_t col = TE_COL[sel & 3u];
+    uint16_t col = TE_COL[TC(sel)];
     if (!layer_shown) {
         lcd_fill(0, 0, 240, 240, C_BLACK);
         ui.force = 1;
@@ -752,7 +754,7 @@ UI_SMALL static void layer_screen_draw(void)
         tl[i].fg = TE_G3;
     }
     str_cpy(sub, "track ", sizeof sub);
-    sub[6] = (char)('1' + sel);
+    sub[6] = (char)('1' + trk_pos(sel));
     sub[7] = 0;
     switch (layer) {
     case LY_FX:                                         /* the 27 punch-in effects: 16 white keys, 11 black */
@@ -869,7 +871,7 @@ UI_SMALL static void layer_screen_draw(void)
             }
             if (!tl[i].lab[0])
                 fmt_int(tl[i].lab, (int32_t)idx + 1);
-            tl[i].bg = on ? (lv == LV_GHOST ? TE_DIM[sel & 3u] : lv == LV_SOFT ? TE_MID[sel & 3u] : lv == LV_HARD ? C_WHITE : col)
+            tl[i].bg = on ? (lv == LV_GHOST ? TE_DIM[TC(sel)] : lv == LV_SOFT ? TE_MID[TC(sel)] : lv == LV_HARD ? C_WHITE : col)
                           : TE_G1;
             tl[i].fg = on ? C_BLACK : TE_G3;
             tl[i].marks = (uint8_t)(on ? rt : 0u);
@@ -993,16 +995,17 @@ UI_SMALL static void layer_screen_draw(void)
         col = C_WHITE;
         str_cpy(sub, "mute  solo  fill  tap", sizeof sub);
         for (i = 0; i < 4u; i++) {
-            int m = trk[i].p[P_MUTE] != 0, so = (song.solo >> i) & 1u;
+            uint32_t q = trk_at(trk_row0() + i);
+            int m = trk[q].p[P_MUTE] != 0, so = (song.solo >> q) & 1u;
             str_cpy(tl[i].lab, "mute 1", 8);
-            tl[i].lab[5] = (char)('1' + i);
-            tl[i].bg = m ? TE_G2 : TE_COL[i];
+            tl[i].lab[5] = (char)('1' + trk_row0() + i);
+            tl[i].bg = m ? TE_G2 : TE_COL[TC(q)];
             tl[i].fg = m ? TE_G3 : C_BLACK;
             str_cpy(tl[4 + i].lab, "solo 1", 8);
-            tl[4 + i].lab[5] = (char)('1' + i);
+            tl[4 + i].lab[5] = (char)('1' + trk_row0() + i);
             tl[4 + i].bg = so ? C_WHITE : TE_G1;
             tl[4 + i].fg = so ? C_BLACK : TE_G3;
-            tl[4 + i].top = TE_DIM[i];
+            tl[4 + i].top = TE_DIM[TC(q)];
         }
         str_cpy(tl[8].lab, "fill", 8);                  /* key 9: held = a fill; key 10: the next bar is one */
         tl[8].bg = fill_now ? C_WHITE : TE_G1;
@@ -1017,9 +1020,9 @@ UI_SMALL static void layer_screen_draw(void)
         str_cpy(tl[14].lab, "tap>", 8);
         tl[14].bg = C_BLACK;
         for (i = 0; i < 4u; i++) {
-            uint32_t lv = trk_level(i);
-            static const char *const L[4] = {"1", "2", "3", "4"};
-            lab[i] = L[i];
+            uint32_t q = trk_row0() + i, lv = trk_level(trk_at(q));
+            static const char *const L[8] = {"1", "2", "3", "4", "5", "6", "7", "8"};
+            lab[i] = L[q & 7u];
             fmt_int(v[i], (int32_t)lv * 100 / 127);
             ratio[i] = (int32_t)lv * 1000 / 127;
         }
@@ -1124,7 +1127,7 @@ UI_SMALL static void hold_screen_draw(void)
     cv_begin(240, 60, C_BLACK);
     if (ui.hold_kind == 1u) {
         str_cpy(b, "track 1", sizeof b);
-        b[6] = (char)('1' + ui.hold_trk);
+        b[6] = (char)('1' + trk_pos(ui.hold_trk));
     } else {
         str_cpy(b, "section A", sizeof b);
         b[8] = (char)('A' - 1 + clamp(song.g[G_SLOT], 1, 4));

@@ -8,9 +8,18 @@
 #include <stdint.h>
 #define NVOICE 8                 /* voices per part, and the budget shared by all parts */
 #define NPOLY 8
+#ifndef SLOOP_TIMELINE
+#define SLOOP_TIMELINE 0         /* 1: the song on a timeline (timeline.c); 0: SLOOP 2.8.5's loops and sections (the host tests) */
+#endif
+#if SLOOP_TIMELINE               /* FABLETON: the song has 4 tracks, and up to 8. The engine always has them all: seven parts, then
+                                  * the drums; trk_on says which the song has (a track it does not have holds no notes) */
+#define NPART 7
+#else
 #define NPART 3                  /* synth parts: tracks 1..3 */
-#define NTRK 4                   /* + the drum track */
-#define TRK_DRUM 3
+#endif
+#define NTRK (NPART + 1)         /* + the drum track, the last */
+#define TRK_DRUM NPART
+#define NTRK0 4u                 /* the tracks every song has: parts 0..2 and the drums (the projects of SLOOP: exactly these) */
 enum { V_POLY, V_MONO, V_LEGATO, V_UNISON };   /* P_VOICE */
 #define NSTEP 64
 #define HALF_FRAMES 256          /* I2S half buffer: 5.8 ms at 44.1 kHz */
@@ -221,9 +230,6 @@ _Static_assert(sizeof(step_t) == 10 && sizeof(dstep_t) == 10, "a step is 10 byte
 /* SLOOP 2.4: per-step nudge (micro timing) and parameter locks (seq.c seq_tick / lock_step) */
 #define MICRO_MIN (-32)          /* a step's nudge in 1/64 of its length: half a step early .. */
 #define MICRO_MAX 31             /* .. just under half a step late (0 = on the grid) */
-#ifndef SLOOP_TIMELINE
-#define SLOOP_TIMELINE 0         /* 1: the song on a timeline (timeline.c); 0: SLOOP 2.8.5's loops and sections (the host tests) */
-#endif
 #define NLOCK_P 24u              /* .. in a stored project */
 #if SLOOP_TIMELINE
 #define NLOCK 64                 /* parameter locks per track: 16 a bar, four bars in the ring (timeline.c) */
@@ -348,6 +354,39 @@ typedef struct {
 
 static track_t trk[NTRK];        /* the instrument: three parts and the drum track */
 static song_t song;
+/* FABLETON: which tracks the song has (bit per track) and their order: parts 1..3, the drums (4, as ever), then the added
+ * parts, 5 on. trk_no: a track's place in that order, as stored, shown by the companion and coloured (TC); trk_pos: its row
+ * among those the song has */
+#define TRK_BASE (7u | 1u << TRK_DRUM)
+static volatile uint8_t trk_on = (uint8_t)TRK_BASE;
+static uint32_t trk_has(uint32_t i) { return i < NTRK ? (uint32_t)(trk_on >> i) & 1u : 0u; }
+#define TC(i) ((i) < 3u ? (uint32_t)(i) : (i) == TRK_DRUM ? 3u : (uint32_t)(i) + 1u)   /* track -> its number, 0.. */
+#define TW(k) ((k) < 3u ? (uint32_t)(k) : (k) == 3u ? (uint32_t)TRK_DRUM : (uint32_t)(k) - 1u)   /* and back */
+#define ED_TK(k) ((k) < NTRK && trk_has(TW(k)))   /* a track number from the companion: there is one */
+static uint32_t trk_pos(uint32_t i)
+{
+    uint32_t k, n = 0;
+    for (k = 0; k < TC(i); k++)
+        n += trk_has(TW(k));
+    return n;
+}
+static uint32_t trk_count(void)
+{
+    uint32_t k, n = 0;
+    for (k = 0; k < NTRK; k++)
+        n += trk_has(k);
+    return n;
+}
+static uint32_t trk_at(uint32_t pos)                 /* the track in a row, NTRK: none */
+{
+    uint32_t k;
+    for (k = 0; k < NTRK; k++)
+        if (trk_has(TW(k)) && !pos--)
+            return TW(k);
+    return NTRK;
+}
+static uint32_t trk_row0(void) { uint32_t p = trk_pos(song.sel), n = trk_count(); return p < 4u ? 0u : p + 1u < n ? p - 2u : n - 4u; }   /* the
+                                                       * first of the four rows the mixer and MUTE show: the selected one in view */
 
 /* The transport clock (seq.c runs it). One unit = one sample at 1 BPM: a beat is BEAT_U units at any
  * tempo, and every division of it (1/4 .. 1/64, the triplets) is a whole number of units. The steps

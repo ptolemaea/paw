@@ -1,6 +1,6 @@
-/* ---- SLOOP TIMELINE (firmware protocol v13: editor_tl.c): the codec of a bar, songs, MIDI, themes. No page in here: the
+/* ---- FABLETON (firmware protocol v13 on: editor_tl.c): the codec of a bar, songs, MIDI, themes. No page in here: the
    tests run it in Node (web/timeline/test_core.mjs) */
-const TLP = { TL: 78, THEMES: 79, BARS: 200, SPB: 16, META: 2560,
+const TLP = { TL: 78, THEMES: 79, BARS: 200, SPB: 16, META: 2560, XOFF: 2560 + 32768, XMETA: 2304,
   MARKS: ["", "INTRO", "VERSE", "PRE", "CHORUS", "BRIDGE", "BREAK", "BUILD", "DROP", "SOLO", "OUTRO"] };
 const u21 = (v) => [v & 127, (v >> 7) & 127, (v >> 14) & 127];
 const u35 = (v) => [0, 1, 2, 3, 4].map((k) => Math.floor(v / 2 ** (7 * k)) & 127);
@@ -109,6 +109,9 @@ const TLB = {
     },
   },
 };
+/* the colours of tracks 5 to 8: the FM-1's own, or a theme's four, each halfway to the next (gfx.c palette_set) */
+const TLADD = ["#a064ff", "#28ccd8", "#e864c4", "#aad632"];
+const tlMore = (trk) => trk.map((c, k) => c.map((x, j) => (x + trk[(k + 1) & 3][j]) >> 1));
 /* the song's cells -> clips: [{t, a, n}] */
 function tlClips(cells) {
   const out = [];
@@ -140,7 +143,8 @@ function tlMidi(song) {
   const LV = [96, 40, 68, 122], tracks = [chunk(head)];
   const HIT = song.drumNotes || [36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56];
   song.tracks.forEach((tr, t) => {
-    const ev = [], nm = bytes(tr.name || "TRACK " + (t + 1)), ch = t === 3 ? 9 : t;
+    if (tr.off) return;                          /* (a track the song does not have) */
+    const ev = [], nm = bytes(tr.name || "TRACK " + (t + 1)), ch = t === 3 ? 9 : t;                   /* (tracks 1, 2, 3, drums, 5 .. 8: channels 1, 2, 3, 10, 5 .. 8) */
     ev.push([0, 0, 0xFF, 3, nm.length, ...nm]);
     const put = (at, len, note, vel, rat, mi) => {
       const n = rat + 1, u = (SP * (rat ? 1 : len)) / n;

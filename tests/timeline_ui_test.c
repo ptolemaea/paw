@@ -23,7 +23,7 @@ static void demo(void)
     tl_blank(); for (t = 0; t < NTRK; t++) steps_clear(&trk[t]); tl_service();
     for (b = 0; b < 8; b++) bar(1, b, PD[b & 3], 0);
     for (b = 4; b < 24; b++) bar(0, b, BL[b & 3], 0);
-    for (b = 8; b < 24; b++) bar(3, b, (b & 7) == 7 ? D2 : D1, 1);
+    for (b = 8; b < 24; b++) bar(TRK_DRUM, b, (b & 7) == 7 ? D2 : D1, 1);
     for (b = 12; b < 20; b++) bar(2, b, LD[b & 3], 0);
     for (b = 20; b < 28; b++) bar(1, b, PD[b & 3], 0);
     for (t = 0; t < NTRK; t++) for (b = 0; b < 28; b++) if ((tl.c[t][b] & TLC_IN) && b && (tl.c[t][b - 1] & TLC_IN) && b % (t == 1 ? 8 : 4)) tl.c[t][b] &= (uint16_t)~TLC_ST;
@@ -46,7 +46,7 @@ int main(int argc, char **argv)
     tl_loop_set(12, 8, 1); tap(B_REC); frames(10); ppm("tl-armed"); tap(B_PLAY); frames(20); fm1_in.notes = 1 << 5; frames(15); fm1_in.notes = 0; frames(20); ppm("tl-recording"); tap(B_PLAY); tap(B_REC); if (rec_wait) tap(B_REC); frames(4);
     undo_swap(0); tl_loop_set(12, 8, 0); frames(3);
     tap(B_SEQ); frames(4); ppm("tl-notes"); tap(B_HOME); frames(3); check(on_tl_page(), "SEQ: the clip's notes; HOME: back");
-    song.sel = 3; frames(2); tap(B_SEQ); frames(4); ppm("tl-drums"); tap(B_HOME); frames(2);
+    song.sel = TRK_DRUM; frames(2); tap(B_SEQ); frames(4); ppm("tl-drums"); tap(B_HOME); frames(2);
     tap(B_HOME); frames(3); ppm("tl-mixer"); tap(B_HOME); frames(3);
     /* ---- the knobs and ARRANGE, through the real buttons */
     demo(); song.sel = 2; tl_cur = 12; frames(90);
@@ -55,7 +55,7 @@ int main(int argc, char **argv)
     frames(100); turn(EN_K2, 2); check(tl_clip(&tl, 2, 12, &a, &e) && e - a == 6 && (tl.c[2][16] & TLC_H) == (tl.c[2][12] & TLC_H), "KNOB 2 LENGTH: longer, its notes go round");
     turn(EN_K2, -4); check(tl_clip(&tl, 2, 12, &a, &e) && e - a == 2 && (tl.c[2][16] & TLC_ST), "shorter: the clip after it is back");
     undo_swap(0); undo_swap(0); frames(100); check(tl_clip(&tl, 2, 12, &a, &e) && e - a == 4, "two knob turns are two undo steps");
-    demo(); song.sel = 3; tl_cur = 20; frames(100); turn(EN_K3, 3); check(tl_clip(&tl, 3, 32, &a, &e) && a == 32 && e == 36, "KNOB 3 COPIES: three more clips");
+    demo(); song.sel = TRK_DRUM; tl_cur = 20; frames(100); turn(EN_K3, 3); check(tl_clip(&tl, TRK_DRUM, 32, &a, &e) && a == 32 && e == 36, "KNOB 3 COPIES: three more clips");
     frames(100); song.sel = 1; tl_cur = 2; arrange(0); check(tl_cb_n == 8, "ARRANGE COPY"); turn(EN_SELECT, 1); tl_cur = 40; arrange(1); check(tl_clip(&tl, 1, 41, &a, &e) && a == 40 && e == 48, "PASTE at the cursor");
     tl_cur = 44; arrange(4); check(tl_clip(&tl, 1, 44, &a, &e) && a == 44, "SPLIT"); arrange(3); check(!tl_clip(&tl, 1, 44, &a, &e) && tl_clip(&tl, 1, 43, &a, &e), "DELETE");
     arrange(12); check(tl_clip(&tl, 1, 44, &a, &e), "UNDO"); arrange(13); check(!tl_clip(&tl, 1, 44, &a, &e), "REDO");
@@ -72,10 +72,10 @@ int main(int argc, char **argv)
     demo(); song.sel = 0; tl_cur = 7; go_home(); frames(3); tap(B_SEQ); check(on_notes_page() && tl_bar_no(ui.cursor) == 8, "SEQ: NOTES on the cursor's bar");
     for (i = 0; i < 40 && tl_bar_no(ui.cursor) < 10; i++) turn(EN_K1, 1); check(tl_bar_no(ui.cursor) == 10, "KNOB 1 goes on past the ring's four bars"); ppm("tl-notes2");
     for (i = 0; i < 60 && tl_bar_no(ui.cursor) > 8; i++) turn(EN_K1, -1); check(tl_bar_no(ui.cursor) == 8, "and back"); tap(B_HOME); frames(2); check(on_tl_page() && tl_cur == 7, "HOME: the timeline, on that bar");
-    song.sel = 3; tl_cur = 11; frames(2); tap(B_SEQ); check(on_drum_page(), "SEQ on the drums: the GRID"); tap(B_OCTUP); check(tl_bar_no(drum_cursor) == 13, "OCT+: the next bar, past the ring"); tap(B_OCTDN); check(tl_bar_no(drum_cursor) == 12, "OCT-: back"); tap(B_HOME); frames(2);
+    song.sel = TRK_DRUM; tl_cur = 11; frames(2); tap(B_SEQ); check(on_drum_page(), "SEQ on the drums: the GRID"); tap(B_OCTUP); check(tl_bar_no(drum_cursor) == 13, "OCT+: the next bar, past the ring"); tap(B_OCTDN); check(tl_bar_no(drum_cursor) == 12, "OCT-: back"); tap(B_HOME); frames(2);
     /* ---- flash: kept, across power, cut at any moment; samples in the way; SLOOP's own song taken over */
     { static tl_song_t was; int ok = 1; demo(); trk[0].p[P_LEVEL] = 77; song.sel = 1; frames(5); tap(B_SAVE); check(!tl_changed(), "SAVE: the song is in flash"); was = tl;
-      power_on(); { uint32_t t, b; for (t = 0; t < 4; t++) for (b = 0; b < TL_BARS; b++) ok &= ((was.c[t][b] ^ tl.c[t][b]) & (TLC_IN | TLC_ST)) == 0 && !(was.c[t][b] & TLC_H) == !(tl.c[t][b] & TLC_H); }
+      power_on(); { uint32_t t, b; for (t = 0; t < NTRK; t++) for (b = 0; b < TL_BARS; b++) ok &= ((was.c[t][b] ^ tl.c[t][b]) & (TLC_IN | TLC_ST)) == 0 && !(was.c[t][b] & TLC_H) == !(tl.c[t][b] & TLC_H); }
       check(ok && !memcmp(was.mk, tl.mk, sizeof was.mk) && trk[0].p[P_LEVEL] == 77 && song.sel == 1 && song.g[G_BPM] == 112, "power off and on: the clips, the sections, the mix, the tempo");
       tl_cur = 50; tl_service(); song.sel = 0; tl_new_clip(); tl_service();
       for (i = 1; i < 400; i += 3) { static uint8_t keep[sizeof flash]; uint32_t end0, end1 = tl_end; memcpy(keep, flash, sizeof flash); fl_ops = 0; fl_fail_at = i; (void)tl_save(); fl_fail_at = 0;
@@ -94,6 +94,36 @@ int main(int argc, char **argv)
         check(ok && fl_erases > was_er, "an FM-1 with a SLOOP 2.8.5 song: its sections laid out on the timeline, the originals untouched"); ui.force = 1; frames(3); ppm("tl-import");
         tl_cur = 0; tl_service(); ok = trk[0].step[0].note[0] == 40 && trk[0].step[31].n && trk[1].step[2].n && trk[1].step[2].time == ST_NOTE && !trk[1].step[1].n && trk[2].step[11].n && trk[2].step[23].n && trk[2].step[43].n;
         tl_cur = 5; tl_service(); ok &= trk[0].step[16].note[0] == 52; check(ok, "its notes: 1/8 steps on the 1/16 grid, a 12-step pattern going round, section B's own"); }
+    /* ---- more tracks: + TRACK and - TRACK, the mixer, MUTE, undo, flash */
+    {   static tl_song_t was; int ok; uint32_t k, end1;
+        memset(flash, 0xFF, sizeof flash); power_on(); demo(); go_home(); song.sel = TRK_DRUM; tl_cur = 8; frames(3);
+        arrange(14); check(trk_count() == 5 && song.sel == 3 && trk_pos(song.sel) == 4 && !strcmp(ui.msg, "NEW TRACK 5"), "+ TRACK: track 5, selected"); frames(120);
+        fm1_in.notes = 1 << 5; frames(8); { uint32_t q = 0; for (i = 0; i < NVOICE; i++) q |= trk[3].v[i].active; check(q, "the keys play it"); } fm1_in.notes = 0; frames(5);
+        bar(3, 12, "a---a---c---c---", 0); bar(3, 13, "e---e---c---c---", 0); frames(3); ppm("tl-5");
+        turn(EN_ALGO, -1); check(song.sel == TRK_DRUM, "ALGORITHM: up to the drums"); turn(EN_ALGO, 1); check(song.sel == 3, "and down again");
+        arrange(14); arrange(14); arrange(14); check(trk_count() == 8 && trk_pos(song.sel) == 7, "+ TRACK three times more: eight"); arrange(14); check(trk_count() == 8 && !strcmp(ui.msg, "8 TRACKS AT MOST"), "no ninth");
+        bar(4, 16, "h-h-h-h-k-k-k-k-", 0); bar(5, 18, "a.c.e.g.a.c.e.g.", 0); bar(6, 20, "m---------------", 0); bar(6, 21, "m---------------", 0); song.sel = 4; tl_cur = 16; frames(120); ppm("tl-8t");
+        press(B_SAVE); frames(40); ppm("tl-arrange8"); release(B_SAVE); frames(3);
+        tap(B_HOME); frames(3); ppm("tl-mixer8"); press(B_GLO); frames(40); ppm("tl-mix8"); key(key_of_white(0)); release(B_GLO); frames(2);
+        check(trk[trk_at(trk_row0())].p[P_MUTE], "GLO held: the first key mutes the first of the four rows shown"); trk[trk_at(trk_row0())].p[P_MUTE] = 0; tap(B_HOME); frames(3);
+        song.sel = 5; arrange(15); check(trk_count() == 7 && !trk_has(5) && song.sel == 4 && !tl_clip(&tl, 5, 18, &a, &e), "- TRACK: gone, the one above is selected"); arrange(12); check(trk_count() == 8 && tl_clip(&tl, 5, 18, &a, &e), "UNDO: it is back, its clip too");
+        song.sel = 1; arrange(15); check(trk_count() == 8 && !strcmp(ui.msg, "1-4 ALWAYS STAY"), "the first four stay"); frames(120);
+        /* flash */
+        trk[5].p[P_LEVEL] = 61; preset_go_to(&trk[6], 40); song.sel = 5; frames(20); tap(B_SAVE); check(!tl_changed(), "SAVE"); was = tl; k = trk[6].eng_req * 256u + trk[6].preset;
+        power_on(); ok = trk_count() == 8 && song.sel == 5 && trk[5].p[P_LEVEL] == 61 && trk[6].eng_req * 256u + trk[6].preset == k; for (a = 0; a < NTRK; a++) for (e = 0; e < TL_BARS; e++) ok &= !(was.c[a][e] & TLC_H) == !(tl.c[a][e] & TLC_H) && ((was.c[a][e] ^ tl.c[a][e]) & (TLC_IN | TLC_ST)) == 0;
+        check(ok && !tl_changed(), "power off and on: eight tracks, their clips, sounds and mix");
+        ok = 1; tl_cur = 60; song.sel = 6; tl_service(); tl_new_clip(); tl_service(); end1 = tl_end;
+        for (i = 1; i < 600; i += 2) { static uint8_t keep[sizeof flash]; memcpy(keep, flash, sizeof flash); fl_ops = 0; fl_fail_at = i; (void)tl_save(); fl_fail_at = 0; power_on();
+            if (trk_count() != 8 || trk[5].p[P_LEVEL] != 61 || !tl_clip(&tl, 5, 18, &a, &e)) { ok = 0; printf("cut at %u: %u tracks\n", i, trk_count()); } if (tl_end == end1) break; ok &= tl_end == 28; memcpy(flash, keep, sizeof flash); power_on(); tl_cur = 60; song.sel = 6; tl_service(); tl_new_clip(); tl_service(); }
+        check(ok && i < 600, "a save cut short at any write: always the old song or the new one, all eight tracks"); printf("timeline ui: (a save is %u flash operations)\n", i);
+        flash[0xF9000u + (uint32_t)tl_copy_at * 0x1000u + 900u] ^= 1; k = (uint32_t)tl_copy_at; power_on(); check(trk_count() == 8 && (uint32_t)tl_copy_at != k, "its added tracks' sector damaged: the copy before it");
+        flash[0xF9000u + 900u] ^= 2; flash[0xFA000u + 900u] ^= 2; power_on(); check(trk_count() == 4 && tl_clip(&tl, 0, 4, &a, &e) && tl_end >= 24, "both damaged: the four tracks are still there");
+        /* the engines that share their room: the list steps over what does not fit */
+        memset(flash, 0xFF, sizeof flash); power_on(); go_home(); for (i = 0; i < 4; i++) arrange(14); set_engine_of(&trk[0], ENGI_PHYS); set_engine_of(&trk[1], ENGI_GRAIN); set_engine_of(&trk[2], ENGI_PHYS); frames(30);
+        song.sel = 4; ok = 1; { uint32_t seen = 0; for (i = 0; i < 230; i++) { turn(EN_PRESET, 1); ok &= eng_size(trk[4].eng_req) == 0; seen |= 1u << trk[4].eng_req; } check(ok && (seen & 0x87Fu) == 0x87Fu, "PRESETS walks over the sounds there is no room for, through all the others"); }
+        set_engine_of(&trk[4], ENGI_FM6); check(trk[4].eng_req != ENGI_FM6 && !strcmp(ui.msg, "NO ROOM FOR THIS ENGINE"), "asked for one from outside: it says so");
+        /* NEW SONG */
+        frames(100); { int16_t *vp; (void)vp; tl_edit(); } }
     /* ---- themes */
     {   theme2_t q; uint32_t k; memset(&q, 0, sizeof q); q.t.magic = THEME_MAGIC; memcpy(q.t.name, "PAPER", 5); q.t.bg = 0xFFFF; for (k = 0; k < 5; k++) q.t.c[k] = RGB(200 - 40 * k, 200 - 40 * k, 200 - 40 * k); q.t.c[4] = 0; q.t.hi = RGB(20, 20, 20); q.t.trk[0] = RGB(230, 90, 60); q.t.trk[1] = RGB(60, 160, 120); q.t.trk[2] = RGB(230, 170, 30); q.t.trk[3] = RGB(80, 110, 220); q.t.crc = st_crc32(&q.t, 36);
         q.x.play = RGB(220, 40, 40); q.x.rec = RGB(220, 40, 40); q.x.cur = 0; q.x.grid = RGB(220, 220, 224); q.x.clip = 1; q.x.lines = 2; q.x.notes = 1; q.crc = st_crc32(&q, 52);
@@ -105,7 +135,7 @@ int main(int argc, char **argv)
         ledc.lvl = 5; ledc.btn = 1u << B_PLAY | 1u << B_REC; ledc.keys = KEYS_MINE; ledc.mine = 0x5u; ledc.lit = 2; ledc.glow = 1; frames(3);
         check(led_now.btn[2] == (1u << B_PLAY | 1u << B_REC) && led_now.keys[2] == 5u && fm1_led_bg_ns == 1500u && fm1_led_div == 3u && fm1_led_dim_t == 24u, "lights: chosen buttons, chosen keys, level, brightness, landmarks");
         ledc.keys = KEYS_BLACK; frames(2); for (k = on = 0; k < 27u; k++) on += led_now.keys[2] >> k & 1u; check(on == 11u, "lights: the 11 black keys"); ledc.keys = KEYS_WHITE; frames(2); for (k = on = 0; k < 27u; k++) on += led_now.keys[2] >> k & 1u; check(on == 16u, "lights: the 16 white keys");
-        ledc.keys = KEYS_ROOT; trk[0].p[P_ROOT] = 0; frames(2); check(led_now.keys[2] == (1u << 7 | 1u << 19), "lights: the roots, two C"); ledc.keys = KEYS_SCALE; frames(2); check(led_now.keys[2] == scale_keys(0) && scale_keys(0), "lights: the scale"); song.sel = 3; frames(2); check(led_now.keys[1] && !(led_now.keys[1] & led_now.keys[2]), "lights: on the drums the landmarks glow over it"); ledc.glow = 0; frames(2); check(!led_now.keys[1], "lights: the landmarks off");
+        ledc.keys = KEYS_ROOT; trk[0].p[P_ROOT] = 0; frames(2); check(led_now.keys[2] == (1u << 7 | 1u << 19), "lights: the roots, two C"); ledc.keys = KEYS_SCALE; frames(2); check(led_now.keys[2] == scale_keys(0) && scale_keys(0), "lights: the scale"); song.sel = TRK_DRUM; frames(2); check(led_now.keys[1] && !(led_now.keys[1] & led_now.keys[2]), "lights: on the drums the landmarks glow over it"); ledc.glow = 0; frames(2); check(!led_now.keys[1], "lights: the landmarks off");
         ledc.flags = 0; song.sel = 0; frames(2); check(!led_now.btn[0], "lights: no page button"); press(B_FX); frames(30); for (k = on = 0; k < 40; k++) { frame(); on |= led_now.btn[0] >> B_FX & 1u; } release(B_FX); check(on, "lights: a layer held is still shown"); go_home();
         for (k = 0; k < 4u; k++) { uint32_t nn = 0, was = 0, n = 0; ledc.play = (uint8_t)k; tl_cur = 0; transport_req = 1; frames(10); for (i = 0; i < 536; i++) { frame(); on = led_now.btn[0] >> B_PLAY & 1u; nn += on; n += on && !was; was = on; } transport_req = 2; frames(20);
             ok = k == 0 ? n >= 14u && n <= 18u : k == 1 ? n >= 3u && n <= 5u : k == 2 ? nn == 536u : !nn; if (!ok) printf("play %u: %u flashes, %u frames\n", k, n, nn); check(ok, k == 0 ? "lights: PLAY on the beat" : k == 1 ? "lights: PLAY on the bar" : k == 2 ? "lights: PLAY steady" : "lights: PLAY dark"); }
@@ -115,14 +145,16 @@ int main(int argc, char **argv)
         check((lights_word() & 255u) == (2u | KEYS_OFF << 4), "lights: SLOOP 2.8.5 would read MID"); { static uint8_t keep[4096]; memcpy(keep, flash + 0xFB000, 4096); flash[0xFB000 + 520] ^= 1; power_on(); check(ledc.lvl == 4 && ledc.btn == 0x3FFF && ledc_ok(&ledc), "lights: a damaged record: SLOOP's own settings instead"); memcpy(flash + 0xFB000, keep, 4096); }
         ledc = (led_cfg_t)LEDC_DEF; }
     /* ---- anything pressed, turned, held: no access out of bounds, a sound map, the notes always playable */
-    {   uint32_t n, x = 2463534242u, seed = argc > 2 ? (uint32_t)atoi(argv[2]) : 40000u; int ok = 1; demo();
+    {   uint32_t n, mx = 0, x = 2463534242u, seed = argc > 2 ? (uint32_t)atoi(argv[2]) : 40000u; int ok = 1; demo();
 #define RN(m) (x ^= x << 13, x ^= x >> 17, x ^= x << 5, x % (m))
         for (n = 0; n < seed && ok; n++) { uint32_t r = RN(100);
             if (r < 30) encs[RN(7)] += (int32_t)RN(7) - 3; else if (r < 50) { uint32_t b = RN(14); fm1_in.buttons ^= 1u << b; if (fm1_in.buttons >> b & 1u) edges_btn |= 1u << b; } else if (r < 85) fm1_in.notes ^= 1u << RN(27); else if (r < 86) fm1_in.notes = fm1_in.buttons = 0;
             if (r == 99 && !RN(4)) { fm1_in.buttons = 0; ui.menu = 0; }
             if ((fm1_in.buttons & (BT(B_OCTDN) | BT(B_OCTUP))) == (BT(B_OCTDN) | BT(B_OCTUP))) fm1_in.buttons = 0;
             if (ui.menu && mi_sec(ui.menu_sel) == MS_SYSTEM) ui.menu = 0;
-            frame(); if (!(n % 50)) { ok = tl_song_ok(&tl, tl_heap, tl_top) && trk[0].p[P_SDIV] == 2 && trk_len(&trk[0]) == tl_r * 16u; } }
+            frame(); if (!(n % 50)) { uint32_t q, z; ok = tl_blocks_ok(tl_heap, tl_top) && tl_cells_ok(tl.c[0], NTRK * TL_BARS) && trk_on == (TRK_BASE | (uint32_t)tl.add << 3) && trk_has(song.sel) && trk[0].p[P_SDIV] == 2 && trk_len(&trk[0]) == tl_r * 16u && trk_len(&trk[6]) == tl_r * 16u; mx = trk_count() > mx ? trk_count() : mx;
+                for (q = 3; q < NPART; q++) if (!trk_has(q)) for (z = 0; z < TL_BARS; z++) ok &= !tl.c[q][z];   /* (a track that is not there has no clips) */ } }
+        printf("timeline ui: (up to %u tracks)\n", mx); check(mx > 5, "added tracks were in it");
         fm1_in.notes = fm1_in.buttons = 0; if (song.playing) transport_req = 2; frames(5); check(ok, "random use of every button, key and knob"); }
     (void)i; (void)a; (void)e;
     printf("timeline ui: %s\n", fails ? "FAILED" : "all ok");
