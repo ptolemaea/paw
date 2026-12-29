@@ -11,12 +11,20 @@ enum { MI_COLOR, MI_ZOOM, MI_ACCEL, MI_LIGHTS, MI_KEYS, MI_NOTES, MI_LOWCUT, MI_
 #if FELUCCA_CDC
        MI_SERIAL,
 #endif
-       MI_RATE, MI_FRESO, MI_ADV, MI_DPREV, MI_CPU1, MI_PANEL, MI_LCLEAR, MI_ABOUT, MI_COUNT };
+       MI_RATE, MI_FRESO, MI_ADV, MI_DPREV,
+#if SLOOP_TIMELINE
+       MI_CIN, MI_RQ,
+#endif
+       MI_CPU1, MI_PANEL, MI_LCLEAR, MI_ABOUT, MI_COUNT };
 static const char *const MI_NAME[MI_COUNT] = {"COLOR", "ZOOM", "KNOB ACCEL", "LIGHTS", "KEYS", "NOTES", "SPEAKER LOWCUT", "USB AUDIO",
 #if FELUCCA_CDC
                                               "USB SERIAL",
 #endif
-                                              "USB RATE", "FILTER RESO", "STEP ADVANCE", "DRUM PREVIEW", "2ND CORE", "HARDWARE CALIBRATION", "MIDI LEARN CLEAR", "ABOUT"};
+                                              "USB RATE", "FILTER RESO", "STEP ADVANCE", "DRUM PREVIEW",
+#if SLOOP_TIMELINE
+                                              "REC COUNT-IN", "REC QUANTIZE",
+#endif
+                                              "2ND CORE", "HARDWARE CALIBRATION", "MIDI LEARN CLEAR", "ABOUT"};
 enum { MS_SCREEN, MS_LIGHTS, MS_AUDIO, MS_SEQ, MS_SYSTEM, MS_COUNT };   /* (2.7.1: SEQ) */
 static const char *const MS_NAME[MS_COUNT] = {"SCREEN", "LIGHTS", "AUDIO", "SEQ", "SYSTEM"};   /* (AUDIO: and USB) */
 static const uint8_t MS_FIRST[MS_COUNT + 1] = {MI_COLOR, MI_LIGHTS, MI_LOWCUT, MI_ADV, MI_CPU1, MI_COUNT};   /* rows of each */
@@ -29,8 +37,13 @@ UI_SMALL static int mi_cpu1_have(void)                      /* the second core i
     return 0;
 #endif
 }
+#if SLOOP_TIMELINE
+static const char *const LIGHTS_NAME[LIGHTS_N] = {"OFF", "1", "2", "3", "4", "5", "6", "7", "8"};
+static const char *const KEYS_NAME[KEYS_N] = {"OFF", "C KEYS", "WHITE KEYS", "ALL KEYS", "BLACK KEYS", "SCALE", "ROOT", "MY KEYS"};
+#else
 static const char *const LIGHTS_NAME[LIGHTS_N] = {"OFF", "LOW", "MID", "HIGH"};   /* every button lit, the labels readable */
 static const char *const KEYS_NAME[KEYS_N] = {"OFF", "C KEYS", "WHITE KEYS", "ALL KEYS"};      /* keys lit too, at the LIGHTS level */
+#endif
 #define MI_Y0 26                                   /* the first row, under the section tabs */
 #define MI_DY 50                                   /* a row: the label, the value in large type */
 
@@ -62,6 +75,10 @@ UI_SMALL static const char *mi_value(uint32_t i, uint16_t *c)
     case MI_ACCEL: return knob_accel_off ? "OFF" : "ON";   /* (2.7) the knobs speed up with a fast turn */
     case MI_ADV: return step_adv_off ? "OFF" : "ON";      /* (2.7.1) the STEP page's cursor moves on when the keys are let go */
     case MI_DPREV: return drum_preview ? "ON" : "OFF";     /* (2.7.1) a drum sound picked with a knob is heard */
+#if SLOOP_TIMELINE
+    case MI_CIN: return rec_count ? "ON" : "OFF";        /* REC, PLAY: a bar of clicks first */
+    case MI_RQ: return rec_quant_off ? "OFF" : "ON";     /* (OFF: the played timing kept as nudges) */
+#endif
     case MI_LIGHTS: return LIGHTS_NAME[lights_lvl % LIGHTS_N];
     case MI_KEYS:
         *c = lights_lvl ? C_HI : C_DIM;               /* (needs LIGHTS) */
@@ -111,7 +128,7 @@ UI_SMALL static void draw_menu(void)
     uint32_t sig = ui.menu * 7u + ui.menu_sel * 131u + settings.palette * 1009u + settings.lowcut * 7919u +
                    settings.zoom * 104729u + lights_lvl * 1299709u + lights_keys * 15485863u + ml_count() * 2654435u +
                    lights_notes * 32452843u + usb_full * 49979687u + usb_serial * 86028121u + usb_rate * 15486719u + theme_shown() * 32452867u + theme.crc + cpu1_off * 122949829u +
-                   knob_accel_off * 179424673u + drum_preview * 236887691u + step_adv_off * 373587883u + flt_reso * 512927357u;
+                   knob_accel_off * 179424673u + drum_preview * 236887691u + step_adv_off * 373587883u + flt_reso * 512927357u + rec_count * 611953u + rec_quant_off * 746773u;
     if (!ui.force && sig == ui.menu_sig)
         return;
     ui.menu_sig = sig;
@@ -137,7 +154,7 @@ UI_SMALL static void draw_menu(void)
             cv_text(4, 4, &FONT_L, "SLOOP", C_WHITE);
             cv_rect(96, 10, 8, 4, TE_COL[0]), cv_rect(96, 16, 12, 4, TE_COL[1]);   /* the sail */
             cv_rect(96, 22, 16, 4, TE_COL[2]), cv_rect(96, 28, 20, 4, TE_COL[3]);
-            cv_text(4, 36, &FONT_S, "BASED ON FELUCCA", C_AMB);
+            cv_text(4, 36, &FONT_S, SLOOP_TIMELINE ? "BASED ON SLOOP 2.8.5, FELUCCA" : "BASED ON FELUCCA", C_AMB);
             cv_text(4, 54, &FONT_S, FELUCCA_VERSION, C_HI);
             cv_text(236 - text_w(&FONT_S, __DATE__), 54, &FONT_S, __DATE__, C_GRAY);   /* build date */
             cv_text(cv_text(4, 72, &FONT_S, "LEO KUROSHITA", C_HI) + 8, 72, &FONT_S, "@KUROGEDELIC", C_AMB);
@@ -154,7 +171,7 @@ UI_SMALL static void draw_menu(void)
 #if FELUCCA_CPU1                                    /* (the host tests include this file without cpu1.c) */
             cv_text(236 - text_w(&FONT_S, cpu1_label()), 119, &FONT_S, cpu1_label(), C_AMB);   /* 2 CORES / 1 CORE (cpu1.c) */
 #endif
-            cv_text(4, 132, &FONT_S, "GITHUB.COM/ISOD89/SLOOP-FM1", C_AMB);   /* (the source of this firmware) */
+            cv_text(4, 132, &FONT_S, "GITHUB.COM/ISOD89/SLOOP-FM1", C_AMB);   /* (the source of SLOOP) */
             cv_text(4, 146, &FONT_S, "FONT: TERMINUS (OFL)", C_DIM);
             cv_text(4, 159, &FONT_S, "SAMPLES: VERSILIAN (CC0)", C_DIM);
             cv_text(4, 172, &FONT_S, "+ SONIC PI (CC0)", C_DIM);
@@ -230,18 +247,25 @@ UI_SMALL static void menu_close(void)
 }
 
 /* item i: a knob turned s (> 0 right, < 0 left), or 0: OCT+ (steps round, toggles, or opens) */
+#if SLOOP_TIMELINE
+static void theme_step(int32_t s);                 /* themes.c */
+#endif
 UI_SMALL static void mi_set(uint32_t i, int32_t s)
 {
     switch (i) {
     case MI_COLOR: {                                   /* both ways round; OCT+ the next. 2.7: your theme after MONO
                                                         * (the palette number stays the last built-in one: an older
                                                         * SLOOP shows that) */
+#if SLOOP_TIMELINE                                     /* the built-in ones, then the bank (themes.c) */
+        theme_step(s);
+#else
         uint32_t n = NPALETTES + (theme_valid ? 1u : 0u), at = theme_shown() ? NPALETTES : settings.palette % NPALETTES;
         at = (at + (s < 0 ? n - 1u : 1u)) % n;
         theme_on = (uint8_t)(at == NPALETTES);
         if (!theme_on)
             settings.palette = at;
         palette_set(settings.palette);
+#endif
         ui.force = 1;
         break;
     }
@@ -254,6 +278,14 @@ UI_SMALL static void mi_set(uint32_t i, int32_t s)
     case MI_DPREV:                                     /* (2.7.1) right ON, left OFF; OCT+ toggles (ui_studio.c drum_hear) */
         drum_preview = (uint8_t)(s > 0 ? 1u : s < 0 ? 0u : !drum_preview);
         break;
+#if SLOOP_TIMELINE
+    case MI_CIN:
+        rec_count = (uint8_t)(s > 0 ? 1u : s < 0 ? 0u : !rec_count);
+        break;
+    case MI_RQ:
+        rec_quant_off = (uint8_t)(s > 0 ? 0u : s < 0 ? 1u : !rec_quant_off);
+        break;
+#endif
     case MI_ZOOM:
     case MI_LOWCUT: {                                  /* right ON, left OFF; OCT+ toggles */
         uint32_t *v = i == MI_LOWCUT ? &settings.lowcut : &settings.zoom;

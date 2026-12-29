@@ -279,9 +279,18 @@ UI_SMALL static void graph_roll(const track_t *t, uint16_t c)
     }
     lo = clamp(lo - 1, 0, 127), hi = clamp(hi + 1, 0, 127);
     rh = (bot - top) / (hi - lo + 1);
+#if SLOOP_TIMELINE                                       /* the bar of the song, not the step of the ring */
+    str_cpy(b, "BAR ", 12);
+    fmt_int(b + 4, (int32_t)tl_bar_no(v0));
+    if (nv > 16u && tl_bar_no(v0 + nv - 16u) > tl_bar_no(v0)) {
+        str_cpy(b + str_len(b), "-", 2);
+        fmt_int(b + str_len(b), (int32_t)tl_bar_no(v0 + nv - 16u));
+    }
+#else
     fmt_int(b, (int32_t)v0 + 1);
     str_cpy(b + str_len(b), "-", 2);
     fmt_int(b + str_len(b), (int32_t)(v0 + nv > len ? len : v0 + nv));
+#endif
     cv_text(2, 0, &FONT_S, b, C_GRAY);
     str_cpy(b, "ZOOM ", 12);
     fmt_int(b + 5, (int32_t)nv);
@@ -443,9 +452,11 @@ UI_SMALL static uint32_t graph_signature(void)
     }
     if (pg->graph == GR_SLCR && t->p[P_SLCR])        /* the SLICER's step playing */
         h ^= (sl[song.sel].idx + 1u) * 2654435761u;
+#if !SLOOP_TIMELINE
     if (pg->graph == GR_SLOTS)                       /* (a checksum over each slot) */
         for (i = 0; i < 4u; i++)
             h ^= (uint32_t)project_used(i) << (20u + i);
+#endif
     if (pg->graph == GR_STEPS || pg->graph == GR_ROLL) {
         uint32_t ph = song.playing ? t->seq_idx : 0xFFFFu;
         if (pg->graph == GR_ROLL)                    /* (2.7.2 NOTES: the note under edit, the zoom, the sheet) */
@@ -504,6 +515,7 @@ UI_SMALL static void graph_user(void)
 }
 
 /* the sections A..D (the four slots): used / empty, the selected one in white */
+#if !SLOOP_TIMELINE
 UI_SMALL static void graph_slots(void)
 {
     uint32_t i;
@@ -519,6 +531,7 @@ UI_SMALL static void graph_slots(void)
         cv_text(40, y, &FONT_S, project_used(i) ? "USED" : "EMPTY", project_used(i) ? (sel ? C_WHITE : C_HI) : C_DIM);
     }
 }
+#endif
 
 /* TRACKS page: four channel strips (mixer style), one under each column: number +
  * REC / ARM / MUTE, the sound's short name, then a level fader with the output meter
@@ -788,7 +801,9 @@ UI_SMALL static void draw_graph(void)
             break;
         case GR_SLOTS:
             cv_oy = 0;
+#if !SLOOP_TIMELINE
             graph_slots();
+#endif
             break;
         case GR_USER:
             cv_oy = 0;
@@ -857,6 +872,12 @@ UI_SMALL static void draw_foot(void)
         uint32_t n, k = page_pos(&n);
         const char *pt = pg->scope == SC_ENGINE ? e->page_title[pg->id[0] != P_E0] : 0;   /* EDIT: the engine's */
         str_cpy(ti, pt ? pt : pg->title, 10);
+#if SLOOP_TIMELINE
+        if (pg->scope == SC_STEP) {                    /* NOTES: the bar of the song */
+            str_cpy(ti, "BAR ", sizeof ti);
+            fmt_int(ti + 4, (int32_t)tl_bar_no(ui.cursor));
+        } else
+#endif
         if (n > 1) {
             str_cpy(ti + str_len(ti), " ", 4);
             fmt_int(ti + str_len(ti), (int32_t)k);
@@ -978,9 +999,9 @@ UI_SMALL static void draw_columns(void)
         char sn[8], sl[8], u[8], ln[8];
         int on = step_on(st);
         uint32_t k = on ? ui.note_k % st->n : 0u;
-        fmt_int(sn, (int32_t)ui.cursor + 1);
+        fmt_int(sn, (int32_t)(SLOOP_TIMELINE ? ui.cursor % 16u : ui.cursor) + 1);
         str_cpy(sl, "/", 8);
-        fmt_int(sl + 1, TSEL->p[P_SLEN]);
+        fmt_int(sl + 1, SLOOP_TIMELINE ? 16 : TSEL->p[P_SLEN]);
         draw_column(0, "NOTE", sn, sl, VAL(0u), -1, ICON_AUTO);
         u[0] = 0;
         if (on) {
@@ -1005,7 +1026,7 @@ UI_SMALL static void draw_columns(void)
     for (c = 0; c < 4u; c++) {
         int16_t *vp;
         const param_desc_t *d = page_desc(cur_page(), c, &vp);
-        if (cur_page()->graph == GR_SLOTS && c == 1u) {   /* 2.6: ERASE, lit while the slot holds a project */
+        if (!SLOOP_TIMELINE && cur_page()->graph == GR_SLOTS && c == 1u) {   /* 2.6: ERASE, lit while the slot holds a project */
             draw_column(1, "ERASE", "--", "", project_used((uint32_t)song.g[G_SLOT] - 1u) ? C_HI : C_DIM, -1, ICON_AUTO);
             continue;
         }
@@ -1046,12 +1067,18 @@ UI_SMALL static void ui_timers(void)
         ui.hot_t--;
 }
 
+#if SLOOP_TIMELINE
+static uint8_t rec_shown;
+#endif
 static void vis_draw(void);                     /* ui_vis.c */
 static int vis_shown(void);
 static uint8_t vis_on, vis_shown_last, vis_name_t;   /* the visualiser (ui_vis.c): on, drawn last frame, its name's time */
 UI_SMALL static void ui_draw(void)
 {
     ui.frame++;
+#if SLOOP_TIMELINE
+    tl_service();                                       /* the ring and the song (timeline.c) */
+#endif
     pads_tick();
     if (rec_go) {                                       /* the take started: say so */
         rec_go = 0;
@@ -1089,6 +1116,14 @@ UI_SMALL static void ui_draw(void)
         lcd_fill(0, 0, 240, 240, C_BLACK);
         ui.force = 1;
     }
+#if SLOOP_TIMELINE
+    if (!ui.menu && on_tl_page()) {
+        tl_screen_draw();
+        ui_timers();
+        ui.force = 0;
+        return;
+    }
+#else
     if ((rec_wait || ft_on) && !ui.menu && !on_song_page()) {   /* armed / free take */
         rec_screen_draw();
         ui_timers();
@@ -1100,7 +1135,8 @@ UI_SMALL static void ui_draw(void)
         lcd_fill(0, 0, 240, 240, C_BLACK);
         ui.force = 1;
     }
-#if FELUCCA_ARRANGER
+#endif
+#if FELUCCA_ARRANGER && !SLOOP_TIMELINE
     if (!ui.menu && on_song_page()) {
         song_screen_draw();
         ui_timers();
@@ -1114,6 +1150,7 @@ UI_SMALL static void ui_draw(void)
         ui.force = 0;
         return;
     }
+#if !SLOOP_TIMELINE
     if (vis_shown()) {                                  /* the visualiser over the TRACKS screen */
         vis_draw();
         ui_timers();
@@ -1126,6 +1163,7 @@ UI_SMALL static void ui_draw(void)
         lcd_fill(0, 0, 240, 240, C_BLACK);
         ui.force = 1;
     }
+#endif
     if (!ui.home && cur_page()->scope == SC_TRK) {
         studio_tracks_draw();
         ui_timers();

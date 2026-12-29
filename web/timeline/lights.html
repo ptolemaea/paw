@@ -1,0 +1,35 @@
+    <!-- SLOOP TIMELINE: the lights -->
+    <section class="panel" id="p-lights" data-tab="lights" data-dev hidden>
+      <div class="card" id="liold"><h2>These settings need SLOOP TIMELINE 1.1</h2><p>The FM-1 connected here runs an older version. Install 1.1 on it, then connect again. Your song and your themes stay.</p></div>
+      <div id="linew">
+        <div class="card">
+          <div id="lipanel" role="group" aria-label="The FM-1's buttons and keys. Press one to make it glow or not."><div id="libtns"></div><div id="likeys"></div></div>
+          <p class="dim" id="lihint">This shows the FM-1's lights as they are right now. Press a button or a key here to choose whether it glows; its small square is filled when it does.</p>
+        </div>
+        <div class="card">
+          <h2>Start from</h2>
+          <p class="bar" id="lipre"></p>
+          <p class="bar"><button id="liundo">undo</button> <button id="lireset">as it was made</button> <span class="dim" id="lisay" role="status"></span></p>
+        </div>
+        <div class="card">
+          <h2>Glow in the dark</h2>
+          <div class="lirow"><label for="lilvl">Brightness</label><span><input type="range" id="lilvl" min="0" max="8" step="1"> <output id="lilvlv"></output></span></div>
+          <div class="lirow"><span>Buttons</span><span class="bar"><button data-b="all">all</button><button data-b="play">play and rec</button><button data-b="none">none</button></span></div>
+          <div class="lirow"><label for="likmode">Keys</label><span><select id="likmode"></select> <span class="dim" id="liknote"></span></span></div>
+        </div>
+        <div class="card">
+          <h2>What lights up</h2>
+          <div class="lirow"><span>Lit buttons and keys</span><span class="seg" data-f="lit"></span></div>
+          <div class="lirow"><span>PLAY, while the song plays</span><span class="seg" data-f="play"></span></div>
+          <div class="lirow"><label for="linotes">Notes light their keys</label><span><input type="checkbox" id="linotes" data-f="notes"> <span class="dim">tracks 1 to 3, as the song plays</span></span></div>
+          <div class="lirow"><label for="lihits">Drum hits light their keys</label><span><input type="checkbox" id="lihits" data-bit="2"> <span class="dim">with the drum track selected</span></span></div>
+          <div class="lirow"><label for="lipage">The button of the page you are on</label><span><input type="checkbox" id="lipage" data-bit="1"></span></div>
+          <div class="lirow"><label for="lioct">OCT- and OCT+, when the octave is moved</label><span><input type="checkbox" id="lioct" data-bit="4"></span></div>
+          <div class="lirow"><span>Marks on keys 1, 5, 9 and 13</span><span class="seg" data-f="glow"></span></div>
+        </div>
+        <div class="card">
+          <h2>Lights out</h2>
+          <div class="lirow"><label for="liidle">All dark when untouched for</label><span><select id="liidle"></select> <span class="dim">Never while it plays or records. Any touch lights it again.</span></span></div>
+        </div>
+      </div>
+    </section>

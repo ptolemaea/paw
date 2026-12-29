@@ -138,6 +138,19 @@ static uint16_t rgb565_over(uint32_t c, uint32_t a, uint32_t n)
     return (uint16_t)(r << 11 | g << 5 | bl);
 }
 static int theme_shown(void) { return theme_on && theme_valid; }
+#if SLOOP_TIMELINE
+/* SLOOP TIMELINE: what a theme says of the timeline (themes.c keeps it with the theme in the bank) */
+typedef struct {
+    uint16_t play, rec, cur, grid;               /* the play head, recording, the cursor, the grid lines */
+    uint8_t clip;                                /* the clips: 0 SOLID, 1 TINT, 2 OUTLINE */
+    uint8_t lines;                               /* the grid: 0 none, 1 every four bars, 2 every bar; 3: as 2, the lane plain */
+    uint8_t notes;                               /* 1: the notes in the clips */
+    uint8_t rsv;
+} thx_t;
+_Static_assert(sizeof(thx_t) == 12u, "the timeline's part of a theme");
+static thx_t thx, theme_x;                       /* the one shown; your theme's */
+static uint8_t theme_x_ok;                       /* theme_x goes with theme (else: made from its colours) */
+#endif
 /* (2.7) the greys of the TE-style pages (tiles, empty steps, labels, secondary text) are drawn for black: on a theme's
  * background, each the same share of the way from it toward white (a dark one) or black (a light one). On black: as
  * ever. te_gray() does it for any grey */
@@ -177,6 +190,23 @@ static void palette_set(uint32_t i)              /* built-in palette i, or the t
         TE_MID[k] = cu ? rgb565_scale(theme.trk[k], 2u, 3u) : TE_MID_DEF[k];
         TE_DIM[k] = cu ? rgb565_scale(theme.trk[k], 1u, 3u) : TE_DIM_DEF[k];
     }
+#if SLOOP_TIMELINE
+    if (cu && pal_bg)                           /* (a clip's body on a coloured or light background: toward it, not to black) */
+        for (k = 0; k < 4u; k++) {
+            TE_MID[k] = rgb565_over(theme.trk[k], 2u, 3u);
+            TE_DIM[k] = rgb565_over(theme.trk[k], 1u, 3u);
+        }
+    if (cu && theme_x_ok) {
+        thx = theme_x;
+    } else {
+        thx.play = thx.cur = pal_hi;
+        thx.rec = RGB(255, 44, 52);
+        thx.grid = te_g[0];
+        thx.clip = 0;
+        thx.lines = 2;
+        thx.notes = 1;
+    }
+#endif
 }
 
 static inline uint16_t swap16(uint32_t c) { return (uint16_t)(((c >> 8) & 0xFFu) | ((c & 0xFFu) << 8)); }

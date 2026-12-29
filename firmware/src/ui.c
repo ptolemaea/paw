@@ -3,14 +3,25 @@
 /* Felucca user interface. Four columns map to KNOB 1..4. Rendering is lazy:
  * every element remembers what it last drew and is redrawn only on change. */
 #ifndef FELUCCA_VERSION
+#if SLOOP_TIMELINE
+#define FELUCCA_VERSION "SLOOP TL 1.1"  /* SLOOP TIMELINE, on SLOOP 2.8.5 */
+#else
 #define FELUCCA_VERSION "SLOOP 2.8.5"  /* the beat machine firmware for the FM-1 (based on Felucca) */
 #endif
+#endif
 static void project_save(uint32_t slot);
+#if !SLOOP_TIMELINE
 static void arrangement_save(void);
+#endif
 static void panel_setup(void);
 static void project_load(uint32_t slot);
 static void project_erase(uint32_t slot);        /* SAVE > PROJECT > ERASE (2.6) */
+#if SLOOP_TIMELINE
+#define project_used(slot) 0                     /* (no sections) */
+#define arrangement_save() ((void)0)
+#else
 static int project_used(uint32_t slot);
+#endif
 static int up_used(uint32_t k);              /* user presets: upreset.c */
 static int up_arp_of(uint32_t k, int16_t *a);   /* (2.7.1) user preset k's arp, MODE … ORDER: upreset.c */
 static int up_load(uint32_t k);
@@ -255,6 +266,7 @@ UI_SMALL static void step_clear(step_t *st)
     st->time = ST_REST;
 }
 
+#if !SLOOP_TIMELINE                                     /* (timeline.c has its own) */
 /* undo / redo (EDIT + OCT- / OCT+): the marked pattern and the one now swap places */
 UI_SMALL static int undo_swap(int redo)
 {
@@ -285,6 +297,7 @@ UI_SMALL static int undo_swap(int redo)
     return 1;
 }
 
+#endif
 /* SEQ cursor: wraps inside the pattern length, the bank follows, a step entry ends */
 UI_SMALL static void cursor_set(int32_t c)
 {
@@ -314,6 +327,10 @@ static const uint8_t F_LVL[4] = {LV_GHOST, LV_SOFT, LV_NORM, LV_HARD};
 static const char *const SHEET_N[6] = {"SLIDE", "NUDGE", "FILL", "MOVE", "COPY", "DELETE"};
 static const char *const FILL_N[3] = {"NORMAL", "FILL", "NO FILL"};
 static const char *const DSHEET_N[6] = {"RATCHET", "NUDGE", "FILL", "MOVE", "COPY", "DELETE"};
+#if SLOOP_TIMELINE
+static int tl_walk(int32_t dir);                     /* ui_timeline.c */
+static void tl_track_cursor(uint32_t step);
+#endif
 UI_SMALL static void note_walk(int32_t dir)
 {
     track_t *t = TSEL;
@@ -330,7 +347,19 @@ UI_SMALL static void note_walk(int32_t dir)
     do                                                  /* (the TIEs belong to the note before them) */
         i = dir > 0 ? (i + 1u) % len : (i + len - 1u) % len;
     while (--guard && t->step[i].time == ST_TIE);
+#if SLOOP_TIMELINE                                      /* off the end: on into the song's bars after / before */
+    if ((dir > 0 ? i <= ui.cursor : i >= ui.cursor) && tl_walk(dir)) {
+        cursor_set(dir > 0 ? 0 : (int32_t)len - 1);
+        if (dir < 0)
+            while (ui.cursor && t->step[ui.cursor].time == ST_TIE)
+                cursor_set(ui.cursor - 1);
+        return;
+    }
     cursor_set((int32_t)i);
+    tl_track_cursor(i);
+#else
+    cursor_set((int32_t)i);
+#endif
     if (dir < 0 && step_on(&t->step[i]))
         ui.note_k = (uint8_t)(t->step[i].n - 1u);       /* (back: the chord's last note) */
 }

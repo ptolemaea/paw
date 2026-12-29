@@ -445,6 +445,13 @@ static uint32_t trk_len(const track_t *t) { return t->p[P_SLEN] > 0 ? (uint32_t)
 /* ------------------------------------------------------------- undo --- */
 /* One step back (and forward again) for the pattern of one track: what it was before the last
  * recording pass, erase, step edit, tool or clear (a session: one mark). EDIT + OCT- / OCT+. */
+#if SLOOP_TIMELINE                       /* the whole song's maps (timeline.c) */
+static struct { uint8_t valid, undone; uint32_t sess; } undo;
+static uint32_t undo_sess = 1;
+static void undo_mark(const track_t *t, uint32_t sess);
+static volatile uint32_t tl_take;
+#define UNDO_REC(t) ((void)(t), (tl_take << 2) | 1u)
+#else
 static struct {
     uint8_t valid, undone, trk;
     int16_t len;
@@ -467,6 +474,7 @@ static void undo_mark(const track_t *t, uint32_t sess)
     undo.undone = 0;
 }
 #define UNDO_REC(t) (((t)->pass << 2) | 1u)      /* a recording pass of track t */
+#endif
 static uint32_t undo_erase_sess;
 
 /* ------------------------------------------------------- recording --- */
@@ -1111,11 +1119,18 @@ static void seq_start(void);
 static void rec_begin(void)
 {
     song.rec = (uint8_t)(1u << (song.sel % NTRK));
+#if SLOOP_TIMELINE
+    tl_take++;
+#endif
     rec_wait = 0;
     rec_go = 1;
 }
 
+#if SLOOP_TIMELINE
+#define FT_MAX 1u                             /* (no free take: the song has its tempo) */
+#else
 #define FT_MAX 192u
+#endif
 #define FT_BLOCKS (24u * FS / CTL)            /* 24 s: 4 bars at 40 BPM, the longest loop */
 #define FT_OPEN 0xFFFFu                       /* the key is still down */
 typedef struct { uint16_t t, d; uint8_t note, vel; } ft_ev_t;   /* in blocks from the first note; drums: lane, level */
@@ -1251,6 +1266,15 @@ static int lock_set(track_t *t, uint32_t step, uint32_t param, int32_t v)
     const param_desc_t *d;
     if (step >= NSTEP || param >= P_COUNT || !p_lockable(param) || (k = lock_find(t, step, param, 1)) < 0)
         return 0;
+#if SLOOP_TIMELINE                                  /* 16 a bar: four bars always fit the ring */
+    if (t->lock[k].step == LOCK_FREE) {
+        uint32_t i, n = 0;
+        for (i = 0; i < NLOCK; i++)
+            n += t->lock[i].step != LOCK_FREE && t->lock[i].step / 16u == step / 16u;
+        if (n >= 16u)
+            return 0;
+    }
+#endif
     d = lock_desc(t, param);
     t->lock[k].step = (uint8_t)step;
     t->lock[k].param = (uint8_t)param;
@@ -1311,6 +1335,7 @@ static void steps_clear(track_t *t)           /* an empty pattern (synth: REST s
     memset(t->fill, 0, sizeof t->fill);
 }
 
+#if !SLOOP_TIMELINE
 /* tempo x 10 of a loop of T blocks holding n bars of 4/4 */
 static uint32_t ft_bpm10(uint32_t T, uint32_t n)
 {
@@ -1340,6 +1365,7 @@ static uint32_t ft_fit(uint32_t T, uint32_t *bpm)
     return best;
 }
 
+#endif
 static void ft_start(track_t *t)
 {
     ft_on = 1;
@@ -1370,6 +1396,9 @@ static void ft_note_off(uint32_t note)
         }
 }
 
+#if SLOOP_TIMELINE
+static void ft_close(void) { ft_on = 0; }
+#else
 /* REC on the downbeat: the loop is the time from the first note to now */
 static void ft_close(void)
 {
@@ -1429,12 +1458,13 @@ static void ft_close(void)
     t->seq_active = 1;
     song.g[G_BPM] = (int16_t)bpm;
     ft_bars = (uint8_t)bars;
-#if FELUCCA_ARRANGER
+#if FELUCCA_ARRANGER && !SLOOP_TIMELINE
     arrangement_enabled = 0;
 #endif
     seq_start();                                      /* this is the downbeat: the loop plays */
 }
 
+#endif
 /* the UI: a REC / PLAY press is this one's (it runs the take, or just closed it): not the UI's */
 static int ft_owns_press(void)
 {
@@ -1777,12 +1807,12 @@ static void arm_start(track_t *t)
 {
     if (!rec_wait || t != TSEL || song.playing || ci_on)
         return;
-    if (project_empty() && !rec_tempo) {
+    if (!SLOOP_TIMELINE && project_empty() && !rec_tempo) {
         ft_start(t);                              /* the first take sets the loop and the tempo */
     } else if (rec_count) {
         return;                                   /* COUNT: PLAY counts in; a note only sounds */
     } else {
-#if FELUCCA_ARRANGER
+#if FELUCCA_ARRANGER && !SLOOP_TIMELINE
         arrangement_enabled = 0;
 #endif
         seq_start();                              /* the note is the downbeat */
@@ -2453,7 +2483,10 @@ static void click_tick(void)
 }
 
 /* -------------------------------------------------------- sequencer --- */
-#if FELUCCA_ARRANGER
+#if FELUCCA_ARRANGER && SLOOP_TIMELINE
+static volatile int8_t live_sec = -1;
+#endif
+#if FELUCCA_ARRANGER && !SLOOP_TIMELINE
 /* ---- LIVE SECTIONS (SAVE held + key, ui_layers.c): a section asked for while playing starts on the
  * next bar, every track from its step 0 (as the song does). SONG REC writes the order you play into the
  * song chain (arrangement): each section with the bars it played, from the bar after the arm. */
@@ -2570,7 +2603,7 @@ static void seq_reset_tracks(uint32_t pos)
         roll[i].last = SEQ_NONE - 1u;               /* (a roll held over the start: on the grid from here) */
     clk_beat = 0;
     clk_pos = pos;
-#if FELUCCA_ARRANGER
+#if FELUCCA_ARRANGER && !SLOOP_TIMELINE
     live_bar = 0xFFFFFFFFu;                        /* (bar 0 is a new bar: SONG REC can start on it) */
 #endif
     fill_last_bar = 0xFFFFFFFFu;                   /* (the same for an armed fill bar) */
@@ -2581,12 +2614,21 @@ static void seq_reset_tracks(uint32_t pos)
 }
 
 
+#if SLOOP_TIMELINE
+#include "timeline.c"
+#else
 static void song_backup(void);                     /* project.c: song mode keeps the loop you made */
 static void song_restore(void);
+#endif
 
 static void seq_start(void)
 {
-#if FELUCCA_ARRANGER
+#if SLOOP_TIMELINE
+    uint32_t s0 = tl_layout(tl_cur < TL_BARS ? tl_cur : 0u);
+    seq_reset_tracks(0);
+    clk_beat = s0 * 4u;                            /* (the ring's quarter the cursor's bar is in) */
+    return;
+#elif FELUCCA_ARRANGER
     if (arrangement_enabled && !song.playing) {
         rec_wait = 0;                              /* song mode plays, it does not record */
         song_backup();
@@ -2594,7 +2636,9 @@ static void seq_start(void)
     }
     if (!arrangement_start()) return;
 #endif
+#if !SLOOP_TIMELINE
     seq_reset_tracks(0);
+#endif
 }
 
 static void seq_release(track_t *t)
@@ -2615,7 +2659,7 @@ static void seq_release(track_t *t)
 static void seq_stop(void)
 {
     uint32_t i;
-#if FELUCCA_ARRANGER
+#if FELUCCA_ARRANGER && !SLOOP_TIMELINE
     if (song.playing)
         srec_stop();                                /* SONG REC: the order played so far is the song */
     live_req = -1;
@@ -2631,7 +2675,7 @@ static void seq_stop(void)
         trk[i].rh_n = 0;                           /* a recorded note held over the stop: as far as it got */
     }
     seq_out_all_off();
-#if FELUCCA_ARRANGER
+#if FELUCCA_ARRANGER && !SLOOP_TIMELINE
     if (arrangement_clock.running) {
         arrangement_clock.running = 0;
         song_restore();                            /* back to the loop you were making */
@@ -3288,7 +3332,7 @@ static void events_block(uint32_t n)
         } else if (ci_on) {
             ci_on = 0;                              /* PLAY again during the count-in: back to armed */
         } else if (!ext && rec_wait && rec_count && !song.playing && !mclk_on() &&
-                   !(project_empty() && !rec_tempo)) {
+                   (SLOOP_TIMELINE || !(project_empty() && !rec_tempo))) {
             ci_on = 1;                              /* COUNT: one bar of clicks first (below) */
             ci_u = 0;
             ci_beat = 0;
@@ -3331,7 +3375,10 @@ static void events_block(uint32_t n)
     adv = mclk_on() && song.playing ? mclk_adv(n) : n * (uint32_t)song.g[G_BPM];   /* (after a START) */
     clkout_block(n);                                  /* (2.7) CLK OUT */
     ft_block();
-#if FELUCCA_ARRANGER
+#if SLOOP_TIMELINE
+    if (song.playing)
+        tl_block();
+#elif FELUCCA_ARRANGER
     if (song.playing && arrangement_clock.running) {
         int scene = arr_next(&arrangement_clock, &arrangement, FS);
         if (scene == ARR_DONE) {
@@ -3570,7 +3617,7 @@ static void events_block(uint32_t n)
             clk_pos -= BEAT_U;
             clk_beat++;
         }
-#if FELUCCA_ARRANGER
+#if FELUCCA_ARRANGER && !SLOOP_TIMELINE
         arr_elapse(&arrangement_clock, adv, 1u);   /* (units: n x BPM, or the MIDI clock) */
 #endif
     }

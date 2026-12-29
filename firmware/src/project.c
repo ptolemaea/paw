@@ -55,7 +55,7 @@ typedef struct {                               /* one track; the drum track igno
         dstep_t dstep[NSTEP];                  /* (the drum track: 16 lanes, the same size) */
     };
     uint8_t mf[NSTEP];                         /* each step's nudge (core.h MICRO_*, 6 bits) | its fill condition << 6 */
-    plock_t lock[NLOCK];                       /* and its parameter locks (step LOCK_FREE = none) */
+    plock_t lock[NLOCK_P];                       /* and its parameter locks (step LOCK_FREE = none) */
 } proj_trk_t;
 typedef struct {
     uint32_t magic, size;
@@ -91,7 +91,7 @@ typedef struct {                               /* a track of format 5 (SLOOP 2.4
         dstep_t dstep[NSTEP];
     };
     int8_t micro[NSTEP];                       /* each step's nudge (core.h) */
-    plock_t lock[NLOCK];                       /* and its parameter locks (step LOCK_FREE = none) */
+    plock_t lock[NLOCK_P];                       /* and its parameter locks (step LOCK_FREE = none) */
     uint8_t fill[NSTEP / 4];                   /* and its fill condition, 2 bits a step (FC_*) */
 } proj_trk_v5_t;
 typedef struct {                               /* format 5, read only */
@@ -150,7 +150,9 @@ typedef struct {                               /* format 1 (until 0.5 beta), rea
 _Static_assert(sizeof(project_v2_t) == 2552u && sizeof(project_v1_t) == 688u && sizeof(project_v3_t) == 2584u &&
                sizeof(project_v4_t) == 3112u && sizeof(project_v5_t) == 3840u, "formats 1 / 2 / 3 / 4 / 5 as they were stored");
 _Static_assert(sizeof(project_t) <= 3840u, "format 6 fits one flash object (storage.c ST_PAYLOAD_MAX)");
+#if !SLOOP_TIMELINE
 project_t proj_slot[4] __attribute__((section(".noinit")));
+#endif
 
 UI_SMALL static uint32_t proj_hash(const void *p, uint32_t n)   /* FNV-1a over n bytes */
 {
@@ -202,7 +204,7 @@ UI_SMALL static void proj_trk_plain(proj_trk_t *d)
     memset(d->mf, 0, sizeof d->mf);
     for (k = PROJ_NC6; k < P_E0; k++)
         pt_set(d, k, TP[k].def);
-    for (k = 0; k < NLOCK; k++) {
+    for (k = 0; k < NLOCK_P; k++) {
         d->lock[k].step = LOCK_FREE;
         d->lock[k].param = 0;
         d->lock[k].val = 0;
@@ -243,6 +245,7 @@ UI_SMALL static void proj_trk_v2_to_v3(proj_trk_v3_t *d, const proj_trk_v2_t *s,
     memcpy(d->step, s->step, sizeof d->step);
 }
 
+#if !SLOOP_TIMELINE                              /* (TIMELINE reads the projects of SLOOP 2.4 and later) */
 /* a format 4 project (n bytes in *v4) -> slot q as format 6: the same, no nudge, no lock, no condition, no FILTER */
 UI_SMALL static int proj_from_v4(project_t *q, const project_v4_t *v4, int n)
 {
@@ -270,6 +273,7 @@ UI_SMALL static int proj_from_v4(project_t *q, const project_v4_t *v4, int n)
     return 1;
 }
 
+#endif
 /* a format 5 project (n bytes in *v5) -> slot q as format 6: by id, the 2.6 parameters at their defaults, each step's
  * nudge and condition into its byte, the locks as they were (a lock on P_E0.. follows its parameter's new id) */
 UI_SMALL static int proj_from_v5(project_t *q, const project_v5_t *v5, int n)
@@ -297,7 +301,7 @@ UI_SMALL static int proj_from_v5(project_t *q, const project_v5_t *v5, int n)
         memcpy(d->step, s->step, sizeof d->step);
         for (k = 0; k < NSTEP; k++)
             pt_set_mf(d, k, clamp(s->micro[k], MICRO_MIN, MICRO_MAX), (uint32_t)s->fill[k / 4u] >> (2u * (k % 4u)));
-        for (k = 0; k < NLOCK; k++) {
+        for (k = 0; k < NLOCK_P; k++) {
             d->lock[k] = s->lock[k];
             if (s->lock[k].step != LOCK_FREE && s->lock[k].param >= PROJ_NP_V5 - 8u)   /* P_E0.. of format 5 */
                 d->lock[k].param = (uint8_t)(s->lock[k].param - (PROJ_NP_V5 - 8u) + P_E0);
@@ -307,6 +311,7 @@ UI_SMALL static int proj_from_v5(project_t *q, const project_v5_t *v5, int n)
     return 1;
 }
 
+#if !SLOOP_TIMELINE
 /* a format 3 project -> slot q as format 6 */
 UI_SMALL static void proj_from_v3_ok(project_t *q, const project_v3_t *v3)
 {
@@ -376,6 +381,7 @@ UI_SMALL static int proj_from_v1(project_t *q, const project_v1_t *v1, int n)
     return 1;
 }
 
+#endif
 /* n bytes of a stored project (any format) -> slot q as format 5; 0 = not a project */
 UI_SMALL static int proj_import(project_t *q, const void *b, int n)
 {
@@ -383,9 +389,13 @@ UI_SMALL static int proj_import(project_t *q, const void *b, int n)
         memcpy(q, b, sizeof *q);
         return 1;
     }
+#if SLOOP_TIMELINE
+    return proj_from_v5(q, (const project_v5_t *)b, n);
+#else
     return proj_from_v5(q, (const project_v5_t *)b, n) || proj_from_v4(q, (const project_v4_t *)b, n) ||
            proj_from_v3(q, (const project_v3_t *)b, n) ||
            proj_from_v2(q, (const project_v2_t *)b, n) || proj_from_v1(q, (const project_v1_t *)b, n);
+#endif
 }
 
 /* ---- the working project <-> a project_t */
@@ -477,7 +487,18 @@ UI_SMALL static void proj_capture(project_t *p)        /* what is playing now, a
         memcpy(p->t[i].step, trk[i].step, sizeof trk[i].step);
         for (k = 0; k < NSTEP; k++)
             pt_set_mf(&p->t[i], k, trk[i].micro[k], (uint32_t)trk[i].fill[k / 4u] >> (2u * (k % 4u)));
+#if SLOOP_TIMELINE                                     /* (the ring may hold more locks than a project) */
+        {
+            uint32_t n = 0;
+            for (k = 0; k < NLOCK_P; k++)
+                p->t[i].lock[k].step = LOCK_FREE;
+            for (k = 0; k < NLOCK && n < NLOCK_P; k++)
+                if (trk[i].lock[k].step != LOCK_FREE)
+                    p->t[i].lock[n++] = trk[i].lock[k];
+        }
+#else
         memcpy(p->t[i].lock, trk[i].lock, sizeof trk[i].lock);
+#endif
     }
     drum_tw_put(p);                                     /* (2.7) the drum sounds' TUNE and DECAY */
     p->sum = proj_sum(p);
@@ -522,7 +543,9 @@ static void proj_apply(const project_t *p, int all)
             if (c != 3u)
                 t->fill[i / 4u] |= (uint8_t)(c << (2u * (i % 4u)));
         }
-        for (i = 0; i < NLOCK; i++) {
+        for (i = NLOCK_P; i < NLOCK; i++)
+            t->lock[i].step = LOCK_FREE;
+        for (i = 0; i < NLOCK_P; i++) {
             const plock_t *l = &s->lock[i];
             uint32_t id = l->param;
             if (l->step < NSTEP && id < P_COUNT && p_lockable(id)) {
@@ -554,7 +577,7 @@ static void proj_apply(const project_t *p, int all)
 }
 
 #ifndef PROJ_HOST
-#if FELUCCA_ARRANGER
+#if FELUCCA_ARRANGER && !SLOOP_TIMELINE
 #include "arranger_scene.c"
 #endif
 static uint8_t sec_dirty, song_dirty;           /* live sections / the song: in RAM, not yet in flash */
@@ -569,6 +592,7 @@ static union {
     project_v1_t v1;
 } proj_tmp;
 UI_SMALL static void *up_stage(void) { return &proj_tmp; }   /* upreset.c: a user preset bank staged for a write (sloop-lab) */
+#if !SLOOP_TIMELINE
 UI_SMALL static void proj_fetch(uint32_t slot)
 {
     project_t *q = &proj_slot[slot & 3u];
@@ -576,9 +600,11 @@ UI_SMALL static void proj_fetch(uint32_t slot)
     if (!proj_import(q, &proj_tmp, n))
         q->magic = 0;
 }
+#endif
 #include "fm6_bank.c"                           /* the FM6 patch bank (eng_fm6.c PTCH B1..B27): staged in proj_tmp */
 #endif
 
+#if !SLOOP_TIMELINE
 static const char *const SEC_NAME[4] = {"A", "B", "C", "D"};   /* (2.7: the slots named as the song's sections) */
 UI_SMALL static void project_save(uint32_t slot)
 {
@@ -687,13 +713,16 @@ UI_SMALL static void project_load(uint32_t slot)
     ui_say("LOADED SECTION ", SEC_NAME[slot & 3u]);
 }
 
+#endif
 /* ---- the working project, kept in flash by itself: saved when it changed, the transport is stopped,
  * nothing sounds and the panel was not touched for AUTOSAVE_IDLE (a flash erase stops the audio for
  * ~50 ms: never while something plays); loaded at power-on (autosave_resume) */
 #define AUTOSAVE_IDLE 2500u                    /* ms without input */
 #define AUTOSAVE_GAP 20000u                    /* ms between two saves at least */
 static project_t autosave_buf __attribute__((section(".pool")));
+#if !SLOOP_TIMELINE
 static uint32_t autosave_hash, autosave_ms, autosave_checked;
+#endif
 
 UI_SMALL static int audio_quiet(void)
 {
@@ -708,6 +737,7 @@ UI_SMALL static int audio_quiet(void)
     return 1;
 }
 
+#if !SLOOP_TIMELINE
 UI_SMALL static void autosave_tick(void)                /* main loop */
 {
 #if FELUCCA_FLASH
@@ -726,8 +756,13 @@ UI_SMALL static void autosave_tick(void)                /* main loop */
 #endif
 }
 
+#endif
 static uint8_t drch_seed;                           /* a settings object as 2.5 wrote it: the drum channel was the
                                                      * project's then (autosave_resume takes it from a 2.5 autosave) */
+#if SLOOP_TIMELINE
+static void settings_save(void);
+#include "tl_store.c"
+#else
 UI_SMALL static void autosave_resume(void)              /* power-on: the project as it was left (felucca_init) */
 {
 #if FELUCCA_FLASH
@@ -753,6 +788,7 @@ UI_SMALL static void autosave_resume(void)              /* power-on: the project
 #endif
 }
 
+#endif
 /* settings + learned panel table: one flash object. The flash copy wins at
  * boot (the .noinit copies are garbage after a power-off). */
 typedef struct {
@@ -844,6 +880,7 @@ UI_SMALL static void persist_boot(void)                    /* before settings_in
                 panel = old;
         }
     }
+#if !SLOOP_TIMELINE
     {   /* projects: fill empty RAM slots from flash, so the slot list is right after power-on. A slot
          * still valid in RAM (a warm reset: an update, UPDATE MODE, a crash) may never have reached
          * flash (a live section stored while playing): marked to be written when quiet */
@@ -857,13 +894,19 @@ UI_SMALL static void persist_boot(void)                    /* before settings_in
                     sec_dirty |= (uint8_t)(1u << i);
             }
     }
+#endif
     dsu_boot();                                    /* SLOOP 2.5: the SYN kits (after the settings) */
     up_boot();                                     /* user presets */
+#if SLOOP_TIMELINE
+    thb_boot();                                    /* the theme bank (themes.c) */
+#endif
     fm6_bank_boot();                               /* the FM6 patch bank (fm6_bank.c) */
 #endif
 }
 
+#if !SLOOP_TIMELINE
 UI_SMALL static int project_used(uint32_t slot) { return proj_ok(&proj_slot[slot & 3u]); }
+#endif
 
 #if FELUCCA_FLASH
 /* SLOOP 2.5: the settings object holds the SYN kits after persist_t (drum_synth.c dsu): firmware before 2.5 reads
@@ -1078,6 +1121,7 @@ UI_SMALL static uint32_t settings_restore(const void *raw, uint32_t n)
     return 0;
 }
 
+#if !SLOOP_TIMELINE
 /* slot 0..3 (n 0: empty), or 4: the working project (loaded now) */
 UI_SMALL static uint32_t project_restore(uint32_t slot, const void *raw, uint32_t n)
 {
@@ -1103,7 +1147,9 @@ UI_SMALL static uint32_t project_restore(uint32_t slot, const void *raw, uint32_
     return 0;
 }
 #endif
+#endif
 #if FELUCCA_ARRANGER
+#if !SLOOP_TIMELINE
 UI_SMALL static void arrangement_save(void)
 {
     if (song.playing || transport_req) { ui_message("STOP BEFORE SAVE"); return; }
@@ -1165,9 +1211,11 @@ UI_SMALL static void persist_flush_now(void)
     }
 #endif
 }
+#endif
 UI_SMALL static void sections_flush(void)                        /* main loop */
 {
     static uint32_t tried;
+#if !SLOOP_TIMELINE
     if (srec_done) {
         song_dirty = srec_done != 0xFFu;
         if (song_dirty) {
@@ -1179,6 +1227,7 @@ UI_SMALL static void sections_flush(void)                        /* main loop */
         }
         srec_done = 0;
     }
+#endif
     if ((uint32_t)song.g[G_SYNC] != lights_sync) {      /* GLO > SYSTEM > SYNC: kept with the settings */
         lights_sync = (uint8_t)song.g[G_SYNC];
         settings_later = 1;
@@ -1208,13 +1257,18 @@ UI_SMALL static void sections_flush(void)                        /* main loop */
         settings_later = 0;
         song_dirty = 1;                                 /* (settings_save when quiet, with the song) */
     }
-    if ((!sec_dirty && !song_dirty) || song.playing || transport_req || !audio_quiet() || fm1_ms - ui_input_ms < 1500u ||
+    if ((!sec_dirty && !song_dirty && !(SLOOP_TIMELINE && fav_dirty)) || song.playing || transport_req || !audio_quiet() || fm1_ms - ui_input_ms < 1500u ||
         fm1_ms - tried < 5000u)
         return;
     tried = fm1_ms;                                     /* (a failed write: again in 5 s, not every frame) */
+#if SLOOP_TIMELINE
+    song_dirty = 0;
+    settings_save();
+#else
     sections_write();
     if (sec_dirty)
         ui_message("SAVE ERROR: RETRYING");
+#endif
 }
 #endif
 #endif /* PROJ_HOST */

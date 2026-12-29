@@ -41,9 +41,16 @@ UI_SMALL static void drum_hear(uint32_t lane) { if (drum_preview) audition_lane(
 static void trk_short_name(uint32_t c, char *b);
 UI_SMALL static int on_drum_page(void) { return !ui.home && cur_page()->scope == SC_DRUM; }
 
+#if SLOOP_TIMELINE
+static uint32_t tl_bar_no(uint32_t step);               /* ui_timeline.c */
+#endif
 /* ---------------------------------------------------------------- style --- */
 /* TE_G1 .. TE_G4: the greys (tiles, empty steps, labels, secondary text), gfx.c (2.7: on a theme's background) */
+#if SLOOP_TIMELINE
+#define TE_RED thx.rec                   /* recording, erasing (a theme's own) */
+#else
 #define TE_RED RGB(255, 44, 52)          /* recording, erasing */
+#endif
 /* TE_COL, TE_MID, TE_DIM: the tracks' colours, gfx.c (2.7: a theme may set them) */
 #define TE_DRUM TE_COL[3]
 
@@ -159,7 +166,9 @@ UI_SMALL static void rec_toggle(void)
         ui_message("REC OFF");
         return;
     }
+#if !SLOOP_TIMELINE
     arrangement_enabled = 0;
+#endif
     if (song.playing)
         rec_begin();                    /* playing: record now */
     else
@@ -170,7 +179,11 @@ UI_SMALL static void rec_toggle(void)
 UI_SMALL static void loop_pos(const track_t *t, char *b)
 {
     uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP), s = t->seq_idx % len, k;
+#if SLOOP_TIMELINE
+    fmt_int(b, (int32_t)tl_bar + 1);
+#else
     fmt_int(b, (int32_t)(s / 16u + 1u));
+#endif
     k = str_len(b);
     b[k] = '.';
     b[k + 1] = (char)('1' + (s % 16u) / 4u);
@@ -199,7 +212,7 @@ UI_SMALL static void te_header(const char *title, uint16_t tc, uint32_t *cache, 
         loop_pos(TSEL, b);
         cv_text(122, 5, &FONT_S, b, C_WHITE);
     } else {
-        cv_text(122, 5, &FONT_S, arrangement_enabled ? "song" : "loop", TE_G3);
+        cv_text(122, 5, &FONT_S, SLOOP_TIMELINE ? "stop" : arrangement_enabled ? "song" : "loop", TE_G3);
     }
     for (k = 0; k < 4u; k++)                           /* the four beats of the bar */
         cv_rect(104 + (int32_t)k * 9, 26, 7, 7, playing && beat % 4u == k ? (k ? C_WHITE : TE_RED) : TE_G2);
@@ -236,7 +249,7 @@ UI_SMALL static void studio_tracks_draw(void)
     static uint32_t head, rows[NTRK], footer;
     uint32_t i, j;
     int32_t sect = song.playing && live_sec >= 0 ? live_sec : (int32_t)song.g[G_SLOT] - 1;   /* (2.7.2) the section playing */
-    te_header("tracks", TE_G3, &head, sect);
+    te_header(SLOOP_TIMELINE ? "mixer" : "tracks", TE_G3, &head, SLOOP_TIMELINE ? -1 : sect);
     for (i = 0; i < NTRK; i++) {
         track_t *t = &trk[i];
         char b[24], e[16];
@@ -304,17 +317,21 @@ UI_SMALL static void studio_tracks_draw(void)
     {   /* KNOB 1 swing (the global groove), 2 level, 3 steps, 4 pan of the selected track */
         track_t *t = TSEL;
         static char v[4][8];
-        static const char *const lab[4] = {"swing", "level", "steps", "pan"};
+        static const char *const lab[4] = {"swing", "level", SLOOP_TIMELINE ? "filter" : "steps", "pan"};
         const char *val[4] = {v[0], v[1], v[2], v[3]};
         int32_t ratio[4];
         uint32_t lvl = is_drum(t) ? song.g[G_DRLVL] : t->p[P_LEVEL];
         swing_str(v[0], song.g[G_SWING]);
         fmt_int(v[1], t->p[P_MUTE] ? 0 : (int32_t)lvl * 100 / 127);
-        fmt_int(v[2], t->p[P_SLEN]);
+        if (SLOOP_TIMELINE) {
+            const char *u;
+            param_format(&TP[P_TFLT], t->p[P_TFLT], v[2], &u);
+        } else
+            fmt_int(v[2], t->p[P_SLEN]);
         fmt_int(v[3], t->p[P_PAN]);
         ratio[0] = song.g[G_SWING] * 10;
         ratio[1] = t->p[P_MUTE] ? 0 : (int32_t)lvl * 1000 / 127;
-        ratio[2] = (t->p[P_SLEN] - 1) * 1000 / 63;
+        ratio[2] = SLOOP_TIMELINE ? (t->p[P_TFLT] + 64) * 1000 / 127 : (t->p[P_SLEN] - 1) * 1000 / 63;
         ratio[3] = (t->p[P_PAN] + 64) * 1000 / 127;
         te_dials(184, lab, val, ratio, song.sel, &footer);
     }
@@ -472,7 +489,13 @@ UI_SMALL static void drum_screen_draw(void)
         if (!drum_page) {
             const dstep_t *s = &TDRUM->dstep[drum_cursor];
             str_cpy(v[0], LANE_SHORT[drum_lane], 8);
+#if SLOOP_TIMELINE                                     /* bar.step of the song */
+            fmt_int(v[1], (int32_t)tl_bar_no(drum_cursor));
+            str_cpy(v[1] + str_len(v[1]), ".", 2);
+            fmt_int(v[1] + str_len(v[1]), drum_cursor % 16u + 1);
+#else
             fmt_int(v[1], drum_cursor + 1);
+#endif
             str_cpy(v[2], dstep_has(s, drum_lane) ? "on" : "--", 4);
             str_cpy(v[3], dstep_has(s, drum_lane) ? LV_NAME[dstep_lvl(s, drum_lane)] : "--", 8);
             ratio[0] = (int32_t)drum_lane * 1000 / (DRUM_LANES - 1);
@@ -646,6 +669,19 @@ UI_SMALL static void drum_screen_input(uint32_t pressed, uint32_t home, uint32_t
     }
     for (k = 0; k < NB; k++) if ((pressed >> panel.btn[k]) & 1u) {
         b = k;
+#if SLOOP_TIMELINE
+        if ((b == B_OCTDN || b == B_OCTUP) && !drum_page) {   /* GRID: OCT- / OCT+ the bar before / after, all along the song */
+            uint32_t pg = drum_cursor / 16u, pages = trk_len(TDRUM) / 16u, st = drum_cursor % 16u;
+            if (b == B_OCTUP)
+                pg = pg + 1u < pages ? pg + 1u : tl_walk(1) || song.playing ? 0u : pg;
+            else
+                pg = pg ? pg - 1u : tl_walk(-1) || song.playing ? pages - 1u : 0u;
+            drum_cursor = (uint8_t)(pg * 16u + st);
+            tl_track_cursor(drum_cursor);
+            ui.force = 1;
+            continue;
+        }
+#endif
         if ((b == B_OCTDN || b == B_OCTUP) && !drum_page) {   /* (2.7.1) GRID: OCT- / OCT+ the page of steps */
             uint32_t len = trk_len(TDRUM), pages = (len + 15u) / 16u, pg = drum_cursor / 16u, idx;
             pg = (pg + (b == B_OCTUP ? 1u : pages - 1u)) % pages;
@@ -656,7 +692,7 @@ UI_SMALL static void drum_screen_input(uint32_t pressed, uint32_t home, uint32_t
         }
         if (b == B_PLAY) {
             if (ft_owns_press()) ;
-            else if (!song.playing && arrangement_enabled && !arr_valid(&arrangement, arrangement_ready())) ui_message("EMPTY SECTION: REC");
+            else if (!SLOOP_TIMELINE && !song.playing && arrangement_enabled && !arr_valid(&arrangement, arrangement_ready())) ui_message("EMPTY SECTION: REC");
             else transport_req = song.playing ? 2 : 1;
         } else if (b == B_SEQ || b == B_EDIT) {
             drum_page = (uint8_t)((drum_page + 1u) % 3u);   /* GRID -> KIT -> SOUND (2.7) */
@@ -702,9 +738,17 @@ UI_SMALL static void drum_screen_input(uint32_t pressed, uint32_t home, uint32_t
                 drum_lane = l;
             }
             if (k == 1) {                              /* the step: what it holds, heard (2.7.1: DRUM PREVIEW ON) */
-                uint8_t c = (uint8_t)clamp(drum_cursor + s, 0, TDRUM->p[P_SLEN] - 1);
+                uint8_t c;
+#if SLOOP_TIMELINE                                     /* on into the bars before / after */
+                if (drum_cursor + s >= TDRUM->p[P_SLEN] && tl_walk(1)) drum_cursor = 0, s = 0, ui.force = 1;
+                if (drum_cursor + s < 0 && tl_walk(-1)) drum_cursor = (uint8_t)(TDRUM->p[P_SLEN] - 1), s = 0, ui.force = 1;
+#endif
+                c = (uint8_t)clamp(drum_cursor + s, 0, TDRUM->p[P_SLEN] - 1);
                 if (c != drum_cursor && drum_preview) audition_step(&TDRUM->dstep[c]);
                 drum_cursor = c;
+#if SLOOP_TIMELINE
+                tl_track_cursor(c);
+#endif
             }
             if (k >= 2) {
                 if (song.playing && arrangement_enabled) { ui_message("STOP THE SONG FIRST"); continue; }
@@ -748,6 +792,7 @@ UI_SMALL static void drum_screen_input(uint32_t pressed, uint32_t home, uint32_t
 
 /* ---------------------------------------------------------------- REC --- */
 /* a big seven-segment digit, TE style: w x h, segments t thick */
+#if !SLOOP_TIMELINE                                 /* (armed, the timeline says so) */
 UI_SMALL static void te_digit(int32_t x, int32_t y, int32_t w, int32_t h, int32_t t, uint32_t d, uint16_t c)
 {
     static const uint8_t SEG[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};   /* gfedcba */
@@ -913,3 +958,4 @@ UI_SMALL static void rec_screen_draw(void)
         }
     }
 }
+#endif

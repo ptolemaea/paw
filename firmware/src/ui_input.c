@@ -48,6 +48,36 @@ UI_SMALL static int play_led(void)
     return p < BEAT_U / 4u;
 }
 
+#if SLOOP_TIMELINE
+UI_SMALL static int led_hits(void) { return (ledc.flags & LEDF_HITS) != 0; }
+UI_SMALL static int led_play(void)                 /* PLAY, as the Lights page has it */
+{
+    uint32_t lat = HALF_FRAMES * 3u / 2u * (uint32_t)song.g[G_BPM];
+    switch (ledc.play) {
+    case 0: return play_led();
+    case 1: return play_led() && !((clk_pos >= lat ? clk_beat : clk_beat - 1u) & 3u);
+    case 2: return song.playing != 0;
+    default: return 0;
+    }
+}
+/* everything dark after a while: stopped, untouched, nothing sounding, no take waiting. A touch lights it again */
+UI_SMALL static int led_idle(void)
+{
+    static const uint8_t MIN[5] = {0, 1, 5, 15, 30};
+    uint32_t t, i, on = song.playing || rec_wait || ci_on || ui.layer != LY_PLAY || fm1_in.notes || fm1_in.buttons || ui_input_ms > led_wake;
+    for (t = 0; t < NPART && !on; t++)
+        for (i = 0; i < NVOICE; i++)
+            on |= trk[t].v[i].active && trk[t].v[i].gate;
+    for (i = 0; i < DRUM_LANES; i++)
+        on |= pad_lit[i] != 0u;
+    if (on)
+        led_wake = fm1_ms;
+    return ledc.idle && ledc.idle < 5u && fm1_ms - led_wake >= MIN[ledc.idle] * 60000u;
+}
+#else
+#define led_hits() 1
+#define led_play() play_led()
+#endif
 /* the keys' lights: what the layer held does, else the keys down and the drum hits */
 /* what sounds on track t, as keys: the drum hits (each lights its key a few frames) or, on a synth
  * track, the voices still held, mapped back through the keyboard (octave, scale, chords; by
@@ -162,7 +192,7 @@ UI_SMALL static uint32_t keys_lit(void)
         return m | fm1_in.notes | 1u << drum_black_key(drum_lane);   /* (2.7.1) its sound's black key */
     }
     m = fm1_in.notes;
-    if (is_drum(t) || lights_notes)                /* the drum track: each hit lights its key; NOTES: the synths too */
+    if (is_drum(t) ? !SLOOP_TIMELINE || led_hits() : lights_notes)   /* the drum track: each hit lights its key; NOTES: the synths too */
         m |= keys_sounding(t);
     return m;
 }
@@ -194,6 +224,10 @@ UI_SMALL static uint32_t keys_guide(void)
 {
     if (ui.layer == LY_PLAY && !is_drum(TSEL))
         return 0u;
+#if SLOOP_TIMELINE
+    if (!ledc.glow)
+        return 0u;
+#endif
     return 1u << key_of_white(0) | 1u << key_of_white(4) | 1u << key_of_white(8) | 1u << key_of_white(12);
 }
 
@@ -203,12 +237,22 @@ UI_SMALL static uint32_t lights_keys_mask(void)
     uint32_t k, m = 0;
     if (!lights_lvl || !lights_keys)
         return 0u;
+#if SLOOP_TIMELINE
+    if (lights_keys == KEYS_MINE)
+        return ledc.mine;
+    if ((lights_keys == KEYS_SCALE || lights_keys == KEYS_ROOT) && !is_drum(TSEL))
+        return scale_keys(lights_keys == KEYS_ROOT);
+#endif
     for (k = 0; k < 27u; k++) {
         uint32_t pc = (53u + k) % 12u;             /* key 0 = F3 (53) */
         if (lights_keys == KEYS_ALL || (lights_keys == KEYS_C ? pc == 0u : ((0xAB5u >> pc) & 1u) != 0u))   /* 0xAB5: C D E F G A B */
             m |= 1u << k;
     }
-    return m;
+#if SLOOP_TIMELINE
+    if (lights_keys == KEYS_BLACK)
+        m ^= 0x7FFFFFFu;
+#endif
+    return m;                                      /* (SCALE and ROOT on the drums: its 16 white keys) */
 }
 
 UI_SMALL static void ui_leds(void)
@@ -220,6 +264,27 @@ UI_SMALL static void ui_leds(void)
         led_pos_init();
         ready = 1;
     }
+#if SLOOP_TIMELINE
+    uint32_t b_on = 0;                             /* the buttons lit, bit per B_* */
+#define BL(b, on) (b_on |= (uint32_t)((on) != 0) << (b))
+    if (ui.layer != LY_PLAY)
+        BL(LAYER_BTN[ui.layer], ly_lock == LY_PLAY || ((fm1_ms / 300u) & 1u) || (fm1_in.buttons & ly_bit[ly_lock % LY_COUNT]));
+    else if (ledc.flags & LEDF_PAGE)
+        BL(cur_btn(), 1);
+    BL(B_PLAY, led_play() || (ci_on && ci_u % BEAT_U < BEAT_U / 4u));
+    BL(B_REC, song.rec || (rec_wait && ((fm1_ms / 125u) & 1u)));
+    if (ui.layer == LY_FX) {
+        BL(B_OCTDN, (thr_req | thr_ed) & 1u);
+        BL(B_OCTUP, (thr_req | thr_ed) & 2u);
+    } else if (is_drum(TSEL)) {
+        BL(B_OCTDN, fm1_in.buttons & dyn_bit[0]);
+        BL(B_OCTUP, fm1_in.buttons & dyn_bit[1]);
+    } else if (ledc.flags & LEDF_OCT) {
+        BL(B_OCTDN, song.octave < 0);
+        BL(B_OCTUP, song.octave > 0);
+    }
+#undef BL
+#else
     led_put(nl, panel.btn[ui.layer != LY_PLAY ? LAYER_BTN[ui.layer] : cur_btn()],
             ly_lock == LY_PLAY || ((fm1_ms / 300u) & 1u) != 0u || (fm1_in.buttons & ly_bit[ly_lock % LY_COUNT]) != 0u);   /* locked: blinks */
     led_put(nl, panel.btn[B_PLAY], play_led() || (song.playing && !song.rec && ft_on) ||
@@ -236,15 +301,28 @@ UI_SMALL static void ui_leds(void)
         led_put(nl, panel.btn[B_OCTDN], song.octave < 0);
         led_put(nl, panel.btn[B_OCTUP], song.octave > 0);
     }
+#endif
     keys = keys_lit();
     guide = (keys_guide() | keys_notes_dim()) & ~keys;
     back = lights_keys_mask() & ~keys & ~guide;
+#if SLOOP_TIMELINE
+    c = !led_idle();                               /* (0: all dark) */
+    if (!c)
+        b_on = keys = guide = back = 0;
+    led_now.btn[0] = (uint16_t)b_on;
+    led_now.btn[2] = (uint16_t)(lights_lvl && c ? ledc.btn & ~b_on : 0u);
+    led_now.keys[0] = keys, led_now.keys[1] = guide, led_now.keys[2] = back;
+    for (k = 0; k < NB; k++) {
+        led_put(nl, panel.btn[k], (int)(b_on >> k & 1u));
+        led_put(bl, panel.btn[k], (int)(led_now.btn[2] >> k & 1u));
+    }
+#endif
     for (k = 0; k < 27u; k++) {
         led_put(nl, 14u + k, (int)((keys >> k) & 1u));
         led_put(dl, 14u + k, (int)((guide >> k) & 1u));
         led_put(bl, 14u + k, (int)((back >> k) & 1u));
     }
-    if (lights_lvl)                                /* menu LIGHTS: every button glows, the lit ones stay full */
+    if (!SLOOP_TIMELINE && lights_lvl)             /* menu LIGHTS: every button glows, the lit ones stay full */
         for (k = 0; k < NB; k++)
             led_put(bl, panel.btn[k], 1);
     for (c = 0; c < FM1_NCOL; c++) {
@@ -253,6 +331,10 @@ UI_SMALL static void ui_leds(void)
         fm1_led_bg[c] = (uint8_t)(bl[c] & ~nl[c]);
     }
     fm1_led_bg_ns = LIGHTS_NS[lights_lvl % LIGHTS_N];
+#if SLOOP_TIMELINE
+    fm1_led_div = (uint8_t)((1u << (ledc.lit & 3u)) - 1u);
+    fm1_led_dim_t = ledc.glow ? (uint16_t)(12u << (ledc.glow & 3u)) : 96u;   /* 1, 2, 4 us (off: the landmarks only, keys_guide) */
+#endif
 }
 
 /* ---------------------------------------------------------- input --- */
@@ -307,8 +389,8 @@ UI_SMALL static void tracks_edit(uint32_t slot, int32_t steps)
         d = is_drum(t) ? &GP[G_DRLVL] : &TP[P_LEVEL];
         break;
     case 2:
-        vp = &t->p[P_SLEN];
-        d = &TP[P_SLEN];
+        vp = &t->p[SLOOP_TIMELINE ? P_TFLT : P_SLEN];
+        d = &TP[SLOOP_TIMELINE ? P_TFLT : P_SLEN];
         break;
     default:
         vp = &t->p[P_PAN];
@@ -459,6 +541,9 @@ UI_SMALL static void step_edit(uint32_t slot, int32_t steps)
 }
 
 /* a new project: every track empty, the default sounds, 90 BPM (TOOLS > NEW) */
+#if SLOOP_TIMELINE
+#define project_new tl_new_sounds                       /* a new song: the sounds and the mix at their defaults */
+#endif
 UI_SMALL static void project_new(void)
 {
     uint32_t i;
@@ -466,11 +551,15 @@ UI_SMALL static void project_new(void)
     panic_req = (1u << NTRK) - 1u;
     for (i = 0; i < NTRK; i++) {
         track_t *t = &trk[i];
+#if !SLOOP_TIMELINE
         undo_mark(t, (undo_sess += 4u) | 3u);
+#endif
         fm1_irq_off();
         if (i < NPART)
             sound_change(t);                            /* (2.6: what sounds fades out with its own sound) */
         track_defaults(t);
+        if (SLOOP_TIMELINE)
+            t->p[P_SLEN] = NSTEP, t->p[P_SDIV] = 2;     /* (the ring) */
         if (i < NPART) {
             set_engine_of(t, TRK_DEF[i][0]);
             apply_preset_to(t, TRK_DEF[i][1]);
@@ -540,6 +629,7 @@ UI_SMALL static void edit_param(uint32_t slot, int32_t steps)
         up_ui(slot - 1u, ui.uslot);
         return;
     }
+#if !SLOOP_TIMELINE
     if (pg->graph == GR_SLOTS && slot == 1u) {           /* 2.6: KNOB 2 ERASE, a GO button (the slot KNOB 1 picks) */
         if (steps <= 0)
             return;
@@ -553,6 +643,7 @@ UI_SMALL static void edit_param(uint32_t slot, int32_t steps)
         project_erase((uint32_t)song.g[G_SLOT] - 1u);
         return;
     }
+#endif
     d = page_desc(pg, slot, &vp);
     if (!d || !vp || d->max == d->min)
         return;
@@ -577,6 +668,7 @@ UI_SMALL static void edit_param(uint32_t slot, int32_t steps)
     if (pg->scope != SC_GLOBAL)
         return;
     switch (id) {                                         /* GO buttons: act, then back to 0 */
+#if !SLOOP_TIMELINE
     case G_LOAD:
         *vp = 0;
         project_load((uint32_t)song.g[G_SLOT] - 1u);
@@ -585,8 +677,14 @@ UI_SMALL static void edit_param(uint32_t slot, int32_t steps)
         *vp = 0;
         project_save((uint32_t)song.g[G_SLOT] - 1u);
         break;
+#endif
     case G_CLRSEQ:
         *vp = 0;
+#if SLOOP_TIMELINE
+        tl_clear_track(song.sel % NTRK);
+        ui_message("TRACK CLEARED");
+        break;
+#endif
         undo_mark(TSEL, (undo_sess += 4u) | 3u);
         fm1_irq_off();
         track_defaults_steps(TSEL);
@@ -602,10 +700,33 @@ UI_SMALL static void edit_param(uint32_t slot, int32_t steps)
     case G_NEWPRJ:
         *vp = 0;
 #if FELUCCA_ARRANGER
-        if (song.playing && arrangement_enabled) {      /* (the song's stop would bring the old loop back) */
+        if (!SLOOP_TIMELINE && song.playing && arrangement_enabled) {      /* (the song's stop would bring the old loop back) */
             ui_message("STOP THE SONG FIRST");
             break;
         }
+#endif
+#if SLOOP_TIMELINE
+        if (song.playing || transport_req) {
+            ui_message("STOP FIRST");
+            break;
+        }
+        tl_edit();                                      /* (EDIT + OCT- brings the notes back) */
+        fm1_irq_off();
+        {
+            uint32_t k;
+            for (k = 0; k < NTRK; k++)
+                tl_wipe(k, 0, TL_BARS);
+            memset(tl.mk, 0, sizeof tl.mk);
+            tl.lp_on = 0, tl.lp_a = 0, tl.lp_n = 4;
+        }
+        fm1_irq_on();
+        tl_cur = 0;
+        undo_sess += 4u;
+        tl_reload();
+        tl_new_sounds();
+        go_home();
+        ui_message("NEW SONG");
+        break;
 #endif
         project_new();
         ui_message("NEW LOOP, A-D KEPT");
@@ -755,7 +876,9 @@ UI_SMALL static void seq_entry(uint32_t pressed)
 
 /* HOME: tap on release, hold 0.7 s fires once. t0 = press time | 1,
  * bit 1 = fired (or swallowed: then the release is no tap either) */
+#if !SLOOP_TIMELINE                                       /* (ui_tl_fwd.h) */
 enum { BT_NONE, BT_TAP, BT_HOLD };
+#endif
 UI_SMALL static uint32_t btn_hold(uint32_t *t0, uint32_t label, uint32_t now, int hold_ok)
 {
     uint32_t tap;
@@ -782,6 +905,12 @@ UI_SMALL static void layer_tap(uint32_t layer)
         break;
     case LY_ERASE:
     case LY_STEP:
+#if SLOOP_TIMELINE
+        if (layer == LY_STEP && on_tl_page()) {           /* SEQ on the timeline: the clip's notes */
+            tl_open_clip();
+            break;
+        }
+#endif
         if (on_drum_page()) {                             /* DRUMS: GRID -> KIT -> SOUND (2.7) */
             drum_page = (uint8_t)((drum_page + 1u) % 3u);
             ui.force = 1;
@@ -815,11 +944,17 @@ UI_SMALL static void layer_tap(uint32_t layer)
         open_family(FAM_GLO);
         break;
     case LY_SONG:                                         /* SAVE tapped: TRACKS -> the song, else the SAVE pages */
+#if SLOOP_TIMELINE
+        if (on_tl_page()) {                               /* the timeline: the song into flash */
+            tl_save_now();
+            break;
+        }
+#endif
         if (on_song_page())
             arrangement_save();
-        else if (!ui.home && cur_page()->scope == SC_TRK)
+        else if (!SLOOP_TIMELINE && !ui.home && cur_page()->scope == SC_TRK)
             studio_open(SC_SONG);
-        else if (on_drum_page())
+        else if (!SLOOP_TIMELINE && on_drum_page())
             studio_open(SC_SONG);
         else
             open_family(FAM_SAVE);
@@ -879,7 +1014,7 @@ UI_SMALL static int layers_input(uint32_t note_edges, uint32_t *pressed, uint32_
             used[l] = 1;                                  /* a key while held: not a tap */
         if (!d && down[l] && !used[l] && now - t0[l] < TAP_MS && !ui.menu && !ui.confirm)
             layer_tap(l);
-        if (!d && down[l] && l == LY_SONG)
+        if (!SLOOP_TIMELINE && !d && down[l] && l == LY_SONG)
             chain_release();                              /* SAVE let go: the section taps of the hold (ui_layers.c) */
         down[l] = (uint8_t)d;
         if (d && held == LY_PLAY)
@@ -982,6 +1117,9 @@ UI_SMALL static int layers_input(uint32_t note_edges, uint32_t *pressed, uint32_
  * project), KNOB 2 the length of the selected track (1, 2 or 4 bars), KNOB 3 START note / count,
  * KNOB 4 QUANT on / off (2.7, seq.c rec_quant_off); MODE, START and QUANT are settings of the FM-1
  * (panel.c lights_word: saved once stopped) */
+#if SLOOP_TIMELINE
+static void rec_knobs(void) {}
+#else
 UI_SMALL static void rec_knobs(void)
 {
     static const uint8_t LENS[3] = {16u, 32u, 64u};
@@ -1014,6 +1152,7 @@ UI_SMALL static void rec_knobs(void)
         ui.hot_col = 3, ui.hot_t = 40;
     }
 }
+#endif
 
 /* REC: acts on the press (no lag). Held 0.7 s the press is undone and a ring fills: held on to the
  * end, the selected track is cleared (EDIT + OCT- brings it back); let go before, nothing happens.
@@ -1035,7 +1174,7 @@ UI_SMALL static void holds_input(uint32_t pressed, uint32_t now_ms)
         rec_on = 1;
         rec_toggle();
     }
-    if (rec_down && rec_on && !eaten && !ui.hold_kind && now_ms - rec_t0 >= 700u) {
+    if (!SLOOP_TIMELINE && rec_down && rec_on && !eaten && !ui.hold_kind && now_ms - rec_t0 >= 700u) {
         song.rec = prev_rec;                              /* a hold: the press is undone */
         rec_wait = prev_wait;
         ui.msg_t = 0;
@@ -1178,7 +1317,8 @@ UI_SMALL static void ui_input(void)
             enc_hold |= 1u << EN_SELECT;
         }
     }
-    if (rec_wait && !ft_on && !ci_on) {                 /* the REC screen, armed: how it records */
+    if (SLOOP_TIMELINE) {
+    } else if (rec_wait && !ft_on && !ci_on) {                 /* the REC screen, armed: how it records */
         rec_knobs();                                    /* (tempo and sound still work; the track too: */
         enc_hold |= 15u << EN_K1;                       /* (after 2.8.3, sloop-pro #6) KNOB 1..4 are the REC screen's this
                                                          * pass: a detent counted after rec_knobs read it never reaches
@@ -1189,22 +1329,32 @@ UI_SMALL static void ui_input(void)
         enc_hold |= 15u << EN_K1;
     }
 #if FELUCCA_ARRANGER
+#if SLOOP_TIMELINE
+    if (on_tl_page())
+        home = tl_page_input(home);
+#else
     if (on_song_page()) {
         song_screen_input(pressed, home);
         return;
     }
+#endif
     if (on_drum_page()) {
         drum_screen_input(pressed, home, notes);
         return;
     }
 #endif
     if (home == BT_TAP) {                               /* HOME acts on release: a hold opens the menu */
+#if SLOOP_TIMELINE
+        go_home();                                      /* the timeline (there: the mixer, tl_page_input) */
+        tl_show(tl_cur, 1);
+#else
         if (!ui.home && cur_page()->scope == SC_TRK && !vis_on)
             vis_open();                                 /* HOME on HOME: the visualiser (ui_vis.c) */
         else {
             vis_on = 0;                                 /* (HOME again: back to the TRACKS screen) */
             go_home();
         }
+#endif
     }
     cursor_fix();                                       /* LEN may have changed (knob, editor, load) */
     if (on_notes_page()) {                              /* (2.7.2) OCT+ held: the note's sheet; tapped: as before */
@@ -1230,13 +1380,21 @@ UI_SMALL static void ui_input(void)
         switch (b) {
         case B_PLAY:
 #if FELUCCA_ARRANGER
-            if (!song.playing && arrangement_enabled && !arr_valid(&arrangement, arrangement_ready())) {
+            if (!SLOOP_TIMELINE && !song.playing && arrangement_enabled && !arr_valid(&arrangement, arrangement_ready())) {
                 ui_message("EMPTY SECTION: REC");
                 break;
             }
 #endif
             if (!ft_owns_press())                       /* (it closed or dropped a free take: seq.c) */
+#if SLOOP_TIMELINE
+            {
+                if (!song.playing)
+                    tl_sync(), tl_follow = 1;           /* (what was just edited plays too) */
                 transport_req = song.playing ? 2 : 1;
+            }
+#else
+                transport_req = song.playing ? 2 : 1;
+#endif
             break;
         case B_OCTDN:
         case B_OCTUP: {
@@ -1278,6 +1436,7 @@ UI_SMALL static void ui_input(void)
     }
     if ((s = panel_enc(EN_ALGO)) != 0 && !ft_on)     /* ALGORITHM: the selected track, on every page (not in a take) */
         track_select((uint32_t)clamp((int32_t)song.sel + (s > 0 ? 1 : -1), 0, NTRK - 1));
+#if !SLOOP_TIMELINE
     if (vis_shown() && !rec_wait && !ft_on) {           /* the visualiser: SELECT its style; KNOB 1..4 (the TRACKS
                                                          * screen's, out of sight) do nothing */
         if ((s = panel_enc(EN_SELECT)) != 0)
@@ -1285,6 +1444,7 @@ UI_SMALL static void ui_input(void)
         for (k = 0; k < 4u; k++)
             panel_enc(EN_K1 + k);
     }
+#endif
     if ((s = panel_enc(EN_SELECT)) != 0 && (rec_wait || ft_on || !page_walk(s))) {   /* SELECT: the pages of the
                                                      * family shown, else (and on the REC screen) the tempo */
         song.g[G_BPM] = (int16_t)clamp(song.g[G_BPM] + accel(EN_SELECT, s, 200), GP[G_BPM].min, GP[G_BPM].max);

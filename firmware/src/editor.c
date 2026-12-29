@@ -34,7 +34,12 @@ enum { ED_INFO = 1, ED_GET, ED_SET, ED_DUMP, ED_DESC, ED_STEP_GET, ED_STEP_SET, 
 /* v10 (SLOOP 2.5): DSYN_LIST .. DSYN_PLAY = 72..76, editor_dsyn.c; backup object 9 = the SYN kits */
 /* v11 (SLOOP 2.7): backup object 11 = your theme (gfx.c theme_t), the editor's Theme page */
 /* v12 (SLOOP 2.7): LIVE = 77, editor_live.c: the LIVE page (transport, sections, mix keys, punch-in FX, REC, undo) */
+/* v13 (SLOOP TIMELINE): TL = 78, THEMES = 79, editor_tl.c; no sections: backup objects 0, 2..5 are not listed */
+#if SLOOP_TIMELINE
+#define ED_PROTO 14u
+#else
 #define ED_PROTO 12u                                   /* the protocol version INFO ends with */
+#endif
 
 static uint8_t ed_out[600];
 static uint32_t ed_n;
@@ -102,6 +107,11 @@ UI_SMALL static void ed_pack7(const uint8_t *p, uint32_t n)      /* pack7: a top
     }
 }
 static uint8_t ed_smp_buf[512] __attribute__((aligned(4)));
+#if SLOOP_TIMELINE                                          /* (USR4: only while it still has samples) */
+#define ED_SMP_SHOWN (usr_nz[3] ? 4u : 3u)
+#else
+#define ED_SMP_SHOWN SMP_USER_SLOTS
+#endif
 static uint8_t ed_smp_open[SMP_USER_SLOTS];        /* SMP_BEGIN done, END not yet: WRITE / END may act */
 UI_SMALL static uint32_t ed_smp_slot(uint32_t k) { return SMP_USER_OFF(k); }
 UI_SMALL static void ed_smp_inval(uint32_t k)
@@ -114,6 +124,10 @@ UI_SMALL static int ed_smp_erase(uint32_t k, uint32_t all)  /* header sector, or
 {
     uint32_t i, took;
     int rc = 0;
+#if SLOOP_TIMELINE                                          /* USR4 is where the song is kept: samples there can go, none come */
+    if (k == 3u && !(all && usr_nz[3]))
+        return -1;
+#endif
     usr_nz[k] = 0;
     for (i = 0; i < 16u; i++)
         usr_zone[k][i].n = 0;                     /* a sounding voice ends instead of reading 0xFF */
@@ -423,11 +437,13 @@ UI_SMALL static const uint8_t *ed_bk_obj(uint32_t id, uint32_t *len)   /* 0 = no
         *len = sizeof ed_bk_set;
         return (const uint8_t *)&ed_bk_set;
     }
+#if !SLOOP_TIMELINE
     if (id >= 2u && id <= 5u) {
         if (project_used(id - 2u))
             *len = sizeof proj_slot[0];
         return (const uint8_t *)&proj_slot[id - 2u];
     }
+#endif
     if (id == 6u || id == 7u) {                           /* a user preset bank, read where it is (upreset.c) */
         const up_bank_t *bk = up_bank_xip[id - 6u];
         if (bk)
@@ -466,8 +482,12 @@ UI_SMALL static const uint8_t *ed_bk_obj(uint32_t id, uint32_t *len)   /* 0 = no
     }
     return 0;
 }
+#if SLOOP_TIMELINE
+static const uint8_t ED_BK_IDS[] = {1, 6, 7, 8, 9, 10, 11, 32, 33, 34, 35};
+#else
 static const uint8_t ED_BK_IDS[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 32, 33, 34, 35};   /* 11: your theme (2.7) */   /* 35: USR4 (2.4), 9: SYN kits (2.5),
                                                                                       * 10: MIDI LEARN (2.6) */
+#endif
 
 /* a flash erase silences the audio for ~50 ms and stalls USB: only while stopped (as the panel) */
 UI_SMALL static uint32_t ed_flash_busy(void) { return song.playing || transport_req; }
@@ -480,8 +500,13 @@ UI_SMALL static uint32_t ed_bk_commit(void)
         return 2;
     if (id == 1u)
         return settings_restore(raw, n);
+#if SLOOP_TIMELINE
+    if (id <= 5u)
+        return 2;                                         /* (a project of SLOOP: the timeline has its own songs) */
+#else
     if (id <= 5u)
         return project_restore(id == 0u ? 4u : id - 2u, raw, n);
+#endif
     if (id == 6u || id == 7u) {                           /* a user preset bank (n 0: empty) */
         const up_bank_t *b = (const up_bank_t *)raw;
         if (ed_flash_busy())
@@ -550,6 +575,9 @@ UI_SMALL static uint32_t ed_bk_commit(void)
             theme = t;
             theme_valid = 1;
             theme_on = 1;
+#if SLOOP_TIMELINE
+            theme_x_ok = 0;
+#endif
         } else {
             memset(&theme, 0, sizeof theme);
             theme_valid = 0;
@@ -668,7 +696,10 @@ UI_SMALL static int ed_backup(uint32_t cmd, const uint8_t *a, uint32_t na)   /* 
 #include "editor_fm6.c"                               /* v9: the FM6 patches (68..71) */
 #include "editor_dsyn.c"                              /* v10: the SYN drum kits (72..76) */
 
-#include "editor_live.c"                              /* v12: the LIVE page (77) */
+#include "editor_live.c"
+#if SLOOP_TIMELINE
+#include "editor_tl.c"
+#endif                              /* v12: the LIVE page (77) */
 
 UI_SMALL static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0 and F7 */
 {
@@ -691,6 +722,17 @@ UI_SMALL static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes b
         return;
     }
     switch (cmd) {
+#if SLOOP_TIMELINE
+    case ED_TL:                                            /* v13: the timeline */
+        ed_tl(a, na);
+        break;
+    case ED_THEMES:
+        ed_themes(a, na);
+        break;
+    case ED_LEDS:                                          /* v14: the lights */
+        ed_leds(a, na);
+        break;
+#endif
     case ED_LIVE:                                          /* v12: the LIVE page */
         if (na < 1u)
             return;
@@ -784,10 +826,12 @@ UI_SMALL static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes b
             break;
         }
 #endif
+#if !SLOOP_TIMELINE
         if (a[0] == 1u)
             project_save(a[1] & 3u);
         else if (a[0] == 0u)
             project_load(a[1] & 3u);
+#endif
         ed_b(a[0]);
         ed_b(a[1] & 3u);
         ed_b(project_used(a[1] & 3u));
@@ -843,9 +887,9 @@ UI_SMALL static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes b
         ed_b((uint32_t)ed_smp_end(a[0], a + 1, na - 1u));
         break;
     case ED_SMP_INFO:                                      /* -> per slot: zones (0 = empty), name, data KiB */
-        ed_b(SMP_USER_SLOTS);
+        ed_b(ED_SMP_SHOWN);
         ed_b(SMP_USER_SIZE / 1024u);
-        for (i = 0; i < SMP_USER_SLOTS; i++) {
+        for (i = 0; i < ED_SMP_SHOWN; i++) {
             const smp_user_hdr_t *h = (const smp_user_hdr_t *)smp_user_xip(i);
             char nm[9] = {0};
             uint32_t j;

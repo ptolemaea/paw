@@ -22,13 +22,15 @@
  * GLO keys come to the UI through seq.c lk_q. HOLD: REC held clears the track, SAVE held saves the
  * project (a ring fills; let go before and nothing happens). */
 static const uint8_t LAYER_BTN[LY_COUNT] = {NB, B_FX, B_EDIT, B_ARP, B_SEQ, B_SCL, B_GLO, B_SAVE};
-static const char *const LAYER_NAME[LY_COUNT] = {"", "punch", "erase", "roll", "steps", "key", "mix", "song"};
+static const char *const LAYER_NAME[LY_COUNT] = {"", "punch", "erase", "roll", "steps", "key", "mix", SLOOP_TIMELINE ? "arrange" : "song"};
 static void section_store(uint32_t s);                  /* project.c */
 static void section_load(uint32_t s);
 static uint8_t sec_armed;                               /* store over a used section: the key again within 3 s */
 static uint32_t sec_armed_ms;
+#if !SLOOP_TIMELINE
 static uint8_t chain_tap[CHAIN_MAX], chain_taps;        /* the section keys tapped in this SAVE hold (the first
                                                          * is asked for at once; two or more: a chain on release) */
+#endif
 #define TAP_MS 1000u                                    /* a press shorter than this, untouched: a tap (after 2.8.3: was
                                                          * 0.45 s: a firm press of FX, EDIT, ARP, SEQ, SEL, GLO or SAVE opened
                                                          * nothing, the layer flashed and HOME stayed; clipper-fm1 #24) */
@@ -124,7 +126,7 @@ UI_SMALL static void step_down(uint32_t w)
     uint32_t idx = ui.step_page * 16u + w;
     if (idx >= trk_len(t))
         return;
-    if (song.playing && arrangement_enabled) {
+    if (!SLOOP_TIMELINE && song.playing && arrangement_enabled) {
         ui_message("STOP THE SONG FIRST");
         return;
     }
@@ -366,6 +368,12 @@ UI_SMALL static void layer_key(uint32_t layer, uint32_t k, uint32_t down)
         ui_say("KEY ", N_NOTE[root]);
         return;
     }
+#if SLOOP_TIMELINE
+    case LY_SONG:                                       /* ARRANGE (ui_timeline.c) */
+        if (w >= 0)
+            tl_layer_key((uint32_t)w);
+        return;
+#else
     case LY_SONG: {                                     /* sections A..D: play, store; loop / song; SONG REC */
         char b[2] = {0, 0};
         if (w < 0)
@@ -427,6 +435,7 @@ UI_SMALL static void layer_key(uint32_t layer, uint32_t k, uint32_t down)
         }
         return;
     }
+#endif
     case LY_MIX:
         if (k == 1u) {                                      /* (2.6) the black key F#3: MIDI LEARN on / off */
             ml_toggle();
@@ -448,6 +457,9 @@ UI_SMALL static void layer_key(uint32_t layer, uint32_t k, uint32_t down)
     }
 }
 
+#if SLOOP_TIMELINE
+static void chain_release(void) {}
+#else
 /* SAVE let go (ui_input.c): two or more section taps while it was held play as a chain, from the one
  * already asked for (the first), each for the bars of its pattern, looped; one tap was a plain jump */
 UI_SMALL static void chain_release(void)
@@ -476,6 +488,7 @@ UI_SMALL static void chain_sub(char *sub, uint32_t n)
     sub[k] = 0;
 }
 
+#endif
 /* KNOB 1..4 while a layer is held: what the layer gives them (the page does not see them) */
 UI_SMALL static void layer_knobs(uint32_t layer)
 {
@@ -513,7 +526,7 @@ UI_SMALL static void layer_knobs(uint32_t layer)
         case LY_ERASE:
             if (k == 0u)
                 pattern_rotate(t, s);
-            else if (k == 1u)
+            else if (k == 1u && !SLOOP_TIMELINE)
                 pattern_length(t, s);
             else if (k == 2u)
                 pattern_transpose(t, s);
@@ -536,10 +549,12 @@ UI_SMALL static void layer_knobs(uint32_t layer)
                     pen_n = 1;
                 }
             } else if (k == 1u) {
+                if (SLOOP_TIMELINE)
+                    break;                              /* (the song is in 1/16) */
                 t->p[P_SDIV] = (int16_t)clamp(t->p[P_SDIV] + s, 0, (int32_t)NDIV_STEP - 1);   /* (up to 2BAR) */
             } else if (k == 2u) {
                 t->p[P_SSWING] = (int16_t)clamp(t->p[P_SSWING] + accel(EN_K3, s, 100), 0, 100);
-            } else {
+            } else if (!SLOOP_TIMELINE) {
                 t->p[P_SLEN] = (int16_t)clamp(t->p[P_SLEN] + accel(EN_K4, s, 63), 1, NSTEP);
                 if ((uint32_t)ui.step_page * 16u >= trk_len(t))
                     ui.step_page = (uint8_t)((trk_len(t) - 1u) / 16u);
@@ -566,10 +581,25 @@ UI_SMALL static void layer_knobs(uint32_t layer)
             *lv = (int16_t)clamp(*lv + accel(EN_K1 + k, s, 127), 0, 127);
             break;
         }
+#if SLOOP_TIMELINE
+        case LY_SONG:
+            tl_layer_knob(k, s);
+            break;
+#endif
         default:
             break;
         }
     }
+#if SLOOP_TIMELINE                                       /* ARRANGE: SELECT the cursor, as on the timeline; ALGORITHM the track */
+    if (layer == LY_SONG && (s = panel_enc(EN_SELECT)) != 0) {
+        ui.layer_used = 1;
+        tl_cursor((int32_t)tl_cur + accel(EN_SELECT, s, 100));
+    }
+    if (layer == LY_SONG && (s = panel_enc(EN_ALGO)) != 0) {
+        ui.layer_used = 1;
+        track_select((uint32_t)clamp((int32_t)song.sel + (s > 0 ? 1 : -1), 0, NTRK - 1));
+    }
+#endif
     if (layer == LY_FX && (s = panel_enc(EN_SELECT)) != 0) {   /* (2.7.2) SELECT: the punch-in FX fade (GLO > ... ), not the
                                                                * tempo while FX is held; shown top right (layer_screen_draw) */
         song.g[G_FXFADE] = (int16_t)clamp(song.g[G_FXFADE] + s, 0, 15);
@@ -587,6 +617,9 @@ typedef struct {
     uint8_t cond;                /* top left: the step's fill condition (FC_FILL an "F", FC_NOFILL an "x"), 0 = none */
 } tile_t;
 
+#if SLOOP_TIMELINE
+static void tl_layer_tiles(tile_t *tl_t, char *sub, const char **lab, char (*v)[10], int32_t *ratio);
+#endif
 UI_SMALL static void tiles_draw(const tile_t *tl, uint32_t *cache)
 {
     uint32_t r, c, sig = 7u;
@@ -992,6 +1025,11 @@ UI_SMALL static void layer_screen_draw(void)
         }
         break;
     }
+#if SLOOP_TIMELINE
+    case LY_SONG:
+        tl_layer_tiles(tl, sub, lab, v, ratio);
+        break;
+#else
     case LY_SONG: {                                     /* A..D (playing lit, next one framed), store, modes */
         uint32_t ready = arrangement_ready();
         static const char *const SL[4] = {"A", "B", "C", "D"};
@@ -1034,6 +1072,7 @@ UI_SMALL static void layer_screen_draw(void)
         tl[15].fg = TE_G4;
         break;
     }
+#endif
     default:
         break;
     }

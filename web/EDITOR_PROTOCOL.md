@@ -470,6 +470,15 @@ fill bar…) are sent once, never repeated on a timeout. The notes are not SysEx
 the tracks' channels (GLO > MIDI; OTHER = SEL: a free channel on the selected track; DR MAP for the drums). A device
 before 2.7 does not answer `LIVE`: the page keeps its mixer and keys (TRACK_MIX, TRACK_PARAM, SET, notes).
 
+## v13: Timeline, theme bank (SLOOP TIMELINE)
+
+INFO answers protocol 13. Commands 78 (TL) and 79 (THEMES), described op by op at the top of `firmware/src/editor_tl.c`. No projects or
+sections: backup objects 0 and 2..5 are not listed. SMP_INFO lists USR4 only while it holds samples; writing it is refused (the song is there).
+
+## v14: the lights (SLOOP TIMELINE 1.1)
+
+INFO answers protocol 14. Command 80 (LEDS), described at the top of `firmware/src/editor_tl.c`.
+
 ## Notes for the editor
 
 - **One request at a time.** Wait for the reply, about 10–50 ms, before sending the next.

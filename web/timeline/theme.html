@@ -1,0 +1,64 @@
+    <section class="panel" id="p-theme" data-tab="theme" hidden>
+      <div class="ts">
+        <div class="tsview" id="tsdrop">
+          <canvas id="tscv" width="240" height="240" role="img" aria-label="The FM-1's screen in this theme"></canvas>
+          <p class="bar"><span class="seg" id="tsscr"></span></p>
+          <p class="bar"><label>seen with <select id="tssee"><option value="">full colour vision</option><option value="protan">protanopia</option><option value="deutan">deuteranopia</option><option value="tritan">tritanopia</option></select></label></p>
+          <p class="bar"><label><input type="checkbox" id="tslive"> try it on the FM-1 as I edit</label></p>
+          <p class="bar"><label><input type="checkbox" id="tsskin"> dress this editor in it too</label></p>
+          <p class="bar"><button id="tsundo">undo</button><button id="tsredo">redo</button></p>
+          <ul class="tsread" id="tsread"></ul>
+          <p class="bar"><button id="tsfix" hidden>make it readable</button></p>
+        </div>
+        <div>
+          <div class="card">
+            <h2>Start from</h2>
+            <p class="bar"><span class="seg" id="tsgrp"></span></p>
+            <div class="tsgal" id="tsgal"></div>
+            <div class="tsrow">
+              <label>one colour <input type="color" id="tsone" value="#3fa7ff"></label>
+              <span class="seg" id="tsmode"><button data-v="dark" aria-pressed="true">dark</button><button data-v="light" aria-pressed="false">light</button></span>
+              <button id="tsbuild">build from it</button>
+              <button id="tspic">build from a picture</button><input id="tspicf" type="file" accept="image/*" hidden>
+              <button id="tsrnd">surprise me</button>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Colours</h2>
+            <div class="tsgrid" id="tscols"></div>
+            <div class="tsrow">
+              <label>tracks <select id="tsharm"><option value="">as they are</option><option value="90">four corners</option><option value="30">neighbours</option><option value="150">split</option><option value="0">one hue</option></select></label>
+              <button id="tsswap">shuffle tracks</button>
+              <button id="tsflip">flip light and dark</button>
+              <button id="tsramp">even out the greys</button>
+            </div>
+            <div class="tsrow" id="tstune">
+              <label>hue <input type="range" min="-180" max="180" value="0" data-k="hue"></label>
+              <label>vivid <input type="range" min="-100" max="100" value="0" data-k="sat"></label>
+              <label>depth <input type="range" min="-100" max="100" value="0" data-k="depth"></label>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Timeline style</h2>
+            <div class="tsrow" style="margin-top:0">
+              <label>clips <span class="seg" id="tsclip"><button data-v="0">solid</button><button data-v="1">tint</button><button data-v="2">outline</button></span></label>
+              <label>grid <span class="seg" id="tslines"><button data-v="0">none</button><button data-v="1">4 bars</button><button data-v="2">every bar</button></span></label>
+              <label><input type="checkbox" id="tsnotes"> notes in clips</label>
+            </div>
+          </div>
+          <div class="card">
+            <h2>On the FM-1</h2>
+            <p class="dim" id="tsdev"></p>
+            <div class="tsrow" style="margin:0 0 10px"><label>name <input type="text" id="tsname" maxlength="8" size="10" spellcheck="false"></label></div>
+            <div class="tsslots" id="tsslots"></div>
+          </div>
+          <div class="card">
+            <h2>Your themes</h2>
+            <p class="dim">Kept in this browser. Send a theme to a friend as one line of text or as a file.</p>
+            <p class="bar"><button id="tskeep" class="pri">keep this theme</button> <button id="tsfile">save as a file</button> <button id="tsload">open a file</button><input id="tsloadf" type="file" accept=".slooptheme,.txt,text/plain" hidden></p>
+            <div class="tsgal" id="tsmine"></div>
+            <p class="bar tsrow"><input type="text" id="tscode" spellcheck="false" aria-label="This theme as one line, or paste one here"><button id="tscopy">copy</button></p>
+          </div>
+        </div>
+      </div>
+    </section>

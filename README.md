@@ -1,3 +1,5 @@
+> **This is SLOOP TIMELINE, a modified version of SLOOP 2.8.5: read [TIMELINE.md](TIMELINE.md) first.** What follows is the README of the original; its links lead to the original.
+
 <p align="center"><img src="assets/logo/sloop-logo.png" alt="SLOOP" width="420"></p>
 
 <p align="center"><b>A live groovebox firmware for the M-VAVE FM-1 — for any style.</b><br>

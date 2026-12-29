@@ -99,6 +99,11 @@ static volatile struct {
  * closed by the debounce, so a remote press is a press like any other (taps, holds, layers) */
 static volatile uint32_t fm1_remote_btn;
 static uint8_t fm1_led[FM1_NCOL];
+#if defined(SLOOP_TIMELINE) && SLOOP_TIMELINE
+static volatile uint8_t fm1_led_div;    /* the lit LEDs' brightness: lit on the frames with (frame & this) 0: 0 all, 1 a half,
+                                         * 3 a quarter, 7 an eighth (~114 Hz). No longer pulse, no work: only fewer of them */
+static volatile uint16_t fm1_led_dim_t = 96u;   /* the glow pulse in TIMER4 ticks (24 a us): 4 us, FM1_GLOW_NS, or shorter */
+#endif
 #ifndef FM1_GLOW_NS
 #define FM1_GLOW_NS 4000u        /* the glow pulse a frame (ns); a lit LED ~95 us: ~1/24 the brightness */
 #endif
@@ -296,7 +301,13 @@ static void fm1_input_tick(void)
     uint32_t p = fm1__tick_col, n = p + 1u == FM1_NCOL ? 0u : p + 1u, i;
     uint32_t w = 0xFFFFu ^ (1u << n) ^ (n < 2u ? 1u << (11u + n) : 0u);
     uint32_t lit = fm1_led[p], a = fm1_led_dim[p] & ~lit, b = fm1_led_bg[p] & ~lit & ~a;
+#if defined(SLOOP_TIMELINE) && SLOOP_TIMELINE
+    uint32_t dark = fm1_in.frames & fm1_led_div, ta = a ? fm1_led_dim_t : 0u, tb = b ? FM1__NS_T(fm1_led_bg_ns) : 0u;
+    if (dark)
+        lit = 0;
+#else
     uint32_t ta = a ? FM1__NS_T(FM1_GLOW_NS) : 0u, tb = b ? FM1__NS_T(fm1_led_bg_ns) : 0u;
+#endif
     uint32_t tmax = ta > tb ? ta : tb;
     fm1__led_lines(0);
     fm1_in.raw[p] = (uint8_t)fm1__rows();          /* column p has been latched one tick (the lines dark) */
@@ -317,7 +328,11 @@ static void fm1_input_tick(void)
     } else {
         fm1__sr_word(w);
     }
+#if defined(SLOOP_TIMELINE) && SLOOP_TIMELINE
+    fm1__led_lines((n ? dark : (fm1_in.frames + 1u) & fm1_led_div) ? 0u : fm1_led[n]);   /* (column 0: the next frame's) */
+#else
     fm1__led_lines(fm1_led[n]);
+#endif
     fm1__tick_col = (uint8_t)n;
     fm1__keys(p);                                  /* its keys now: no wait for the frame's end */
     if (n == 0u)

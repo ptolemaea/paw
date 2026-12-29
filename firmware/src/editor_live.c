@@ -32,7 +32,7 @@ UI_SMALL static void ed_live(const uint8_t *a, uint32_t na)
             if (!play && (song.playing || transport_req))
                 transport_req = 2;
             else if (play == 1u && !song.playing && !transport_req) {
-                if (arrangement_enabled && !arr_valid(&arrangement, arrangement_ready()))
+                if (!SLOOP_TIMELINE && arrangement_enabled && !arr_valid(&arrangement, arrangement_ready()))
                     ui_message("EMPTY SECTION: REC");
                 else
                     transport_req = 1;
@@ -100,7 +100,7 @@ UI_SMALL static void ed_live(const uint8_t *a, uint32_t na)
                 ui.step_sess = 0;
                 if (a[2] == 0u)
                     pattern_rotate(&trk[a[1]], d);
-                else if (a[2] == 1u)
+                else if (a[2] == 1u && !SLOOP_TIMELINE)
                     pattern_length(&trk[a[1]], d);
                 else if (a[2] == 2u)
                     pattern_transpose(&trk[a[1]], d);
@@ -108,6 +108,7 @@ UI_SMALL static void ed_live(const uint8_t *a, uint32_t na)
                 sync_reload = 1;
             }
             break;
+#if !SLOOP_TIMELINE
         case 9:                                         /* a chain (ui_layers.c chain_release): the first is asked for */
             if (a[1] == 0u) {
                 chain_n = 0;
@@ -129,6 +130,7 @@ UI_SMALL static void ed_live(const uint8_t *a, uint32_t na)
                 }
             }
             break;
+#endif
         case 10:
             thr_ed = (uint8_t)(a[1] & 3u);
             break;
@@ -151,6 +153,13 @@ UI_SMALL static void ed_live(const uint8_t *a, uint32_t na)
         m |= (trk[i].p[P_MUTE] != 0) << i;
     }
     ed_b(a[0]);
+#if SLOOP_TIMELINE                                          /* (no sections: song mode, playing the song) */
+    ed_b((song.playing != 0) | (transport_req != 0) << 1 | 4u | (song.playing != 0) << 3 | (fill_now != 0) << 4 | (fill_arm != 0) << 5);
+    ed_b((rec_wait != 0) | (tl_hp != 0) << 1 | (tl_hp < tl_hn) << 2);
+    ed_v(song.g[G_BPM]);
+    for (i = 0; i < 4u; i++)
+        ed_b(0);
+#else
     ed_b((song.playing != 0) | (transport_req != 0) << 1 | (arrangement_enabled != 0) << 2 |
          (arrangement_clock.running != 0) << 3 | (fill_now != 0) << 4 | (fill_arm != 0) << 5 | (srec != 0) << 6);
     ed_b((rec_wait != 0) | (undo.valid && !undo.undone) << 1 | (undo.valid && undo.undone) << 2 | (ft_on != 0) << 3);
@@ -159,17 +168,23 @@ UI_SMALL static void ed_live(const uint8_t *a, uint32_t na)
     ed_b((uint32_t)(live_req + 1));
     ed_b(chain_n);
     ed_b(chain_i);
+#endif
     ed_b(m);
     ed_b(song.solo & 15u);
     ed_b(song.rec & 15u);
     ed_b(song.sel);
     ed_b((uint32_t)(punch.req + 1));
     ed_b(clamp((int32_t)((song.cpu_q8 * 100u) >> 8), 0, 127));
+#if SLOOP_TIMELINE
+    for (i = 0; i < 5u; i++)
+        ed_b(0);
+#else
     ed_b(arrangement_clock.index);
     ed_b(arrangement.count);
     ed_b(arrangement_clock.bar);
     ed_b(arrangement.entry[arrangement_clock.index % ARR_STEPS].bars);
     ed_b(arrangement_ready() & 15u);
+#endif
     for (i = 0; i < NTRK; i++) {
         int32_t pk = i == TRK_DRUM ? drums.peak : trk[i].peak, lg = 0;
         ed_b(trk[i].seq_idx);

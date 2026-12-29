@@ -1,0 +1,97 @@
+  /* ---- SLOOP TIMELINE: the Timeline page and the Theme studio ---- */
+  body.tl [data-tab="song"], body.tl [data-tab="projects"] > .card:not(#bkgroup), body.tl nav [data-tab="sequencer"],
+  body.tl .lvsecs, body.tl .lvplbox, body.tl .lvguide, body.tl [data-lvm="loop"], body.tl [data-lvm="song"], body.tl [data-lvm="songrec"], body.tlold #p-timeline > :not(#tlold), body:not(.tlold) #tlold { display: none !important; }
+  #p-timeline, #p-theme { max-width: none; }
+  .tlbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 10px; }
+  .tlbar .grp { display: flex; align-items: center; gap: 4px; }
+  .tlbar input[type=number] { width: 4.6em; }
+  .tlbar .big { font-size: 32px; line-height: 32px; min-width: 4.4em; color: var(--fg); }
+  .tlbar button[aria-pressed=true] { background: var(--fg); color: #000; }
+  .tlbar button.rec { color: var(--red); }
+  .tlbar button.rec[aria-pressed=true] { background: var(--red); color: #000; }
+  #tlwrap { display: grid; grid-template-columns: 188px minmax(0, 1fr); border: 1px solid var(--line); background: var(--s1); user-select: none; -webkit-user-select: none; }
+  #tlheads { border-right: 1px solid var(--line); }
+  #tlheads .corner { height: 44px; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 10px; color: var(--dim); }
+  #tlheads .hd { height: 74px; border-bottom: 1px solid var(--line); padding: 8px 8px 6px 14px; position: relative; cursor: pointer; }
+  #tlheads .hd::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); opacity: .45; }
+  #tlheads .hd[aria-selected=true] { background: var(--s2); }
+  #tlheads .hd[aria-selected=true]::before { opacity: 1; }
+  #tlheads .hd b { font-weight: 400; color: var(--fg); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tlheads .hd .row { display: flex; gap: 4px; align-items: center; margin-top: 8px; }
+  #tlheads .hd button { padding: 2px 8px; }
+  #tlheads .hd button[aria-pressed=true] { background: var(--c); color: #000; }
+  #tlheads .hd input { width: 74px; --c2: var(--c); }
+  #tlscroll { overflow-x: auto; overflow-y: hidden; position: relative; }
+  #tlcv { display: block; position: sticky; left: 0; touch-action: none; }
+  #tlscroll:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+  #tlnotes { margin-top: 14px; border: 1px solid var(--line); background: var(--s1); }
+  #tlnotes .bar { padding: 8px 10px; margin: 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+  #tlnwrap { overflow: auto; max-height: 420px; position: relative; }
+  #tlncv { display: block; touch-action: none; }
+  #tlempty { padding: 26px 16px; color: var(--dim); }
+  .tlkeys { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 20px; margin: 0; }
+  .tlkeys div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding: 3px 0; }
+  .tlkeys kbd { font: inherit; color: var(--fg); }
+  /* the studio */
+  .ts { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .tsview { position: sticky; top: 10px; }
+  #tscv { width: 100%; max-width: 400px; aspect-ratio: 1; image-rendering: pixelated; border: 1px solid var(--line); display: block; }
+  .ts .seg button { padding: 5px 10px; }
+  .tsview .bar { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .tsgal { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+  .tsgal button { padding: 0; text-align: left; background: none; border: 1px solid var(--line); text-transform: none; overflow: hidden; }
+  .tsgal button:hover:not(:disabled) { border-color: var(--fg); background: none; }
+  .tsgal button[aria-pressed=true] { outline: 2px solid var(--fg); outline-offset: 1px; }
+  .tsgal canvas { width: 100%; height: 62px; display: block; image-rendering: pixelated; }
+  .tsgal span { display: block; padding: 3px 7px; color: var(--fg2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tsgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 14px; }
+  .tsc { display: grid; grid-template-columns: 38px 1fr; gap: 2px 8px; align-items: center; }
+  .tsc input[type=color] { grid-row: span 2; width: 38px; height: 38px; padding: 0; border: 1px solid var(--s3); background: none; cursor: pointer; }
+  .tsc input[type=text] { width: 100%; padding: 0 4px; border-color: transparent; color: var(--dim); }
+  .tsc input[type=text]:focus { border-color: var(--s3); color: var(--fg); }
+  .tsc.low input[type=color] { outline: 2px solid var(--red); outline-offset: 1px; }
+  .tsrow { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 10px 0 0; }
+  .tsrow label { display: inline-flex; gap: 7px; align-items: center; }
+  .tsslots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .tsslot { border: 1px solid var(--line); padding: 8px; min-width: 0; }
+  .tsslot canvas { width: 100%; height: 44px; display: block; image-rendering: pixelated; background: var(--s2); }
+  .tsslot b { font-weight: 400; color: var(--fg); display: block; margin: 5px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tsslot.on { border-color: var(--fg); }
+  .tsslot .row { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tsslot button { padding: 3px 7px; }
+  .tsread { margin: 8px 0 0; padding: 0; list-style: none; }
+  .tsread li { color: var(--red); }
+  .tsread li.ok { color: var(--dim); }
+  #tscode { flex: 1; min-width: 14em; }
+  #tsdrop.over { outline: 2px dashed var(--fg); outline-offset: 4px; }
+  @media (max-width: 980px) { .ts { grid-template-columns: 1fr; } .tsview { position: static; } #tscv { max-width: 300px; } .tsslots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #tlwrap { grid-template-columns: 104px minmax(0, 1fr); } #tlheads .hd input { display: none; } #tlheads .hd { padding-left: 10px; } }
+  body.skin .tabs .navh { color: var(--dim); }
+  body.skinlight .side svg, body.skinlight .brand svg { filter: invert(1) hue-rotate(180deg); }
+  .tlkeys.two { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); } .tlkeys.two kbd { flex: none; } .tlkeys span { text-align: right; }
+  @media (max-width: 980px) { .tlkeys.two { grid-template-columns: 1fr; } }
+  /* the lights */
+  body:not(.liold) #liold, body.liold #linew { display: none; }
+  #lipanel { max-width: 860px; display: grid; gap: 14px; }
+  #libtns { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  #lipanel button { position: relative; text-transform: none; border: 1px solid var(--line); background: var(--bg); color: var(--dim); padding: 0; transition: none; }
+  #lipanel button:hover:not(:disabled) { border-color: var(--fg); }
+  #lipanel button::before { content: ""; position: absolute; inset: 0; background: var(--fg); opacity: var(--l, 0); }
+  #lipanel button span { position: relative; }
+  #lipanel button.lit span { color: var(--bg); }
+  #lipanel button::after { content: ""; position: absolute; right: 5px; top: 5px; width: 5px; height: 5px; border: 1px solid var(--dim); }
+  #lipanel button[aria-pressed="true"]::after { background: var(--dim); }
+  #lipanel button.lit::after { border-color: var(--bg); } #lipanel button.lit[aria-pressed="true"]::after { background: var(--bg); }
+  #lipanel button.mid span { color: var(--fg); } #lipanel button.mid::after { border-color: var(--fg); } #lipanel button.mid[aria-pressed="true"]::after { background: var(--fg); }
+  #lihint { margin: 12px 0 0; }
+  #libtns button { height: 40px; }
+  #likeys { position: relative; height: 128px; }
+  #likeys button { position: absolute; top: 0; height: 100%; }
+  #likeys button.b { height: 62%; z-index: 1; background: var(--s2); border-color: var(--s3); }
+  #likeys button span { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; }
+  #likeys button::after { left: calc(50% - 3px); right: auto; }
+  .lirow { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 4px 16px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .lirow:last-child { border-bottom: 0; }
+  .lirow .bar { margin: 0; }
+  #lilvl { width: 220px; vertical-align: middle; }
+  @media (max-width: 700px) { .lirow { grid-template-columns: 1fr; } #likeys button span { display: none; } }

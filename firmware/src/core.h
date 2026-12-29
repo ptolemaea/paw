@@ -221,7 +221,15 @@ _Static_assert(sizeof(step_t) == 10 && sizeof(dstep_t) == 10, "a step is 10 byte
 /* SLOOP 2.4: per-step nudge (micro timing) and parameter locks (seq.c seq_tick / lock_step) */
 #define MICRO_MIN (-32)          /* a step's nudge in 1/64 of its length: half a step early .. */
 #define MICRO_MAX 31             /* .. just under half a step late (0 = on the grid) */
+#ifndef SLOOP_TIMELINE
+#define SLOOP_TIMELINE 0         /* 1: the song on a timeline (timeline.c); 0: SLOOP 2.8.5's loops and sections (the host tests) */
+#endif
+#define NLOCK_P 24u              /* .. in a stored project */
+#if SLOOP_TIMELINE
+#define NLOCK 64                 /* parameter locks per track: 16 a bar, four bars in the ring (timeline.c) */
+#else
 #define NLOCK 24                 /* parameter locks per track (several may share a step: other params) */
+#endif
 typedef struct {                 /* a lock: on step `step` the track's p[param] is `val` (4 bytes) */
     uint8_t step;                /* 0xFF = a free slot */
     uint8_t param;               /* P_* (a lockable one: p_lockable) */

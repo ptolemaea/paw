@@ -75,10 +75,46 @@ struct { uint32_t magic, palette, lowcut, zoom; } settings __attribute__((sectio
 /* the lights (menu LIGHTS / KEYS / NOTES), for playing in the dark: kept in flash with the settings
  * (project.c persist_t.lights), read at every boot; not in .noinit, so nothing there moves. The same
  * word keeps SYNC and the REC screen's MODE / START (seq.c rec_tempo, rec_count) */
+#if SLOOP_TIMELINE
+/* SLOOP TIMELINE: every light setting in one record, set on the companion's Lights page (editor_tl.c LEDS); the menu has the
+ * first three. Kept in the theme bank's sector (themes.c); SLOOP's own word has the nearest of its choices, for SLOOP 2.8.5 */
+enum { LIGHTS_OFF, LIGHTS_LOW = 2, LIGHTS_N = 9 };
+enum { KEYS_OFF, KEYS_C, KEYS_WHITE, KEYS_ALL, KEYS_BLACK, KEYS_SCALE, KEYS_ROOT, KEYS_MINE, KEYS_N };
+enum { LEDF_PAGE = 1, LEDF_HITS = 2, LEDF_OCT = 4, LEDF_ALL = 7 };   /* the button of the page shown; the drum hits; OCT */
+#define LEDC_MAGIC 0x3144454Cu                 /* "LED1" */
+typedef struct {
+    uint32_t magic, mine;                      /* KEYS_MINE: bit k = key k (0 = F3) */
+    uint16_t btn;                              /* the buttons that glow: bit per B_* */
+    uint8_t lvl, keys;                         /* the backlight 0..8; the keys it lights */
+    uint8_t lit, glow, play, idle;             /* a lit LED: 1, 1/2, 1/4, 1/8; the landmarks: off, 1, 2, 4 us; PLAY: every
+                                                * beat, every bar, steady, dark; all dark untouched: never, 1, 5, 15, 30 min */
+    uint8_t notes, flags, rsv[2];
+    uint32_t crc;
+} led_cfg_t;
+_Static_assert(sizeof(led_cfg_t) == 24u, "the light settings as they are kept");
+#define LEDC_DEF {LEDC_MAGIC, 0u, 0x3FFFu, 0u, 0u, 0u, 3u, 0u, 0u, 0u, LEDF_ALL, {0, 0}, 0u}
+static led_cfg_t ledc = LEDC_DEF;
+static struct { uint32_t keys[3]; uint16_t btn[3]; } led_now;   /* what is lit, glows, is backlit (the companion draws it) */
+static uint32_t led_wake;                      /* the last thing seen or heard (ui_input.c: idle) */
+#define lights_lvl ledc.lvl
+#define lights_keys ledc.keys
+#define lights_notes ledc.notes
+UI_SMALL static int ledc_ok(const led_cfg_t *q)
+{
+    return q->magic == LEDC_MAGIC && q->lvl < LIGHTS_N && q->keys < KEYS_N && q->lit < 4u && q->glow < 4u && q->play < 4u &&
+           q->idle < 5u && q->notes < 2u && q->flags <= LEDF_ALL && q->btn < 1u << NB && q->mine < 1u << 27;
+}
+UI_SMALL static uint32_t lights_old(uint32_t w)   /* the settings as SLOOP 2.8.5 has them: LOW MID HIGH, its four KEYS */
+{
+    (void)w;
+    return (uint32_t)(ledc.lvl < 2u ? ledc.lvl : ledc.lvl < 4u ? 1u : ledc.lvl < 6u ? 2u : 3u) | (ledc.keys < 4u ? ledc.keys : 0u) << 4;
+}
+#else
 enum { LIGHTS_OFF, LIGHTS_LOW, LIGHTS_MID, LIGHTS_HIGH, LIGHTS_N };
 enum { KEYS_OFF, KEYS_C, KEYS_WHITE, KEYS_ALL, KEYS_N };   /* (ALL: SLOOP 2.4; an older SLOOP reads it as OFF) */
 static uint8_t lights_lvl, lights_keys;
 static uint8_t lights_notes;                   /* 1: on a synth track the sounding notes light their keys */
+#endif
 static uint8_t lights_sync;                    /* GLO > SYSTEM > SYNC (G_SYNC), kept here: 0 INT, 1 USB, 2 TRS */
 static uint8_t lights_mout;                    /* GLO > SYSTEM > MIDI (G_MIDI): 1 = the sequencer goes to MIDI OUT too */
 static uint8_t lights_min;                     /* GLO > SYSTEM > IN (G_ROUTE): 0 NOTES, 1 CLOCK only, 2..17 (2.6) CH 1..16 only */
@@ -89,8 +125,12 @@ static uint8_t lights_min;                     /* GLO > SYSTEM > IN (G_ROUTE): 0
 static uint8_t midi_set[10] = MIDI_SET_DEF;
 static uint8_t fxfade;                          /* (2.7.2) FX layer SELECT (FX held): the punch-in FX fade, 0..15 (punch.c);
                                                  * a setting of the FM-1, mirrored in song.g[G_FXFADE], kept in BEND's byte */
+#if SLOOP_TIMELINE
+static const uint16_t LIGHTS_NS[LIGHTS_N] = {0u, 250u, 500u, 750u, 1000u, 1500u, 2000u, 3000u, 4000u};   /* (never past the glow's) */
+#else
 static const uint16_t LIGHTS_NS[LIGHTS_N] = {0u, 500u, 1000u, 2000u};   /* the backlight pulse a frame (ns): a lit
                                                 * LED ~95 us, the glow (landmarks) 4 us (fm1_input.h) */
+#endif
 static uint8_t usb_serial;                      /* menu USB SERIAL: 1 = the serial console presented (usb.c) */
 static uint8_t usb_rate;                        /* menu USB RATE (2.7 beta): 0 AUTO, 1 44.1, 2 48 kHz (usb.c usb_rate_mode, at the next start) */
 static uint8_t cpu1_off;                        /* menu 2ND CORE: 1 = OFF, every render unit on core 0 (cpu1.h cpu1_units);
@@ -103,7 +143,12 @@ static uint8_t drum_preview;                    /* menu DRUM PREVIEW (2.7.1): 1 
                                                  * default): silent, for live (ui_studio.c). Kept in the MIDI part (project.c) */
 UI_SMALL static uint32_t lights_word(void)
 {
-    return (uint32_t)lights_lvl | (uint32_t)lights_keys << 4 | (uint32_t)(lights_notes != 0u) << 8 |
+#if SLOOP_TIMELINE
+    uint32_t lk = lights_old(0);
+#else
+    uint32_t lk = (uint32_t)lights_lvl | (uint32_t)lights_keys << 4;
+#endif
+    return lk | (uint32_t)(lights_notes != 0u) << 8 |
            (uint32_t)(rec_tempo != 0u) << 9 | (uint32_t)(rec_count != 0u) << 10 | (uint32_t)(usb_full != 0u) << 11 |
            (uint32_t)(lights_sync % 3u) << 12 | (uint32_t)(lights_mout != 0u) << 14 | (uint32_t)(lights_min == 1u) << 15 |
            (uint32_t)(usb_serial != 0u) << 16 | (uint32_t)(vis_style % 12u) << 17 |
@@ -116,8 +161,15 @@ UI_SMALL static uint32_t lights_word(void)
 }
 UI_SMALL static void lights_from_word(uint32_t w)
 {
+#if SLOOP_TIMELINE                                     /* (as SLOOP 2.8.5 left them, unless they are this record's own) */
+    if ((w & 15u) != (lights_old(0) & 15u))
+        lights_lvl = (uint8_t)((w & 15u) < 4u ? (w & 15u) * 2u : LIGHTS_OFF);
+    if (((w >> 4) & 15u) != lights_old(0) >> 4)
+        lights_keys = (uint8_t)(((w >> 4) & 15u) <= KEYS_ALL ? ((w >> 4) & 15u) : KEYS_OFF);
+#else
     lights_lvl = (uint8_t)((w & 15u) < LIGHTS_N ? (w & 15u) : LIGHTS_OFF);
     lights_keys = (uint8_t)(((w >> 4) & 15u) < KEYS_N ? ((w >> 4) & 15u) : KEYS_OFF);
+#endif
     lights_notes = (uint8_t)((w >> 8) & 1u);
     rec_tempo = (uint8_t)((w >> 9) & 1u);       /* the REC screen: MODE, START (seq.c) */
     rec_count = (uint8_t)((w >> 10) & 1u);

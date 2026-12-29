@@ -7,7 +7,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SLOOP Editor</title>
+<title>SLOOP TIMELINE companion</title>
 <!--PWA--><link rel="manifest" href="../sloop.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="../icon-192.png"><!--/PWA-->
 <style>
   /* SLOOP 2.4 editor: the FM-1's screen on a big display. Black, the four track colours, the device's own
@@ -841,6 +841,106 @@
     .lvpad { height: 64px; }
     .lvfxpads { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
+
+/*TL-CSS-BEGIN*/
+  /* ---- SLOOP TIMELINE: the Timeline page and the Theme studio ---- */
+  body.tl [data-tab="song"], body.tl [data-tab="projects"] > .card:not(#bkgroup), body.tl nav [data-tab="sequencer"],
+  body.tl .lvsecs, body.tl .lvplbox, body.tl .lvguide, body.tl [data-lvm="loop"], body.tl [data-lvm="song"], body.tl [data-lvm="songrec"], body.tlold #p-timeline > :not(#tlold), body:not(.tlold) #tlold { display: none !important; }
+  #p-timeline, #p-theme { max-width: none; }
+  .tlbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 10px; }
+  .tlbar .grp { display: flex; align-items: center; gap: 4px; }
+  .tlbar input[type=number] { width: 4.6em; }
+  .tlbar .big { font-size: 32px; line-height: 32px; min-width: 4.4em; color: var(--fg); }
+  .tlbar button[aria-pressed=true] { background: var(--fg); color: #000; }
+  .tlbar button.rec { color: var(--red); }
+  .tlbar button.rec[aria-pressed=true] { background: var(--red); color: #000; }
+  #tlwrap { display: grid; grid-template-columns: 188px minmax(0, 1fr); border: 1px solid var(--line); background: var(--s1); user-select: none; -webkit-user-select: none; }
+  #tlheads { border-right: 1px solid var(--line); }
+  #tlheads .corner { height: 44px; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 10px; color: var(--dim); }
+  #tlheads .hd { height: 74px; border-bottom: 1px solid var(--line); padding: 8px 8px 6px 14px; position: relative; cursor: pointer; }
+  #tlheads .hd::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); opacity: .45; }
+  #tlheads .hd[aria-selected=true] { background: var(--s2); }
+  #tlheads .hd[aria-selected=true]::before { opacity: 1; }
+  #tlheads .hd b { font-weight: 400; color: var(--fg); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tlheads .hd .row { display: flex; gap: 4px; align-items: center; margin-top: 8px; }
+  #tlheads .hd button { padding: 2px 8px; }
+  #tlheads .hd button[aria-pressed=true] { background: var(--c); color: #000; }
+  #tlheads .hd input { width: 74px; --c2: var(--c); }
+  #tlscroll { overflow-x: auto; overflow-y: hidden; position: relative; }
+  #tlcv { display: block; position: sticky; left: 0; touch-action: none; }
+  #tlscroll:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+  #tlnotes { margin-top: 14px; border: 1px solid var(--line); background: var(--s1); }
+  #tlnotes .bar { padding: 8px 10px; margin: 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+  #tlnwrap { overflow: auto; max-height: 420px; position: relative; }
+  #tlncv { display: block; touch-action: none; }
+  #tlempty { padding: 26px 16px; color: var(--dim); }
+  .tlkeys { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 20px; margin: 0; }
+  .tlkeys div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding: 3px 0; }
+  .tlkeys kbd { font: inherit; color: var(--fg); }
+  /* the studio */
+  .ts { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .tsview { position: sticky; top: 10px; }
+  #tscv { width: 100%; max-width: 400px; aspect-ratio: 1; image-rendering: pixelated; border: 1px solid var(--line); display: block; }
+  .ts .seg button { padding: 5px 10px; }
+  .tsview .bar { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .tsgal { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+  .tsgal button { padding: 0; text-align: left; background: none; border: 1px solid var(--line); text-transform: none; overflow: hidden; }
+  .tsgal button:hover:not(:disabled) { border-color: var(--fg); background: none; }
+  .tsgal button[aria-pressed=true] { outline: 2px solid var(--fg); outline-offset: 1px; }
+  .tsgal canvas { width: 100%; height: 62px; display: block; image-rendering: pixelated; }
+  .tsgal span { display: block; padding: 3px 7px; color: var(--fg2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tsgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 14px; }
+  .tsc { display: grid; grid-template-columns: 38px 1fr; gap: 2px 8px; align-items: center; }
+  .tsc input[type=color] { grid-row: span 2; width: 38px; height: 38px; padding: 0; border: 1px solid var(--s3); background: none; cursor: pointer; }
+  .tsc input[type=text] { width: 100%; padding: 0 4px; border-color: transparent; color: var(--dim); }
+  .tsc input[type=text]:focus { border-color: var(--s3); color: var(--fg); }
+  .tsc.low input[type=color] { outline: 2px solid var(--red); outline-offset: 1px; }
+  .tsrow { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 10px 0 0; }
+  .tsrow label { display: inline-flex; gap: 7px; align-items: center; }
+  .tsslots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .tsslot { border: 1px solid var(--line); padding: 8px; min-width: 0; }
+  .tsslot canvas { width: 100%; height: 44px; display: block; image-rendering: pixelated; background: var(--s2); }
+  .tsslot b { font-weight: 400; color: var(--fg); display: block; margin: 5px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tsslot.on { border-color: var(--fg); }
+  .tsslot .row { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tsslot button { padding: 3px 7px; }
+  .tsread { margin: 8px 0 0; padding: 0; list-style: none; }
+  .tsread li { color: var(--red); }
+  .tsread li.ok { color: var(--dim); }
+  #tscode { flex: 1; min-width: 14em; }
+  #tsdrop.over { outline: 2px dashed var(--fg); outline-offset: 4px; }
+  @media (max-width: 980px) { .ts { grid-template-columns: 1fr; } .tsview { position: static; } #tscv { max-width: 300px; } .tsslots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #tlwrap { grid-template-columns: 104px minmax(0, 1fr); } #tlheads .hd input { display: none; } #tlheads .hd { padding-left: 10px; } }
+  body.skin .tabs .navh { color: var(--dim); }
+  body.skinlight .side svg, body.skinlight .brand svg { filter: invert(1) hue-rotate(180deg); }
+  .tlkeys.two { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); } .tlkeys.two kbd { flex: none; } .tlkeys span { text-align: right; }
+  @media (max-width: 980px) { .tlkeys.two { grid-template-columns: 1fr; } }
+  /* the lights */
+  body:not(.liold) #liold, body.liold #linew { display: none; }
+  #lipanel { max-width: 860px; display: grid; gap: 14px; }
+  #libtns { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  #lipanel button { position: relative; text-transform: none; border: 1px solid var(--line); background: var(--bg); color: var(--dim); padding: 0; transition: none; }
+  #lipanel button:hover:not(:disabled) { border-color: var(--fg); }
+  #lipanel button::before { content: ""; position: absolute; inset: 0; background: var(--fg); opacity: var(--l, 0); }
+  #lipanel button span { position: relative; }
+  #lipanel button.lit span { color: var(--bg); }
+  #lipanel button::after { content: ""; position: absolute; right: 5px; top: 5px; width: 5px; height: 5px; border: 1px solid var(--dim); }
+  #lipanel button[aria-pressed="true"]::after { background: var(--dim); }
+  #lipanel button.lit::after { border-color: var(--bg); } #lipanel button.lit[aria-pressed="true"]::after { background: var(--bg); }
+  #lipanel button.mid span { color: var(--fg); } #lipanel button.mid::after { border-color: var(--fg); } #lipanel button.mid[aria-pressed="true"]::after { background: var(--fg); }
+  #lihint { margin: 12px 0 0; }
+  #libtns button { height: 40px; }
+  #likeys { position: relative; height: 128px; }
+  #likeys button { position: absolute; top: 0; height: 100%; }
+  #likeys button.b { height: 62%; z-index: 1; background: var(--s2); border-color: var(--s3); }
+  #likeys button span { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; }
+  #likeys button::after { left: calc(50% - 3px); right: auto; }
+  .lirow { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 4px 16px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .lirow:last-child { border-bottom: 0; }
+  .lirow .bar { margin: 0; }
+  #lilvl { width: 220px; vertical-align: middle; }
+  @media (max-width: 700px) { .lirow { grid-template-columns: 1fr; } #likeys button span { display: none; } }
+/*TL-CSS-END*/
 </style>
 </head>
 <body>
@@ -863,10 +963,11 @@
         <circle cx="579.76" cy="130" r="30" fill="none" stroke="#F2F2F2" stroke-width="12"/>
         <line x1="549.76" y1="130" x2="549.76" y2="196" stroke="#F2F2F2" stroke-width="12" stroke-linecap="round"/>
       </svg>
-      <span>editor</span>
+      <span>timeline</span>
     </a>
     <nav class="tabs" id="tabs" role="tablist" aria-orientation="vertical">
       <div class="navh" data-t="navTrack"></div>
+      <button role="tab" data-tab="timeline" data-t="tabTimeline" data-ic="symbol_grid"></button>
       <button role="tab" data-tab="live" data-t="tabLive" data-ic="note_eight"></button>
       <button role="tab" data-tab="sound" data-t="sound" data-ic="symbol_audio"></button>
       <button role="tab" data-tab="sequencer" data-t="tabSeq" data-ic="symbol_grid"></button>
@@ -880,6 +981,7 @@
       <div class="navh" data-t="navDevice"></div>
       <button role="tab" data-tab="projects" data-t="projects" data-ic="symbol_folder"></button>
       <button role="tab" data-tab="settings" data-t="tabSettings" data-ic="symbol_cog"></button>
+      <button role="tab" data-tab="lights" data-t="tabLights" data-ic="symbol_pan"></button>
       <button role="tab" data-tab="theme" data-t="tabTheme" data-ic="ui_knob"></button>
     </nav>
     <div class="devcard">
@@ -937,6 +1039,52 @@
       </div>
     </section>
 
+
+<!--TL-MARKUP-BEGIN-->
+    <!-- SLOOP TIMELINE: the song -->
+    <section class="panel" id="p-timeline" data-tab="timeline" data-dev hidden>
+      <div class="card" id="tlold"><h2>This FM-1 has no timeline yet</h2><p>It runs another version of SLOOP. Everything else here works with it; install SLOOP TIMELINE on the FM-1 for the song timeline and for custom themes.</p></div>
+      <div class="tlbar" id="tltop">
+        <span class="big" id="tlpos">1.1</span>
+        <span class="grp"><button id="tlplay" class="pri">play</button><button id="tlrec" class="rec">rec</button></span>
+        <label class="grp">bpm <input type="number" id="tlbpm" min="40" max="240"></label>
+        <span class="grp"><button id="tlloop">loop</button><button id="tlloopsel" title="Loop the selected clip (L)">loop clip</button></span>
+        <span class="grp"><button id="tlundo" title="Undo (Ctrl or Cmd + Z)">undo</button><button id="tlredo" title="Redo (Shift + Ctrl or Cmd + Z)">redo</button></span>
+        <label class="grp">section <select id="tlmark"></select></label>
+        <label class="grp">zoom <input type="range" id="tlzoom" min="8" max="120" value="34"></label>
+        <label class="grp"><input type="checkbox" id="tlfol" checked> follow</label>
+      </div>
+      <div id="tlwrap">
+        <div id="tlheads"></div>
+        <div id="tlscroll" tabindex="0" role="application" aria-label="Song timeline. Arrow keys move the cursor, Space plays, Delete removes the clip."><canvas id="tlcv"></canvas><div id="tlwide"></div></div>
+      </div>
+      <div class="tlbar" style="margin-top:10px">
+        <span class="grp"><button id="tldup">duplicate</button><button id="tlsplit">split</button><button id="tldel" class="warn">delete</button><button id="tlcopy">copy</button><button id="tlpaste">paste</button></span>
+        <span class="grp"><button id="tlrep">repeat loop</button><button id="tlins">insert bars</button><button id="tlrem" class="warn">remove bars</button></span>
+        <span class="dim" id="tlsay" role="status"></span>
+      </div>
+      <div id="tlnotes">
+        <div class="bar"><span id="tlnhead"></span><label class="grp" id="tlnlvl">loudness <select><option value="0">normal</option><option value="1">ghost</option><option value="2">soft</option><option value="3">hard</option></select></label><span class="dim" id="tlnhint"></span></div>
+        <div id="tlempty">Select a clip to see its notes. Double-click an empty bar to make one.</div>
+        <div id="tlnwrap" hidden><canvas id="tlncv"></canvas></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h2>Song file</h2>
+        <p class="dim">The FM-1 holds one song and saves it by itself when it is stopped. Keep the others here as files: sounds, mix, sections and every note.</p>
+        <p class="bar"><button id="tlsave" class="pri">save song to file</button> <button id="tlopen">open song file</button> <button id="tlmidi">export MIDI for a DAW</button> <button id="tlkeep">save on the FM-1</button>
+          <input id="tlfile" type="file" accept=".slooptimeline,application/json" hidden> <span class="dim" id="tlmem"></span></p>
+        <progress id="tlprog" max="1" value="0" hidden></progress>
+      </div>
+      <div class="card" id="tldevkeys">
+        <h2>On the FM-1 itself</h2>
+        <div class="tlkeys two"><div><kbd>SELECT</kbd><span class="dim">moves the cursor along the bars</span></div><div><kbd>ALGORITHM</kbd><span class="dim">picks the track: 1, 2, 3, drums</span></div><div><kbd>PRESETS</kbd><span class="dim">picks its sound</span></div><div><kbd>KNOB 1 to 4</kbd><span class="dim">move the clip, make it longer (it repeats), copy it, zoom</span></div><div><kbd>PLAY</kbd><span class="dim">plays from the cursor</span></div><div><kbd>REC</kbd><span class="dim">arms; your first note starts the take. REC again ends it, PLAY stops</span></div><div><kbd>SEQ</kbd><span class="dim">opens the clip's notes; HOME goes back</span></div><div><kbd>HOME</kbd><span class="dim">timeline, mixer, back to the play head</span></div><div><kbd>SAVE, tapped</kbd><span class="dim">saves the song</span></div><div><kbd>SAVE, held</kbd><span class="dim">every edit, named on the screen, one per white key: copy, paste, duplicate, delete, split, section names, loop, repeat, insert, remove, undo, redo</span></div><div><kbd>EDIT + OCT- / OCT+</kbd><span class="dim">undo, redo</span></div><div><kbd>HOME, held</kbd><span class="dim">the menu: colours, record count-in, record quantize</span></div></div>
+      </div>
+      <div class="card">
+        <h2>Shortcuts here</h2>
+        <div class="tlkeys" id="tlkeys"></div>
+      </div>
+    </section>
+<!--TL-MARKUP-END-->
     <!-- 2.7: LIVE, the FM-1 under the hands (built by the script: lvBuild) -->
     <section class="panel" id="p-live" data-tab="live" data-dev hidden>
       <div id="lv"></div>
@@ -1156,42 +1304,113 @@
       </div>
     </section>
 
-    <section class="panel" id="p-theme" data-tab="theme" hidden>
-      <div class="card">
-        <h2 data-t="thTitle" data-ic="ui_knob"></h2>
-        <p class="dim" data-t="thHelp"></p>
-        <div class="thwrap">
-          <canvas id="thprev" width="240" height="240" role="img" aria-label="FM-1 screen"></canvas>
-          <div class="thside">
-            <p class="bar"><span data-t="thStart"></span> <select id="thfrom"></select>
-              <span data-t="name"></span> <input id="thname" type="text" maxlength="8" size="9" spellcheck="false"></p>
-            <h3 data-t="thScreen"></h3>
-            <div class="thcols" id="thscreen"></div>
-            <p class="bar"><span data-t="thBg"></span> <input type="color" id="thbg" value="#000000"> <button type="button" id="thbgblack" data-t="thBlack"></button>
-              <button type="button" id="thinvert" data-t="thInvert"></button></p>
-            <p class="bar"><span data-t="thAcc"></span> <input type="color" id="thacc" value="#ffffff"> <span class="dim" data-t="thAccHelp"></span></p>
-            <p class="bar"><span data-t="thRampFrom"></span> <input type="color" id="thbase" value="#38c85c"> <button type="button" id="thramp" data-t="thRamp"></button></p>
-            <h3 data-t="thTracks"></h3>
-            <div class="thcols" id="thtracks"></div>
-          </div>
+
+
+
+<!--TL-LIGHTS-BEGIN-->
+    <!-- SLOOP TIMELINE: the lights -->
+    <section class="panel" id="p-lights" data-tab="lights" data-dev hidden>
+      <div class="card" id="liold"><h2>These settings need SLOOP TIMELINE 1.1</h2><p>The FM-1 connected here runs an older version. Install 1.1 on it, then connect again. Your song and your themes stay.</p></div>
+      <div id="linew">
+        <div class="card">
+          <div id="lipanel" role="group" aria-label="The FM-1's buttons and keys. Press one to make it glow or not."><div id="libtns"></div><div id="likeys"></div></div>
+          <p class="dim" id="lihint">This shows the FM-1's lights as they are right now. Press a button or a key here to choose whether it glows; its small square is filled when it does.</p>
         </div>
-        <p class="bar"><button type="button" id="thsend" class="pri" data-t="thSend" data-ic="symbol_upload"></button>
-          <button type="button" id="thread" data-t="thRead" data-ic="symbol_download"></button>
-          <button type="button" id="thremove" data-t="thRemove" data-ic="symbol_trash"></button>
-          <span class="dim" id="thstate"></span></p>
-        <p class="bar" id="thdarkbar" hidden><span class="bad" id="thdark"></span> <button type="button" id="thfix" data-t="thFix"></button></p>
-        <p class="dim" id="thnodev" data-t="thNoDev" hidden></p>
-        <p class="bad" id="thold" data-t="thOld" hidden></p>
-      </div>
-      <div class="card">
-        <h2 data-t="thShare"></h2>
-        <p class="dim" data-t="thShareHelp"></p>
-        <p class="bar"><input id="thcode" type="text" readonly spellcheck="false"> <button type="button" id="thcopy" data-t="thCopy"></button></p>
-        <p class="bar"><input id="thpaste" type="text" spellcheck="false"> <button type="button" id="thapply" data-t="thApply"></button></p>
+        <div class="card">
+          <h2>Start from</h2>
+          <p class="bar" id="lipre"></p>
+          <p class="bar"><button id="liundo">undo</button> <button id="lireset">as it was made</button> <span class="dim" id="lisay" role="status"></span></p>
+        </div>
+        <div class="card">
+          <h2>Glow in the dark</h2>
+          <div class="lirow"><label for="lilvl">Brightness</label><span><input type="range" id="lilvl" min="0" max="8" step="1"> <output id="lilvlv"></output></span></div>
+          <div class="lirow"><span>Buttons</span><span class="bar"><button data-b="all">all</button><button data-b="play">play and rec</button><button data-b="none">none</button></span></div>
+          <div class="lirow"><label for="likmode">Keys</label><span><select id="likmode"></select> <span class="dim" id="liknote"></span></span></div>
+        </div>
+        <div class="card">
+          <h2>What lights up</h2>
+          <div class="lirow"><span>Lit buttons and keys</span><span class="seg" data-f="lit"></span></div>
+          <div class="lirow"><span>PLAY, while the song plays</span><span class="seg" data-f="play"></span></div>
+          <div class="lirow"><label for="linotes">Notes light their keys</label><span><input type="checkbox" id="linotes" data-f="notes"> <span class="dim">tracks 1 to 3, as the song plays</span></span></div>
+          <div class="lirow"><label for="lihits">Drum hits light their keys</label><span><input type="checkbox" id="lihits" data-bit="2"> <span class="dim">with the drum track selected</span></span></div>
+          <div class="lirow"><label for="lipage">The button of the page you are on</label><span><input type="checkbox" id="lipage" data-bit="1"></span></div>
+          <div class="lirow"><label for="lioct">OCT- and OCT+, when the octave is moved</label><span><input type="checkbox" id="lioct" data-bit="4"></span></div>
+          <div class="lirow"><span>Marks on keys 1, 5, 9 and 13</span><span class="seg" data-f="glow"></span></div>
+        </div>
+        <div class="card">
+          <h2>Lights out</h2>
+          <div class="lirow"><label for="liidle">All dark when untouched for</label><span><select id="liidle"></select> <span class="dim">Never while it plays or records. Any touch lights it again.</span></span></div>
+        </div>
       </div>
     </section>
-
-    <footer>SLOOP, based on Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments</a>. GPL-3.0.<br>
+<!--TL-LIGHTS-END-->
+<!--TL-THEME-BEGIN-->
+    <section class="panel" id="p-theme" data-tab="theme" hidden>
+      <div class="ts">
+        <div class="tsview" id="tsdrop">
+          <canvas id="tscv" width="240" height="240" role="img" aria-label="The FM-1's screen in this theme"></canvas>
+          <p class="bar"><span class="seg" id="tsscr"></span></p>
+          <p class="bar"><label>seen with <select id="tssee"><option value="">full colour vision</option><option value="protan">protanopia</option><option value="deutan">deuteranopia</option><option value="tritan">tritanopia</option></select></label></p>
+          <p class="bar"><label><input type="checkbox" id="tslive"> try it on the FM-1 as I edit</label></p>
+          <p class="bar"><label><input type="checkbox" id="tsskin"> dress this editor in it too</label></p>
+          <p class="bar"><button id="tsundo">undo</button><button id="tsredo">redo</button></p>
+          <ul class="tsread" id="tsread"></ul>
+          <p class="bar"><button id="tsfix" hidden>make it readable</button></p>
+        </div>
+        <div>
+          <div class="card">
+            <h2>Start from</h2>
+            <p class="bar"><span class="seg" id="tsgrp"></span></p>
+            <div class="tsgal" id="tsgal"></div>
+            <div class="tsrow">
+              <label>one colour <input type="color" id="tsone" value="#3fa7ff"></label>
+              <span class="seg" id="tsmode"><button data-v="dark" aria-pressed="true">dark</button><button data-v="light" aria-pressed="false">light</button></span>
+              <button id="tsbuild">build from it</button>
+              <button id="tspic">build from a picture</button><input id="tspicf" type="file" accept="image/*" hidden>
+              <button id="tsrnd">surprise me</button>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Colours</h2>
+            <div class="tsgrid" id="tscols"></div>
+            <div class="tsrow">
+              <label>tracks <select id="tsharm"><option value="">as they are</option><option value="90">four corners</option><option value="30">neighbours</option><option value="150">split</option><option value="0">one hue</option></select></label>
+              <button id="tsswap">shuffle tracks</button>
+              <button id="tsflip">flip light and dark</button>
+              <button id="tsramp">even out the greys</button>
+            </div>
+            <div class="tsrow" id="tstune">
+              <label>hue <input type="range" min="-180" max="180" value="0" data-k="hue"></label>
+              <label>vivid <input type="range" min="-100" max="100" value="0" data-k="sat"></label>
+              <label>depth <input type="range" min="-100" max="100" value="0" data-k="depth"></label>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Timeline style</h2>
+            <div class="tsrow" style="margin-top:0">
+              <label>clips <span class="seg" id="tsclip"><button data-v="0">solid</button><button data-v="1">tint</button><button data-v="2">outline</button></span></label>
+              <label>grid <span class="seg" id="tslines"><button data-v="0">none</button><button data-v="1">4 bars</button><button data-v="2">every bar</button></span></label>
+              <label><input type="checkbox" id="tsnotes"> notes in clips</label>
+            </div>
+          </div>
+          <div class="card">
+            <h2>On the FM-1</h2>
+            <p class="dim" id="tsdev"></p>
+            <div class="tsrow" style="margin:0 0 10px"><label>name <input type="text" id="tsname" maxlength="8" size="10" spellcheck="false"></label></div>
+            <div class="tsslots" id="tsslots"></div>
+          </div>
+          <div class="card">
+            <h2>Your themes</h2>
+            <p class="dim">Kept in this browser. Send a theme to a friend as one line of text or as a file.</p>
+            <p class="bar"><button id="tskeep" class="pri">keep this theme</button> <button id="tsfile">save as a file</button> <button id="tsload">open a file</button><input id="tsloadf" type="file" accept=".slooptheme,.txt,text/plain" hidden></p>
+            <div class="tsgal" id="tsmine"></div>
+            <p class="bar tsrow"><input type="text" id="tscode" spellcheck="false" aria-label="This theme as one line, or paste one here"><button id="tscopy">copy</button></p>
+          </div>
+        </div>
+      </div>
+    </section>
+<!--TL-THEME-END-->
+    <footer>SLOOP TIMELINE, a modified version of SLOOP 2.8.5 by isod89, based on Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments</a>. GPL-3.0.<br>
       <span data-t="foot"></span> M-VAVE and FM-1 are trademarks of their respective owners.<br>
       <a href="FUKIAI-LICENSE.txt" data-t="iconsCredit"></a> · <span data-t="fontCredit"></span></footer>
   </main>
@@ -1669,6 +1888,9 @@ function replyMatches(cmd, args, a) {
     case CMD.DSYN_GET: return a[0] === args[0];
     case CMD.DSYN_PUT: case CMD.DSYN_PLAY: return a[0] === args[0] && a[1] === args[1];
     case CMD.LIVE: return a[0] === args[0];
+    case 78: return a[0] === args[0] && ([1].includes(args[0]) ? a[1] === args[1] : args[0] === 2 ? a[1] === args[1] && a[2] === args[2] : true);   /* TL */
+    case 80: return a[0] === args[0];   /* LEDS */
+    case 79: return a[0] === args[0] && (args[0] !== 1 || a[1] === args[1]);   /* THEMES */
     default: return true;
   }
 }
@@ -2450,7 +2672,7 @@ function backupObjects(file) {
       throw new BackupError("bkBad", `object ${o.id}: damaged`);
     m.set(o.id, d);
   }
-  if (!m.has(0) || !m.has(1)) throw new BackupError("bkBad", "incomplete backup");
+  if (!(m.has(0) || file.timeline || / TL \d/.test(file.firmware || "")) || !m.has(1)) throw new BackupError("bkBad", "incomplete backup");
   return m;
 }
 /* write it back: banks, projects, the working project, the settings, then the samples */
@@ -2471,6 +2693,7 @@ async function backupRestore(rq, file, progress = () => {}) {
   /* (2.6) projects newer than the device reads (a 2.6 backup into 2.5): stop before anything is written (it stopped at
      the first project, the preset banks already replaced) */
   const info = parse[CMD.INFO](await rq(req.info(), { timeout: 1000, retries: 2 }));
+  if (info.proto >= 13) for (const id of [0, 2, 3, 4, 5, 35]) m.delete(id);   /* SLOOP TIMELINE: no projects, USR4 holds the song */
   const newest = Math.max(0, ...[0, 2, 3, 4, 5].filter((id) => m.has(id)).map((id) => bkProjFormat(m.get(id))));
   if (newest > bkDevFormat(info)) throw new BackupError("bkNewer", `${file.firmware || "?"} > ${info.version}`);
   /* (2.6) a backup of a 2.6 FM-1 without object 10 had the MIDI settings at their defaults (nothing learned, channels
@@ -4514,6 +4737,343 @@ function fm1Ports(access) {
   }
   return pairs.sort((a, b) => rank(a.input.name || "") - rank(b.input.name || ""));
 }
+
+/*TL-CORE-BEGIN*/
+/* ---- SLOOP TIMELINE (firmware protocol v13: editor_tl.c): the codec of a bar, songs, MIDI, themes. No page in here: the
+   tests run it in Node (web/timeline/test_core.mjs) */
+const TLP = { TL: 78, THEMES: 79, BARS: 200, SPB: 16, META: 2560,
+  MARKS: ["", "INTRO", "VERSE", "PRE", "CHORUS", "BRIDGE", "BREAK", "BUILD", "DROP", "SOLO", "OUTRO"] };
+const u21 = (v) => [v & 127, (v >> 7) & 127, (v >> 14) & 127];
+const u35 = (v) => [0, 1, 2, 3, 4].map((k) => Math.floor(v / 2 ** (7 * k)) & 127);
+const r21 = (a, i) => a[i] | (a[i + 1] << 7) | (a[i + 2] << 14);
+/* a bar as the FM-1 packs it (timeline.c tl_encode) <-> {steps: 16 x {b: 10 bytes, micro, fill}, locks: [{step, param, val}]} */
+const TLB = {
+  REST: 2, TIE: 1, NOTE: 0, ACC: 1, SLIDE: 2, CONT: 8, LEG: 128,
+  empty: (drum) => ({ steps: Array.from({ length: 16 }, () => ({ b: drum ? new Array(10).fill(0) : [0, 0, 0, 0, 0, 2, 0, 0, 0, 0], micro: 0, fill: 0 })), locks: [] }),
+  decode(d, drum) {
+    const o = TLB.empty(drum);
+    if (!d || !d.length) return o;
+    const codes = d[0] | (d[1] << 8) | (d[2] << 16) | (d[3] << 24);
+    let i = 5;
+    for (let s = 0; s < 16; s++) {
+      const c = (codes >>> (2 * s)) & 3, st = o.steps[s];
+      if (c === 1) st.b[5] = TLB.TIE;
+      if (c !== 2) continue;
+      const m = d[i] | (d[i + 1] << 8);
+      i += 2;
+      for (let k = 0; k < 10; k++) st.b[k] = (m >> k) & 1 ? d[i++] : 0;
+      if ((m >> 10) & 1) st.micro = (d[i++] << 24) >> 24;
+      if ((m >> 11) & 1) st.fill = d[i++];
+    }
+    for (let n = d[4]; n > 0; n--, i += 4) o.locks.push({ step: d[i], param: d[i + 1], val: ((d[i + 2] | (d[i + 3] << 8)) << 16) >> 16 });
+    return o;
+  },
+  encode(o, drum) {
+    let codes = 0;
+    const out = [0, 0, 0, 0, 0];
+    o.steps.forEach((st, s) => {
+      let m = 0;
+      st.b.forEach((x, k) => { if (x) m |= 1 << k; });
+      if (st.micro) m |= 1 << 10;
+      if (st.fill) m |= 1 << 11;
+      if (drum ? !m : m === 32 && st.b[5] === TLB.REST) return;
+      if (!drum && m === 32 && st.b[5] === TLB.TIE) { codes |= 1 << (2 * s); return; }
+      codes |= 2 << (2 * s);
+      out.push(m & 255, m >> 8, ...st.b.filter((x) => x));
+      if (st.micro) out.push(st.micro & 255);
+      if (st.fill) out.push(st.fill);
+    });
+    const lk = o.locks.slice(0, 16).sort((a, b) => a.step - b.step);
+    lk.forEach((l) => out.push(l.step, l.param, l.val & 255, (l.val >> 8) & 255));
+    for (let k = 0; k < 4; k++) out[k] = (codes >>> (8 * k)) & 255;
+    out[4] = lk.length;
+    return codes || lk.length ? out : [];
+  },
+  /* the notes over several bars: [{at, len, note, lvl, rat, vel, acc, slide, leg}] (steps from the first bar's start) */
+  notes(bars) {
+    const out = [];
+    let on = [];
+    bars.forEach((o, b) => o.steps.forEach((st, s) => {
+      const at = b * 16 + s, B = st.b;
+      if (B[5] === TLB.TIE) { on.forEach((n) => { n.len = at - n.at + 1; }); return; }
+      if (B[5] !== TLB.NOTE || !B[4]) { on = []; return; }
+      const next = [];
+      for (let k = 0; k < Math.min(4, B[4]); k++) {
+        const held = (B[6] >> (3 + k)) & 1 ? on.find((n) => n.note === B[k] && !next.includes(n)) : null;
+        if (held) { held.len = at - held.at + 1; next.push(held); continue; }
+        const n = { at, len: 1, note: B[k], lvl: (B[8] >> (2 * k)) & 3, rat: (B[9] >> (2 * k)) & 3, vel: B[7], acc: B[6] & 1, slide: (B[6] >> 1) & 1, leg: B[6] >> 7 };
+        out.push(n);
+        next.push(n);
+      }
+      on = next;
+    }));
+    return out;
+  },
+  /* and back: the steps of `bars` rewritten from the notes (their nudges, conditions and locks stay); mono: one at a time */
+  write(bars, notes, mono) {
+    const N = bars.length * 16, starts = Array.from({ length: N }, () => []);
+    notes.filter((n) => n.at >= 0 && n.at < N).sort((a, b) => a.at - b.at || a.note - b.note).forEach((n) => starts[n.at].push(n));
+    let on = [];
+    for (let i = 0; i < N; i++) {
+      const st = bars[i >> 4].steps[i & 15], was = on;
+      const go = starts[i].slice(0, mono ? 1 : 4);
+      on = mono && go.length ? [] : was.filter((n) => n.at + n.len > i && !go.some((g) => g.note === n.note)).slice(0, 4 - go.length);
+      if (!go.length && !on.length) st.b = [0, 0, 0, 0, 0, TLB.REST, 0, 0, 0, 0];
+      else if (!go.length && on.length === was.length) st.b = [0, 0, 0, 0, 0, TLB.TIE, 0, 0, 0, 0];
+      else {
+        const all = [...on, ...go], b = [0, 0, 0, 0, all.length, TLB.NOTE, 0, 0, 0, 0];
+        all.forEach((n, k) => {
+          b[k] = n.note & 127;
+          if (k < on.length) { b[6] |= TLB.CONT << k; return; }
+          b[8] |= (n.lvl & 3) << (2 * k);
+          b[9] |= (n.rat & 3) << (2 * k);
+          b[7] = Math.max(b[7], n.vel || 0);
+          if (n.acc) b[6] |= TLB.ACC;
+          if (n.slide) b[6] |= TLB.SLIDE;
+          if (n.leg) b[6] |= TLB.LEG;
+        });
+        st.b = b;
+      }
+      on = [...on, ...go];
+    }
+    return bars;
+  },
+  drum: {
+    has: (st, l) => (st.b[l >> 3] >> (l & 7)) & 1,
+    lvl: (st, l) => (st.b[2 + (l >> 2)] >> (2 * (l & 3))) & 3,
+    rat: (st, l) => (st.b[6 + (l >> 2)] >> (2 * (l & 3))) & 3,
+    set(st, l, on, lvl = 0, rat = 0) {
+      const p = 2 * (l & 3), a = 2 + (l >> 2), r = 6 + (l >> 2);
+      st.b[l >> 3] = on ? st.b[l >> 3] | (1 << (l & 7)) : st.b[l >> 3] & ~(1 << (l & 7));
+      st.b[a] = (st.b[a] & ~(3 << p)) | ((on ? lvl : 0) << p);
+      st.b[r] = (st.b[r] & ~(3 << p)) | ((on ? rat : 0) << p);
+    },
+  },
+};
+/* the song's cells -> clips: [{t, a, n}] */
+function tlClips(cells) {
+  const out = [];
+  cells.forEach((c, t) => {
+    let cl = null;
+    c.forEach((x, b) => {
+      if (!x.in) { cl = null; return; }
+      if (!cl || x.st) out.push(cl = { t, a: b, n: 0 });
+      cl.n++;
+    });
+  });
+  return out;
+}
+/* the whole song as a standard MIDI file (type 1): the tempo and the sections, then a track each */
+function tlMidi(song) {
+  const TPQ = 96, SP = TPQ / 4, bytes = (s) => [...s].map((c) => c.charCodeAt(0));
+  const vl = (v) => { const o = [v & 127]; while ((v >>= 7)) o.unshift((v & 127) | 128); return o; };
+  const u32 = (v) => [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+  const chunk = (ev) => {
+    ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    let at = 0;
+    const d = [];
+    ev.forEach(([tk, , ...m]) => { d.push(...vl(tk - at), ...m); at = tk; });
+    d.push(0, 0xFF, 0x2F, 0);
+    return [...bytes("MTrk"), ...u32(d.length), ...d];
+  };
+  const us = Math.round(60000000 / song.bpm), head = [[0, 0, 0xFF, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255], [0, 0, 0xFF, 0x58, 4, 4, 2, 24, 8]];
+  song.marks.forEach((m) => { const s = bytes(TLP.MARKS[m.name]); head.push([m.bar * 16 * SP, 0, 0xFF, 6, s.length, ...s]); });
+  const LV = [96, 40, 68, 122], tracks = [chunk(head)];
+  const HIT = song.drumNotes || [36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56];
+  song.tracks.forEach((tr, t) => {
+    const ev = [], nm = bytes(tr.name || "TRACK " + (t + 1)), ch = t === 3 ? 9 : t;
+    ev.push([0, 0, 0xFF, 3, nm.length, ...nm]);
+    const put = (at, len, note, vel, rat, mi) => {
+      const n = rat + 1, u = (SP * (rat ? 1 : len)) / n;
+      for (let k = 0; k < n; k++) {
+        const s = Math.max(0, Math.round(at * SP + (mi / 64) * SP + k * u));
+        ev.push([s, 2, 0x90 | ch, note, vel], [s + Math.max(1, Math.round(rat ? u * 0.8 : u - 1)), 1, 0x80 | ch, note, 0]);
+      }
+    };
+    if (t === 3) tr.bars.forEach((o, b) => o && o.steps.forEach((st, s) => { for (let l = 0; l < 16; l++) if (TLB.drum.has(st, l)) put(b * 16 + s, 1, HIT[l], [100, 45, 72, 124][TLB.drum.lvl(st, l)], TLB.drum.rat(st, l), st.micro); }));
+    else {
+      const full = tr.bars.map((o) => o || TLB.empty(false));
+      TLB.notes(full).forEach((n) => put(n.at, n.len, n.note, n.acc ? 127 : Math.max(1, Math.min(127, n.lvl ? Math.round((n.vel || 96) * LV[n.lvl] / 96) : n.vel || 96)), n.rat, full[n.at >> 4].steps[n.at & 15].micro));
+    }
+    tracks.push(chunk(ev));
+  });
+  return Uint8Array.from([...bytes("MThd"), 0, 0, 0, 6, 0, 1, 0, tracks.length, 0, TPQ, ...tracks.flat()]);
+}
+/* ---- a theme (themes.c theme2_t): THEME's, then the timeline's: play head, record, cursor, grid, clips, lines, notes */
+const TH2 = {
+  SIZE: 56, PREFIX: "SLOOP-THEME-2:",
+  CLIPS: ["solid", "tint", "outline"], LINES: ["none", "every 4 bars", "every bar"],
+  /* the timeline's colours when a theme says nothing of them (gfx.c palette_set) */
+  full(t) {
+    const bg = t.bg || [0, 0, 0], hi = THEME.hiOf(t), gray = THEME.light(bg) ? bg.map((x) => Math.round(x * 0.88)) : bg.map((x) => Math.round(x + (255 - x) * 0.11));
+    return { ...t, bg, hi, play: t.play || hi, rec: t.rec || [255, 44, 52], cur: t.cur || hi, grid: t.grid || gray, clip: t.clip || 0, lines: t.lines ?? 2, notes: t.notes ?? 1 };
+  },
+  copy: (t) => JSON.parse(JSON.stringify(t)),
+  encode(t0) {
+    const t = TH2.full(t0), d = new Uint8Array(TH2.SIZE), w = new DataView(d.buffer);
+    d.set(THEME.encode(t));
+    [t.play, t.rec, t.cur, t.grid].forEach((c, k) => w.setUint16(40 + 2 * k, THEME.to565(c), true));
+    d[48] = t.clip; d[49] = t.lines; d[50] = t.notes ? 1 : 0;
+    w.setUint32(52, crc32(d.subarray(0, 52)), true);
+    return d;
+  },
+  decode(d) {
+    if (!d || d.length !== TH2.SIZE) return null;
+    const w = new DataView(d.buffer, d.byteOffset, d.length), t = THEME.decode(d.slice(0, 40));
+    if (!t || w.getUint32(52, true) !== crc32(d.subarray(0, 52)) || d[48] > 2 || d[49] > 3 || d[50] > 1) return null;
+    const c = [0, 1, 2, 3].map((k) => THEME.from565(w.getUint16(40 + 2 * k, true)));
+    return { ...t, play: c[0], rec: c[1], cur: c[2], grid: c[3], clip: d[48], lines: Math.min(2, d[49]), notes: d[50] };
+  },
+  code: (t) => TH2.PREFIX + b64enc(TH2.encode(t)),
+  /* a theme line of either kind (SLOOP 2.7's has no timeline) */
+  fromCode(s) {
+    const m = /SLOOP-THEME-2:([A-Za-z0-9+/=]+)/.exec(String(s || ""));
+    if (m) { try { return TH2.decode(b64dec(m[1])); } catch (e) { return null; } }
+    const v1 = THEME.fromCode(s);
+    return v1 && TH2.full(v1);
+  },
+  /* ---- colour: hue 0..360, the rest 0..1 */
+  hsl([r, g, b]) {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    if (!d) return [0, 0, l];
+    const h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h * 60, d / (1 - Math.abs(2 * l - 1)), l];
+  },
+  rgb([h, s, l]) {
+    const f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+    return [f(0), f(8), f(4)];
+  },
+  lum(c) { const [r, g, b] = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; },
+  contrast(a, b) { const x = TH2.lum(a), y = TH2.lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); },
+  mix: (a, b, f) => a.map((x, k) => Math.round(x + (b[k] - x) * f)),
+  /* c moved toward black or white, whichever is away from bg, until it reads at `want` : 1 */
+  reach(c, bg, want) {
+    const to = TH2.lum(bg) > 0.18 ? [0, 0, 0] : [255, 255, 255];
+    for (let f = 0; f <= 1.0001; f += 0.04) { const y = TH2.mix(c, to, f); if (TH2.contrast(y, bg) >= want) return y; }
+    return to;
+  },
+  /* the screen's five steps from the text's colour, faint to strong, over bg */
+  ramp: (text, bg) => [0.16, 0.34, 0.56, 0.8, 1].map((f) => TH2.mix(bg, text, f)),
+  /* what cannot be read: [{key, now, want}] */
+  issues(t0) {
+    const t = TH2.full(t0), o = [], ck = (key, c, want) => { const now = TH2.contrast(THEME.shown(c), THEME.shown(t.bg)); if (now < want) o.push({ key, now, want }); };
+    ck("text", t.c[4], 7); ck("labels", t.c[2], 3); ck("accent", t.hi, 4.5); ck("play", t.play, 3); ck("rec", t.rec, 3); ck("cur", t.cur, 3);
+    t.trk.forEach((c, k) => ck("trk" + k, c, 3));
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
+      const d = Math.hypot(...t.trk[i].map((x, k) => (x - t.trk[j][k]) * [0.55, 0.77, 0.33][k]));
+      if (d < 34) o.push({ key: "near", i, j, now: d, want: 34 });
+    }
+    return o;
+  },
+  fix(t0) {
+    const t = TH2.copy(TH2.full(t0)), bg = t.bg;
+    t.c[4] = TH2.reach(t.c[4], bg, 7.2);
+    t.c[2] = TH2.reach(t.c[2], bg, 3.2);
+    if (TH2.contrast(t.c[3], bg) < TH2.contrast(t.c[2], bg)) t.c[3] = TH2.mix(t.c[2], t.c[4], 0.5);
+    t.hi = TH2.reach(t.hi, bg, 4.6);
+    ["play", "rec", "cur"].forEach((k) => { t[k] = TH2.reach(t[k], bg, 3.2); });
+    t.trk = t.trk.map((c) => TH2.reach(c, bg, 3.2));
+    for (let g = 0; g < 40; g++) {               /* two tracks that look the same: the second one's hue goes on */
+      const n = TH2.issues(t).find((x) => x.key === "near");
+      if (!n) break;
+      const h = TH2.hsl(t.trk[n.j]);
+      t.trk[n.j] = TH2.reach(TH2.rgb([(h[0] + 23) % 360, Math.max(0.55, h[1]), Math.min(0.62, Math.max(0.4, h[2]))]), bg, 3.2);
+    }
+    return THEME.fix(t);
+  },
+  /* a whole theme from one colour. mode: dark / light; spread: the tracks' hues apart (degrees) */
+  from(rgb, mode = "dark", spread = 90) {
+    const [h, s0] = TH2.hsl(rgb), s = Math.max(0.12, s0), light = mode === "light";
+    const bg = TH2.rgb([h, Math.min(0.5, s * 0.55), light ? 0.96 : 0.055]), text = TH2.rgb([h, Math.min(0.35, s * 0.4), light ? 0.1 : 0.93]);
+    const trk = [0, 1, 2, 3].map((k) => TH2.rgb([(h + spread * k + 360) % 360, Math.min(0.95, Math.max(0.6, s)), light ? 0.45 : 0.6]));
+    return TH2.fix({ name: "MY THEME", bg, c: TH2.ramp(text, bg), trk, hi: text, play: TH2.rgb([(h + 180) % 360, 0.85, light ? 0.42 : 0.66]), rec: light ? [212, 32, 40] : [255, 64, 72], cur: text,
+      grid: TH2.mix(bg, text, light ? 0.12 : 0.13), clip: 0, lines: 2, notes: 1 });
+  },
+  /* the main colours of a picture (RGBA bytes): [[r, g, b], share], the biggest first */
+  colours(px, k = 8) {
+    const box = new Map();
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 128) continue;
+      const q = (px[i] >> 4) << 8 | (px[i + 1] >> 4) << 4 | px[i + 2] >> 4, e = box.get(q) || [0, 0, 0, 0];
+      e[0] += px[i]; e[1] += px[i + 1]; e[2] += px[i + 2]; e[3]++;
+      box.set(q, e);
+    }
+    const all = [...box.values()].map((e) => [[e[0] / e[3], e[1] / e[3], e[2] / e[3]], e[3]]).sort((a, b) => b[1] - a[1]);
+    const total = all.reduce((s, e) => s + e[1], 0) || 1, out = [];
+    for (const [c, n] of all) {
+      const near = out.find((o) => Math.hypot(...o[0].map((x, j) => x - c[j])) < 46);
+      if (near) near[1] += n / total; else if (out.length < 24) out.push([c.map(Math.round), n / total]);
+    }
+    return out.sort((a, b) => b[1] - a[1]).slice(0, k);
+  },
+  fromPicture(px) {
+    const cs = TH2.colours(px, 12);
+    if (!cs.length) return null;
+    const byL = cs.map((x) => x[0]).sort((a, b) => TH2.lum(a) - TH2.lum(b)), avg = cs.reduce((s, [c, n]) => s + TH2.lum(c) * n, 0);
+    const light = avg > 0.4, bg0 = light ? byL[byL.length - 1] : byL[0], hb = TH2.hsl(bg0);
+    const bg = TH2.rgb([hb[0], hb[1] * 0.7, light ? Math.max(0.92, hb[2]) : Math.min(0.09, hb[2])]);
+    const text = TH2.rgb([hb[0], Math.min(0.3, hb[1]), light ? 0.09 : 0.94]);
+    const vivid = cs.map(([c, n]) => ({ c, v: TH2.hsl(c)[1] * (1 - Math.abs(TH2.hsl(c)[2] - 0.5)) * (0.3 + Math.min(0.2, n)) })).sort((a, b) => b.v - a.v).map((x) => x.c);
+    const trk = [];
+    for (const c of vivid) if (trk.length < 4 && !trk.some((x) => Math.hypot(...x.map((y, k) => y - c[k])) < 70)) trk.push(c);
+    while (trk.length < 4) { const h = TH2.hsl(trk[trk.length - 1] || [200, 90, 60]); trk.push(TH2.rgb([(h[0] + 70) % 360, Math.max(0.55, h[1]), 0.55])); }
+    return TH2.fix({ name: "PICTURE", bg, c: TH2.ramp(text, bg), trk, hi: text, play: trk[0], rec: [235, 52, 60], cur: text, grid: TH2.mix(bg, text, 0.13), clip: 0, lines: 2, notes: 1 });
+  },
+  flip(t0) {
+    const t = TH2.full(t0), h = TH2.hsl(t.bg), light = TH2.lum(t.bg) > 0.18, ht = TH2.hsl(t.c[4]);
+    const bg = TH2.rgb([h[0], h[1], light ? 0.06 : 0.955]), text = TH2.rgb([ht[0], ht[1] * 0.5, light ? 0.93 : 0.1]);
+    return TH2.fix({ ...t, bg, c: TH2.ramp(text, bg), hi: text, cur: text, play: TH2.contrast(t.play, bg) < 3 ? text : t.play, grid: TH2.mix(bg, text, 0.13) });
+  },
+  /* every colour turned (hue), more or less vivid, the background deeper or lighter */
+  tune(t0, { hue = 0, sat = 0, depth = 0 }) {
+    const t = TH2.copy(TH2.full(t0)), f = (c, bgd) => { const [h, s, l] = TH2.hsl(c); return TH2.rgb([(h + hue + 360) % 360, Math.max(0, Math.min(1, s * (1 + sat))), Math.max(0, Math.min(1, bgd ? l + depth * 0.18 : l))]); };
+    t.bg = f(t.bg, true); t.c = t.c.map((c) => f(c)); t.trk = t.trk.map((c) => f(c)); ["hi", "play", "rec", "cur", "grid"].forEach((k) => { t[k] = f(t[k]); });
+    return t;
+  },
+  /* as someone with a colour vision deficiency sees it (Machado et al. 2009, full severity) */
+  CVD: { protan: [0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998],
+    deutan: [0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.01182, 0.04294, 0.968881],
+    tritan: [1.255528, -0.076749, -0.178779, -0.078411, 0.930809, 0.147602, 0.004733, 0.691367, 0.3039] },
+  see(c, kind) {
+    const m = TH2.CVD[kind];
+    if (!m) return c;
+    const L = c.map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+    return [0, 1, 2].map((r) => { const y = Math.max(0, Math.min(1, m[3 * r] * L[0] + m[3 * r + 1] * L[1] + m[3 * r + 2] * L[2])); return Math.round(255 * (y <= 0.0031308 ? 12.92 * y : 1.055 * y ** (1 / 2.4) - 0.055)); });
+  },
+};
+/* ready-made themes: [name, group, bg, text, [4 tracks], extra] */
+const TH2_GALLERY = [
+  ["SLOOP", "dark", "#000000", "#e2e2e2", ["#287cff", "#1ecc70", "#ffc618", "#ff621a"], { hi: "#ffffff", grid: "#1a1a1e" }],
+  ["MIDNIGHT", "dark", "#0a0e1a", "#d6def5", ["#6ea8fe", "#63e6be", "#ffd43b", "#ff8787"], { play: "#ffffff" }],
+  ["EMBER", "dark", "#140a07", "#ffe3d3", ["#ff6b35", "#ffb627", "#e8505b", "#c77dff"], { play: "#ffd166" }],
+  ["FOREST", "dark", "#08120c", "#dcefe0", ["#74c69d", "#d8b04c", "#4fa3a5", "#e07a5f"], { clip: 1 }],
+  ["DEEP SEA", "dark", "#03121c", "#cfeefb", ["#1fb6d9", "#4be3c1", "#8aa9ff", "#ffb55a"], { play: "#ffffff" }],
+  ["PLUM", "dark", "#150a1a", "#f3e1fa", ["#c77dff", "#ff7ab6", "#7aa2ff", "#ffc857"], {}],
+  ["GRAPHITE", "dark", "#1c1d20", "#e8e8ea", ["#8ab4d8", "#9ccc9c", "#e0c37a", "#d98c7a"], { grid: "#33353a", clip: 1 }],
+  ["COFFEE", "dark", "#17110d", "#f0e2d2", ["#d9a066", "#8fb174", "#c96f4a", "#e6cf8b"], {}],
+  ["STUDIO", "light", "#d9d9d6", "#1b1b1d", ["#2f6fc4", "#2e8b57", "#b7791f", "#c0392b"], { grid: "#c3c3bf", play: "#111111" }],
+  ["PAPER", "light", "#ffffff", "#141414", ["#e65a3c", "#2e9e77", "#c98a12", "#4a63d6"], { play: "#d92b2b", grid: "#e6e6ea", clip: 1 }],
+  ["LINEN", "light", "#f3ede2", "#2b241b", ["#a8553a", "#5c7f4f", "#b58a2a", "#3f6f8f"], { clip: 1 }],
+  ["MINT", "light", "#e6f5ee", "#12312a", ["#0f8f72", "#d1603d", "#4767c9", "#a8790c"], { clip: 1 }],
+  ["BLUSH", "light", "#fdeef0", "#3a1820", ["#d6456b", "#7a5ccf", "#c97a16", "#23857f"], { clip: 1 }],
+  ["SKY", "light", "#e8f2fb", "#10263c", ["#1f74c9", "#c2542d", "#2f8f5b", "#8a55c8"], { clip: 1 }],
+  ["NEON", "color", "#06010f", "#f4eaff", ["#ff2bd6", "#00f0ff", "#f9f002", "#7bff3a"], { play: "#ffffff", clip: 2, grid: "#26103f" }],
+  ["PHOSPHOR", "color", "#000a03", "#9dffb0", ["#33ff66", "#16c94c", "#a8ffbe", "#6be38a"], { mono: 1, grid: "#06300f" }],
+  ["AMBER", "color", "#0c0500", "#ffc266", ["#ff9d1f", "#b86000", "#ffe0a8", "#ffc93c"], { mono: 1, grid: "#331a00" }],
+  ["BLUEPRNT", "color", "#0b3a75", "#eaf3ff", ["#ffffff", "#9fd0ff", "#ffe08a", "#ffb0a0"], { clip: 2, grid: "#1f5396" }],
+  ["CANDY", "color", "#2a1040", "#ffe9fb", ["#ff8fd2", "#8fe3ff", "#ffe27a", "#a6f58f"], {}],
+  ["SUNSET", "color", "#1f0d2b", "#ffe6d9", ["#ff5e7e", "#ff9a56", "#ffd166", "#9d6bff"], { play: "#ffffff" }],
+  ["ACID", "color", "#101400", "#f3ffce", ["#c6ff00", "#ffea00", "#00e5a0", "#ff6d00"], { play: "#ffffff" }],
+  ["CLEAR", "access", "#000000", "#ffffff", ["#56b4e9", "#f0e442", "#e69f00", "#ff7ac0"], { play: "#ffffff", grid: "#333333" }],
+  ["CLEAR DAY", "access", "#ffffff", "#000000", ["#0072b2", "#a84300", "#006b4f", "#8a2f6c"], { play: "#000000", grid: "#d0d0d0", clip: 1 }],
+  ["LOW LIGHT", "access", "#000000", "#cf9a68", ["#d0581a", "#7e6a4a", "#e0a04a", "#98404e"], { hi: "#e0a878", play: "#e0a878", rec: "#e03c2c", mono: 1, grid: "#1a100a" }],
+].map(([name, group, bg0, text0, trk0, x]) => {
+  const u = THEME.unhex, bg = u(bg0), text = u(text0), T = { name: name.slice(0, 8), bg, c: TH2.ramp(text, bg), trk: trk0.map(u), hi: u(x.hi || text0), play: u(x.play || x.hi || text0), rec: u(x.rec || (TH2.lum(bg) > 0.18 ? "#d42028" : "#ff2c34")),
+    cur: u(x.hi || text0), grid: x.grid ? u(x.grid) : TH2.mix(bg, text, 0.13), clip: x.clip || 0, lines: 2, notes: 1 };
+  return { name, group, mono: !!x.mono, t: x.mono ? THEME.fix(T) : TH2.fix(T) };
+});
+/*TL-CORE-END*/
 /*PROTO-END*/
 
 /* ===================================================================== UI === */
@@ -4859,6 +5419,7 @@ const TEXT = {
     dsNotStored: "まだ保存していません", dsStored: "保存済み",
     dsBad: "FM-1 が受け付けませんでした", dsCopyAsk: "{k} を {x} のコピーにします。よろしいですか？", dsCopied: "コピーしました:",
     dsStop: "ソングを止めてから保存してください", dsFlash: "フラッシュに書けませんでした", dsSaved: "FM-1 に保存しました",
+    tabTimeline: "タイムライン", tabLights: "ライト", tlBkHelp: "FM-1 のすべてを 1 つのファイルに: ソング、テーマ、ライト、ユーザープリセット、FM6 パッチ、サンプル、設定。復元するとこれらが置き換わります。", tabBackup: "バックアップ",
     tabTheme: "テーマ", thTitle: "テーマ",
     thHelp: "FM-1 の画面の色を自分で作れます。画面の 5 段階の色（薄い順）、背景、アクセント、4 つのトラックの色を選び、左のプレビューで確認して「FM-1 に送る」。変えるたびに送り直せます。FM-1 では MENU → COLOR の MONO の次に、つけた名前で出ます。白い背景なら「明 ↔ 暗」。",
     thStart: "もとにする", thScreen: "画面（薄い → 濃い）", thTracks: "トラックの色",
@@ -5196,7 +5757,8 @@ const TEXT = {
     dsNotStored: "not stored yet", dsStored: "stored",
     dsBad: "The FM-1 refused it", dsCopyAsk: "Make {k} a copy of {x}?", dsCopied: "Copied:",
     dsStop: "Stop the song first, then store", dsFlash: "Could not write the flash", dsSaved: "Stored on the FM-1",
-    tabTheme: "Theme", thTitle: "Theme",
+    tabTimeline: "Timeline", tabLights: "Lights", tlBkHelp: "Everything on the FM-1 in one file: the song with its sounds, your themes and lights, the user presets, the FM6 patch bank, the samples and the settings. Restoring it replaces all of these.", tabBackup: "Backup",
+    tabTheme: "Themes", thTitle: "Theme",
     thHelp: "Make the FM-1's screen your own: pick the screen's five colours (faintest first), the background, the accent and the four tracks' colours, check them in the preview, then Send to the FM-1 (again after every change). On the FM-1 it comes after MONO in MENU → COLOR, under the name you gave it. For a white background: Light ↔ dark.",
     thStart: "Start from", thScreen: "Screen (faint → strong)", thTracks: "Track colours",
     thAcc: "Accent", thAccHelp: "what you touch, the cursor, the play head", thInvert: "Light ↔ dark", thFix: "Make it readable",
@@ -5274,14 +5836,14 @@ $("lang").addEventListener("click", () => { lang = lang === "ja" ? "en" : "ja"; 
 
 /* ---------------------------------------------------------------- tabs --- */
 /* one panel at a time; the last one is remembered (localStorage) and in the URL hash (#sound ...) */
-const TABS = ["live", "sound", "sequencer", "tracks", "song", "library", "samples", "kits", "drumsynth", "projects", "settings", "theme"];
-const TAB_KEY = "felucca-editor-tab";
+const TABS = ["timeline", "live", "sound", "sequencer", "tracks", "song", "library", "samples", "kits", "drumsynth", "projects", "settings", "lights", "theme"];
+const TAB_KEY = "sloop-timeline-tab";
 const TRACK_TABS = new Set(["sound", "sequencer", "tracks"]);
 let tab = (() => {
   const h = location.hash.slice(1);
   if (TABS.includes(h)) return h;
   try { const v = localStorage.getItem(TAB_KEY); if (TABS.includes(v)) return v; } catch (e) { /* no storage */ }
-  return "sound";
+  return "timeline";
 })();
 const hasTracks = () => !!dev && !!dev.info && !!dev.info.ntrk;
 function showTab(name) {
@@ -5322,6 +5884,7 @@ function renderPanels() {
     if (DS.dev !== dev) { Object.assign(DS, { dev, kit: null, list: null, k: 0, lane: 0 }); if (dsOk()) op(() => dsLoad(0)); renderDs(); } else renderDs();
   }
   if (want === "theme") renderTheme();                  /* (2.7) works without a device too */
+  tlShow(); liShow();                                  /* SLOOP TIMELINE */
   if (want === "live" && ready) lvShow(); else lvHide();   /* (2.7) the LIVE page reads the FM-1 while it shows */
   $("preview").hidden = !MOCK || want === "live";
   if (want === "song" && ready) {                      /* (2.5) read the song order once per connection */
@@ -6955,168 +7518,916 @@ $("midifile").addEventListener("change", async (e) => {
   } catch (err) { MI = null; renderMidiPrev(); sayK("midiBad", err.message); }
 });
 
-/* ---- SLOOP 2.7: the THEME page (firmware v11: backup object 11, gfx.c theme_t) ----
-   Made here, with or without an FM-1: five screen colours (darkest first, as the built-in palettes), the four tracks'
-   colours, a name. The preview draws a SLOOP page with them, through RGB565 as the FM-1 shows them. Send writes the
-   theme to the FM-1 (with its settings, the song stopped) and shows it; Read takes the FM-1's back; the code line
-   shares it (THEME.code / THEME.fromCode). */
-const TH = { t: Object.assign(THEME.builtin(4), { name: "MY THEME" }), from: "4", built: false, sent: null };
-const thOk = () => !!dev && !!dev.info && dev.info.proto >= 11;
-const TH_SCREEN = ["thC1", "thC2", "thC3", "thC4", "thC5"];
-function thBuild() {
-  if (TH.built) return;
-  TH.built = true;
-  const mk = (box, n, key, get, set) => {
-    for (let k = 0; k < n; k++) {
-      const inp = el("input", { type: "color" });
-      inp.addEventListener("input", () => { set(k, THEME.unhex(inp.value)); TH.from = ""; renderTheme(); });
-      const lab = el("span", { "data-k": String(k) });
-      box.append(el("label", {}, lab, inp));
-    }
+/* (SLOOP TIMELINE: the Theme studio is in web/timeline/studio.js) */
+/*TL-PAGE-BEGIN*/
+/* ---- the Timeline page (firmware editor_tl.c) */
+const tlOk = () => !!dev && !!dev.info && dev.info.proto >= 13;
+const TLC = ["#287cff", "#1ecc70", "#ffc618", "#ff621a"];
+const TS = { st: null, cells: null, marks: [], blocks: new Map(), epoch: -1, gen: -1, sel: null, z: 34, busy: false, timer: 0, drag: null, over: null, sess: 1, nsel: null, dirty: true, follow: true, bars: null, dev: null, copyA: null, mix: null };
+const tlrq = (args, o) => rq([TLP.TL, args], { timeout: 700, retries: 2, ...o });
+const thrq = (args, o) => rq([TLP.THEMES, args], { timeout: 700, retries: 2, ...o });
+const v14 = (v) => v14enc(v);
+function tlState(a) {
+  const r = new Reader(a);
+  r.b();
+  const f = r.b(), o = { playing: f & 1, rec: (f >> 1) & 1, armed: (f >> 2) & 1, loop: (f >> 3) & 1, unsaved: (f >> 4) & 1, full: (f >> 5) & 1, cur: r.v(), bar: r.v(), s16: r.b(), end: r.v() };
+  o.gen = r.b() | (r.b() << 7) | (r.b() << 14);
+  Object.assign(o, { sel: r.b(), la: r.v(), ln: r.v(), undo: r.b(), redo: r.b(), mem: r.b(), zoom: r.b(), clip: r.v(), epoch: r.b() });
+  return o;
+}
+async function tlDo(...args) { const s = tlState(await tlrq(args)); await tlTake(s, true); return s; }
+async function tlRead() {
+  const cells = [];
+  for (let k = 0; k < 4; k++) {
+    const a = await tlrq([1, k]), c = [];
+    for (let b = 0; b < TLP.BARS; b++) { const v = a[2 + 2 * b] | (a[3 + 2 * b] << 7); c.push({ h: v & 1023, in: (v >> 10) & 1, st: (v >> 11) & 1 }); }
+    cells.push(c);
+  }
+  const need = new Set();
+  cells.forEach((c, k) => c.forEach((x) => { if (x.h && !TS.blocks.has(x.h)) need.add(x.h); }));
+  for (const h of need) TS.blocks.set(h, Uint8Array.from(unpack7((await tlrq([2, ...v14(h)])).slice(3))));
+  const m = new Reader(await tlrq([3])), marks = [];
+  m.b();
+  for (let k = 0; k < 16; k++) { const bar = m.v(), name = m.b(); if (name) marks.push({ bar, name }); }
+  TS.cells = cells; TS.marks = marks.sort((a, b) => a.bar - b.bar);
+}
+async function tlTake(s, now) {
+  const old = TS.st;
+  TS.st = s;
+  if (s.epoch !== TS.epoch) { TS.blocks.clear(); TS.epoch = s.epoch; TS.gen = -1; }
+  if (s.gen !== TS.gen && (now || !s.rec || Date.now() - (TS.readAt || 0) > 500)) {
+    await tlRead();
+    TS.gen = s.gen; TS.readAt = Date.now(); TS.dirty = true;
+    if (!TS.ndrag && !TS.pend) tlLoadNotes();
+  }
+  if (!old || old.sel !== s.sel) { TS.dirty = true; tlHeads(); }
+  tlPaint();
+}
+async function tlPoll() {
+  clearTimeout(TS.timer);
+  if (tab !== "timeline" || !tlOk() || !dev.dump) return;
+  if (!TS.busy && !document.hidden) {
+    TS.busy = true;
+    try { await tlTake(tlState(await tlrq([0], { quiet: true, key: "tl" }))); } catch (e) { if (!/closed|timeout/.test(e.message)) console.error(e); } finally { TS.busy = false; }
+  }
+  TS.timer = setTimeout(tlPoll, TS.st && TS.st.playing ? 90 : 260);
+}
+const tlAct = (fn) => op(async () => { while (TS.busy) await sleep(5); TS.busy = true; try { await fn(); } finally { TS.busy = false; } });
+const tlSay = (s) => { $("tlsay").textContent = s; clearTimeout(tlSay.t); tlSay.t = setTimeout(() => { $("tlsay").textContent = ""; }, 4000); };
+const tlClipAt = (t, b) => tlClips(TS.cells || []).find((c) => c.t === t && b >= c.a && b < c.a + c.n) || null;
+const tlBarOf = (t, b) => { const x = TS.cells[t][b]; return x.h ? TLB.decode(TS.blocks.get(x.h) || [], t === 3) : TLB.empty(t === 3); };
+
+/* the track heads: the sound, mute, solo, level */
+async function tlMix() {
+  if (!dev.info.ntrk) return;
+  await readMixer();
+  tlHeads();
+}
+function tlHeads() {
+  const box = $("tlheads"), m = (typeof mixer !== "undefined" && mixer) || null;
+  box.replaceChildren(el("div", { class: "corner", id: "tlend", text: TS.st ? `${TS.st.end} bars` : "" }));
+  for (let k = 0; k < 4; k++) {
+    const d = TS.mix && TS.mix[k], hd = el("div", { class: "hd", "aria-selected": String(TS.st && TS.st.sel === k), style: `--c:${TLC[k]}`, "data-k": String(k) },
+      el("b", { text: `${k + 1}  ${d ? d.name : k === 3 ? "DRUMS" : ""}` }),
+      el("div", { class: "row" }, el("button", { text: "m", title: "Mute", "data-a": "m", "aria-pressed": String(!!(d && d.mute)) }), el("button", { text: "s", title: "Solo", "data-a": "s", "aria-pressed": String(!!(d && d.solo)) }),
+        el("input", { type: "range", min: "0", max: "127", value: String(d ? d.level : 100), "aria-label": `Track ${k + 1} level` })));
+    box.append(hd);
+  }
+}
+async function tlReadMix() {
+  const tr = parse[CMD.TRACK](await rq(req.track())), L = parse[CMD.LIVE](await rq(req.live(0, 0)));
+  TS.mix = tr.tracks.map((x, k) => ({ level: x.level, mute: !!x.mute, solo: !!((L.solo >> k) & 1), name: k === 3 ? (dev.kitNames && dev.dump && x.preset != null ? dev.kitNames[x.preset] || "DRUMS" : "DRUMS") : (dev.names[x.engine] || [])[x.preset] || "SOUND" }));
+  tlHeads();
+}
+$("tlheads").addEventListener("click", (e) => {
+  const hd = e.target.closest(".hd"), b = e.target.closest("button");
+  if (!hd) return;
+  const k = +hd.dataset.k;
+  if (b) tlAct(async () => { await rq(req.live(2, 6, k + (b.dataset.a === "s" ? 4 : 0), 1)); await tlReadMix(); });
+  else if (e.target.tagName !== "INPUT") tlAct(() => tlDo(5, k, ...v14(TS.st.cur)));
+});
+$("tlheads").addEventListener("input", (e) => {
+  const hd = e.target.closest(".hd");
+  if (!hd || e.target.type !== "range") return;
+  const k = +hd.dataset.k, v = +e.target.value;
+  if (TS.mix) TS.mix[k].level = v;
+  rq(req.trackMix(k, v, TS.mix && TS.mix[k].mute ? 1 : 0), { key: "tlmix" + k, quiet: true }).catch(() => {});
+});
+
+/* ---- the timeline itself, one canvas as wide as the view, scrolled by the box round it */
+const RH = 44, LH = 74;
+function tlSize() {
+  const sc = $("tlscroll"), cv = $("tlcv"), w = sc.clientWidth, h = RH + 4 * (LH + 0), dpr = window.devicePixelRatio || 1;
+  $("tlwide").style.cssText = `width:${TLP.BARS * TS.z + 60}px;height:1px;margin-top:-1px`;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px"; }
+  return { w, h, dpr, x0: sc.scrollLeft };
+}
+const cssv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function tlPaint() {
+  if (!TS.st || !TS.cells || $("p-timeline").hidden) return;
+  const s = TS.st, sc = $("tlscroll");
+  if (s.playing && $("tlfol").checked && !TS.drag) {
+    const px = (s.bar + s.s16 / 16) * TS.z;
+    if (px < sc.scrollLeft || px > sc.scrollLeft + sc.clientWidth - 30) sc.scrollLeft = Math.max(0, px - 40);
+  }
+  const { w, h, dpr, x0 } = tlSize(), g = $("tlcv").getContext("2d"), Z = TS.z;
+  const C = { bg: cssv("--s1"), line: cssv("--line"), s2: cssv("--s2"), dim: cssv("--dim"), fg: cssv("--fg"), red: cssv("--red") };
+  const X = (b) => b * Z - x0;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = C.bg; g.fillRect(0, 0, w, h);
+  g.font = "16px 'SLOOP Terminus', monospace"; g.textBaseline = "top";
+  g.fillStyle = C.s2; g.fillRect(0, RH + s.sel * LH, w, LH);
+  const first = Math.max(0, Math.floor(x0 / Z)), last = Math.min(TLP.BARS, Math.ceil((x0 + w) / Z)), ev = Z >= 26 ? 1 : Z >= 13 ? 4 : 8;
+  for (let b = first; b <= last; b++) {
+    const major = b % 4 === 0;
+    if (Z >= 13 || major) { g.fillStyle = major ? C.dim : C.line; g.globalAlpha = major ? 0.45 : 1; g.fillRect(Math.round(X(b)), RH, 1, h - RH); g.globalAlpha = 1; }
+    if (b % ev === 0 && b < TLP.BARS) { g.fillStyle = C.dim; g.fillText(String(b + 1), X(b) + 4, 24); g.fillRect(Math.round(X(b)), 26, 1, 18); }
+  }
+  g.fillStyle = C.line;
+  for (let k = 0; k <= 4; k++) g.fillRect(0, RH + k * LH - 1, w, 1);
+  /* the loop */
+  g.globalAlpha = s.loop ? 1 : 0.35; g.fillStyle = C.fg; g.fillRect(X(s.la), 38, s.ln * Z, 6); g.globalAlpha = 1;
+  if (s.loop) { g.globalAlpha = 0.05; g.fillRect(X(s.la), RH, s.ln * Z, h - RH); g.globalAlpha = 1; }
+  /* the sections */
+  TS.marks.forEach((m, i) => {
+    const nx = TS.marks[i + 1], wd = Math.min(((nx ? nx.bar : TLP.BARS) - m.bar) * Z - 2, g.measureText(TLP.MARKS[m.name]).width + 14);
+    g.fillStyle = TLC[m.name & 3]; g.fillRect(X(m.bar), 0, wd, 20);
+    g.save(); g.beginPath(); g.rect(X(m.bar), 0, wd, 20); g.clip(); g.fillStyle = "#000"; g.fillText(TLP.MARKS[m.name], X(m.bar) + 7, 2); g.restore();
+    g.fillStyle = TLC[m.name & 3]; g.fillRect(Math.round(X(m.bar)), 20, 1, h - 20);
+  });
+  /* the clips */
+  const drag = TS.drag, gone = drag && drag.moved && !drag.copy ? drag.clip : null;
+  const clip = (c, a, n, t, ghost) => {
+    const x = X(a) + 1, y = RH + t * LH + 3, cw = n * Z - 2, ch = LH - 8, on = TS.sel && TS.sel.t === c.t && TS.sel.a === c.a && !ghost;
+    if (x > w || x + cw < 0) return;
+    const mute = TS.mix && TS.mix[t] && TS.mix[t].mute, col = mute ? "#77777f" : TLC[t];
+    g.globalAlpha = ghost ? 0.75 : 1;
+    g.fillStyle = C.bg; g.fillRect(x, y, cw, ch);
+    g.globalAlpha *= 0.34; g.fillStyle = col; g.fillRect(x, y, cw, ch); g.globalAlpha = ghost ? 0.75 : 1;
+    g.fillStyle = on ? C.fg : col; g.fillRect(x, y, cw, 9);
+    if (on) { g.strokeStyle = C.fg; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, cw - 2, ch - 2); }
+    tlClipNotes(g, c, x, y + 13, cw, ch - 17, col, n);
+    g.globalAlpha = 1;
   };
-  mk($("thscreen"), 5, "c", null, (k, v) => { TH.t.c[k] = v; });
-  mk($("thtracks"), 4, "trk", null, (k, v) => { TH.t.trk[k] = v; });
-}
-function thDraw() {
-  const cv = $("thprev"), g = cv.getContext("2d"), th = TH.t;
-  const P = th.c.map((x) => THEME.hex(THEME.shown(x))), T = th.trk.map((x) => THEME.shown(x)), BG = THEME.hex(THEME.shown(th.bg || [0, 0, 0]));
-  const HI = THEME.hex(THEME.shown(THEME.hiOf(th)));
-  const col = (k) => THEME.hex(T[k]), part = (k, f) => THEME.hex(T[k].map((x) => Math.round(x * f)));
-  const sel = 0;
-  g.fillStyle = BG; g.fillRect(0, 0, 240, 240);
-  g.textBaseline = "top";
-  g.font = "bold 12px ui-monospace, monospace";
-  g.fillStyle = P[4]; g.fillText("ANALOG1 SOFT PAD", 4, 4);
-  g.fillStyle = col(sel); g.fillRect(168, 2, 12, 16);
-  g.fillStyle = P[2]; g.fillText("FLT 1/3", 186, 4);
-  g.fillStyle = P[0]; g.fillRect(0, 21, 240, 1);
-  [["CUT", "64", ""], ["RES", "31", "%"], ["ENV", "+12", "st"], ["DRV", "8", ""]].forEach(([l, v, u], c) => {
-    const x = c * 60 + 4;
-    g.font = "bold 11px ui-monospace, monospace"; g.fillStyle = P[2]; g.fillText(l, x, 26);
-    g.font = "bold 22px ui-monospace, monospace"; g.fillStyle = c === 0 ? HI : col(c); g.fillText(v, x, 40);   /* (CUT: being turned) */
-    g.font = "bold 10px ui-monospace, monospace"; g.fillStyle = P[1]; g.fillText(u, x + 2 + g.measureText(v).width * 2.1, 52);
-  });
-  for (let y = 78; y <= 150; y += 18) { g.fillStyle = P[0]; g.fillRect(4, y, 232, 1); }
-  g.strokeStyle = col(sel); g.lineWidth = 2; g.beginPath();
-  for (let x = 4; x <= 236; x++) {
-    const f = (x - 4) / 232, y = 150 - 52 / (1 + Math.pow(f / 0.55, 6)) - 22 * Math.exp(-Math.pow((f - 0.55) / 0.05, 2));
-    if (x === 4) g.moveTo(x, y); else g.lineTo(x, y);
+  for (const c of tlClips(TS.cells)) { if (gone && c.t === gone.t && c.a === gone.a) { g.globalAlpha = 0.25; g.strokeStyle = TLC[c.t]; g.strokeRect(X(c.a) + 1.5, RH + c.t * LH + 3.5, c.n * Z - 3, LH - 9); g.globalAlpha = 1; continue; } clip(c, c.a, c.n, c.t, false); }
+  if (drag && drag.moved && drag.clip) clip(drag.clip, drag.a, drag.n, drag.t, true);
+  /* the cursor, the play head */
+  g.fillStyle = C.fg;
+  if (!s.playing) { g.globalAlpha = 0.9; g.fillRect(Math.round(X(s.cur)), RH, 2, h - RH); g.beginPath(); g.moveTo(X(s.cur) - 5, 30); g.lineTo(X(s.cur) + 7, 30); g.lineTo(X(s.cur) + 1, 38); g.fill(); g.globalAlpha = 1; } else {
+    g.globalAlpha = 0.4; g.fillRect(Math.round(X(s.cur)), RH, 1, h - RH); g.globalAlpha = 1;
+    g.fillStyle = s.rec ? C.red : C.fg; g.fillRect(Math.round(X(s.bar + s.s16 / 16)), 20, 2, h - 20);
   }
-  g.stroke();
-  g.font = "bold 10px ui-monospace, monospace"; g.fillStyle = P[3]; g.fillText("1.2k", 128, 154);
-  for (let i = 0; i < 16; i++) {
-    const x = 4 + i * 14.5, on = [0, 3, 6, 8, 11, 14].includes(i);
-    g.fillStyle = i === 4 ? HI : on ? col(sel) : P[1];   /* (the play head: the accent) */
-    g.fillRect(x, 170, 12, 12);
-    if (!on && i !== 4) { g.fillStyle = BG; g.fillRect(x + 1, 171, 10, 10); }
-  }
-  ["T1", "T2", "T3", "DR"].forEach((l, k) => {
-    const x = 4 + k * 59, lv = [0.8, 0.55, 0.35, 0.9][k];
-    g.fillStyle = part(k, 1 / 3); g.fillRect(x, 202, 52, 10);
-    g.fillStyle = col(k); g.fillRect(x, 202, Math.round(52 * lv), 10);
-    g.fillStyle = part(k, 2 / 3); g.fillRect(x, 214, 52, 2);
-    g.font = "bold 11px ui-monospace, monospace"; g.fillStyle = P[3]; g.fillText(l, x, 222);
-  });
+  $("tlpos").textContent = s.playing ? `${s.bar + 1}.${(s.s16 >> 2) + 1}` : `${s.cur + 1}.1`;
+  const B = (id, on, txt) => { const b = $(id); b.setAttribute("aria-pressed", String(!!on)); if (txt) b.textContent = txt; };
+  B("tlplay", s.playing, s.playing ? "stop" : "play"); B("tlrec", s.rec || s.armed, s.armed && !s.rec ? "play a note" : "rec"); B("tlloop", s.loop);
+  $("tlundo").disabled = !s.undo; $("tlredo").disabled = !s.redo; $("tlpaste").disabled = !s.clip;
+  $("tlmem").textContent = `memory ${s.mem} %${s.unsaved ? ", not saved on the FM-1 yet" : ""}`;
+  if ($("tlend")) $("tlend").textContent = `${s.end} bar${s.end === 1 ? "" : "s"}`;
+  const mk = TS.marks.find((m) => m.bar === s.cur);
+  if (document.activeElement !== $("tlmark")) $("tlmark").value = String(mk ? mk.name : 0);
+  if (dev.dump && document.activeElement !== $("tlbpm")) $("tlbpm").value = String(dev.dump.g[0]);
+  tlNotesPaint();
 }
+function tlClipNotes(g, c, x, y, w, h, col, n) {
+  const drum = c.t === 3, bars = Array.from({ length: c.n }, (_, k) => TS.cells[c.t][c.a + k].h), key = bars.join() + "|" + TS.epoch;
+  if (!TS.nc) TS.nc = new Map();
+  let ns = TS.nc.get(key);
+  if (!ns) {
+    const bs = bars.map((bh) => TLB.decode(bh ? TS.blocks.get(bh) || [] : [], drum));
+    if (drum) { ns = []; bs.forEach((o, b) => o.steps.forEach((st, s) => { for (let l = 0; l < 16; l++) if (TLB.drum.has(st, l)) ns.push([b * 16 + s, 1, l]); })); } else ns = TLB.notes(bs).map((q) => [q.at, q.len, q.note]);
+    if (TS.nc.size > 600) TS.nc.clear();
+    TS.nc.set(key, ns);
+  }
+  let lo = 127, hi = 0;
+  ns.forEach((q) => { lo = Math.min(lo, q[2]); hi = Math.max(hi, q[2]); });
+  if (drum) { lo = 0; hi = 15; } else while (hi - lo < 11) { lo--; hi++; }
+  const u = w / (n * 16), r = h / (hi - lo + 1);
+  g.fillStyle = col;
+  for (let rep = 0; rep * c.n < n; rep++) for (const q of ns) {
+    const a = q[0] + rep * c.n * 16;
+    if (a >= n * 16) continue;
+    g.fillRect(x + a * u, y + h - (q[2] - lo + 1) * r, Math.max(1.5, Math.min(q[1], n * 16 - a) * u - (u > 3 ? 1 : 0)), Math.max(2, Math.min(5, r - 0.5)));
+  }
+}
+
+/* ---- the mouse, a finger */
+function tlHit(e) {
+  const r = $("tlcv").getBoundingClientRect(), x = e.clientX - r.left + $("tlscroll").scrollLeft, y = e.clientY - r.top, b = x / TS.z, k = Math.floor((y - RH) / LH);
+  const bar = Math.max(0, Math.min(TLP.BARS - 1, Math.floor(b)));
+  if (y < 20) return { zone: "marks", b, bar };
+  if (y < RH) return { zone: "ruler", b, bar, loop: y >= 34 && TS.st && b >= TS.st.la - 0.2 && b <= TS.st.la + TS.st.ln + 0.2 };
+  if (k < 0 || k > 3 || !TS.cells) return { zone: "" };
+  const c = tlClipAt(k, bar);
+  return { zone: "lane", t: k, b, bar, clip: c, edge: !!c && c.a + c.n - b < Math.min(0.3, 9 / TS.z + 0.02) };
+}
+$("tlcv").addEventListener("pointerdown", (e) => {
+  if (!TS.st || !TS.cells || e.button) return;
+  const h = tlHit(e);
+  $("tlscroll").focus({ preventScroll: true });
+  $("tlcv").setPointerCapture(e.pointerId);
+  if (h.zone === "marks" || (h.zone === "ruler" && !h.loop)) {
+    if (TS.st.playing) tlAct(() => tlDo(10, ...v14(h.bar))); else tlAct(() => tlDo(5, TS.st.sel, ...v14(h.bar)));
+    TS.drag = { zone: "cur", from: h.bar };
+  } else if (h.zone === "ruler") {
+    const d = Math.abs(h.b - TS.st.la) < 0.35 ? "a" : Math.abs(h.b - TS.st.la - TS.st.ln) < 0.35 ? "e" : "m";
+    TS.drag = { zone: "loop", d, from: h.b, a: TS.st.la, n: TS.st.ln };
+  } else if (h.zone === "lane") {
+    if (h.clip) { TS.sel = { t: h.t, a: h.clip.a }; TS.drag = { zone: h.edge ? "len" : "move", clip: h.clip, from: h.b, t: h.t, a: h.clip.a, n: h.clip.n, copy: e.altKey }; } else { TS.sel = null; TS.drag = { zone: "pan", x: e.clientX, l: $("tlscroll").scrollLeft }; }
+    tlAct(() => tlDo(5, h.t, ...v14(h.bar)));
+    tlLoadNotes();
+  }
+  tlPaint();
+});
+$("tlcv").addEventListener("pointermove", (e) => {
+  if (!TS.cells) return;
+  const h = tlHit(e), d = TS.drag, r = $("tlcv").getBoundingClientRect(), b = (e.clientX - r.left + $("tlscroll").scrollLeft) / TS.z;
+  if (!d) { $("tlcv").style.cursor = h.edge ? "ew-resize" : h.clip ? "grab" : h.loop ? "ew-resize" : "default"; return; }
+  if (d.zone === "pan") { $("tlscroll").scrollLeft = d.l + d.x - e.clientX; return; }
+  if (d.zone === "move") {
+    const k = Math.floor((e.clientY - r.top - RH) / LH), a = Math.max(0, Math.min(TLP.BARS - d.n, d.clip.a + Math.round(b - d.from)));
+    d.copy = e.altKey;
+    d.a = a; d.t = d.clip.t === 3 ? 3 : Math.max(0, Math.min(2, k));
+    d.moved = d.moved || a !== d.clip.a || d.t !== d.clip.t;
+    $("tlcv").style.cursor = d.copy ? "copy" : "grabbing";
+  } else if (d.zone === "len") {
+    d.n = Math.max(1, Math.min(TLP.BARS - d.a, d.clip.n + Math.round(b - d.from)));
+    d.moved = d.n !== d.clip.n;
+  } else if (d.zone === "loop") {
+    const by = Math.round(b - d.from);
+    let a = d.a, n = d.n;
+    if (d.d === "m") a = Math.max(0, Math.min(TLP.BARS - n, a + by));
+    else if (d.d === "e") n = Math.max(1, Math.min(TLP.BARS - a, n + by));
+    else { const x = Math.max(0, Math.min(a + n - 1, a + by)); n += a - x; a = x; }
+    if (a !== TS.st.la || n !== TS.st.ln) { d.moved = true; TS.st.la = a; TS.st.ln = n; }
+  }
+  tlPaint();
+});
+$("tlcv").addEventListener("pointerup", () => {
+  const d = TS.drag;
+  if (!d) return;
+  if (d.zone === "move" && d.moved) {
+    TS.sel = { t: d.t, a: d.a };
+    tlAct(async () => { await tlDo(12, d.clip.t, ...v14(d.clip.a), d.t, ...v14(d.a), d.copy ? 1 : 0); TS.drag = null; tlPaint(); });
+    return;
+  }
+  if (d.zone === "len" && d.moved) { tlAct(async () => { await tlDo(6, 2, d.clip.t, ...v14(d.clip.a), ...v14(d.n - d.clip.n)); TS.drag = null; tlPaint(); }); return; }
+  if (d.zone === "loop") tlAct(() => tlDo(7, ...v14(TS.st.la), ...v14(TS.st.ln), d.moved ? 1 : TS.st.loop ? 0 : 1));
+  TS.drag = null;
+  tlPaint();
+});
+$("tlcv").addEventListener("dblclick", (e) => {
+  const h = tlHit(e);
+  if (h.zone === "lane" && !h.clip) {
+    const end = TS.cells[h.t].findIndex((x, b) => b > h.bar && x.in), n = Math.min(4 - (h.bar & 3), (end < 0 ? TLP.BARS : end) - h.bar);
+    TS.sel = { t: h.t, a: h.bar };
+    tlAct(() => tlDo(11, h.t, ...v14(h.bar), ...v14(Math.max(1, n))));
+  } else if (h.zone === "lane") $("tlnotes").scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+$("tlscroll").addEventListener("scroll", () => tlPaint());
+window.addEventListener("resize", () => tlPaint());
+$("tlscroll").addEventListener("wheel", (e) => {
+  if (!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+  tlZoom(TS.z * (e.deltaY < 0 ? 1.12 : 0.89), e.clientX);
+}, { passive: false });
+function tlZoom(z, cx) {
+  const sc = $("tlscroll"), r = sc.getBoundingClientRect(), px = cx ? cx - r.left : sc.clientWidth / 2, at = (sc.scrollLeft + px) / TS.z;
+  TS.z = Math.max(8, Math.min(120, z));
+  $("tlzoom").value = String(Math.round(TS.z));
+  tlSize();
+  sc.scrollLeft = at * TS.z - px;
+  tlPaint();
+}
+$("tlzoom").addEventListener("input", () => tlZoom(+$("tlzoom").value));
+
+/* ---- buttons and keys */
+const tlKey = (w) => tlAct(() => tlDo(4, w));
+const tlSelCur = () => { if (TS.sel && TS.st && (TS.st.sel !== TS.sel.t || !(tlClipAt(TS.sel.t, TS.st.cur) || {}).n || tlClipAt(TS.sel.t, TS.st.cur).a !== TS.sel.a)) return tlDo(5, TS.sel.t, ...v14(TS.sel.a)); };
+const tlOnClip = (w, after) => tlAct(async () => {
+  const c = TS.sel && tlClipAt(TS.sel.t, TS.sel.a);
+  if (!c) { tlSay("Select a clip first."); return; }
+  if (w !== 4) await tlSelCur();
+  await tlDo(4, w);
+  if (after) after(c);
+  tlLoadNotes(); tlPaint();
+});
+const TLA = {
+  play: () => tlAct(async () => { await rq(req.live(1, 2)); await sleep(30); await tlDo(0); }),
+  rec: () => tlAct(async () => { await rq(req.live(4, 0)); await sleep(30); await tlDo(0); }),
+  loop: () => tlAct(() => tlDo(7, ...v14(TS.st.la), ...v14(TS.st.ln), TS.st.loop ? 0 : 1)),
+  loopsel: () => { const c = TS.sel && tlClipAt(TS.sel.t, TS.sel.a); if (c) tlAct(() => tlDo(7, ...v14(c.a), ...v14(c.n), 1)); else tlSay("Select a clip first."); },
+  undo: () => tlKey(12), redo: () => tlKey(13),
+  dup: () => tlOnClip(2, (c) => { TS.sel = { t: c.t, a: c.a + c.n }; }),
+  split: () => tlOnClip(4), del: () => tlOnClip(3, () => { TS.sel = null; }), copy: () => tlOnClip(0, () => tlSay("Copied.")),
+  paste: () => tlAct(async () => { const at = TS.st.cur; await tlDo(4, 1); if (tlClipAt(TS.st.sel, at)) TS.sel = { t: TS.st.sel, a: at }; tlLoadNotes(); tlPaint(); }),
+  rep: () => tlKey(9), ins: () => tlKey(10), rem: () => tlKey(11),
+};
+Object.entries({ tlplay: "play", tlrec: "rec", tlloop: "loop", tlloopsel: "loopsel", tlundo: "undo", tlredo: "redo", tldup: "dup", tlsplit: "split", tldel: "del", tlcopy: "copy", tlpaste: "paste", tlrep: "rep", tlins: "ins", tlrem: "rem" })
+  .forEach(([id, a]) => $(id).addEventListener("click", TLA[a]));
+$("tlmark").append(...TLP.MARKS.map((n, i) => el("option", { value: String(i), text: n || "none" })));
+$("tlmark").addEventListener("change", () => { const v = +$("tlmark").value; tlAct(() => tlDo(8, ...v14(TS.st.cur), v)); $("tlmark").blur(); });
+$("tlbpm").addEventListener("change", () => { const v = Math.max(40, Math.min(240, +$("tlbpm").value || 120)); tlAct(async () => { await rq(req.set(1, 0, v)); if (dev.dump) dev.dump.g[0] = v; }); });
+const TLK = [["Space", "play or stop"], ["R", "record"], ["Arrows", "move the cursor"], ["Double-click", "new clip"], ["Drag", "move a clip"], ["Alt + drag", "copy a clip"], ["Drag its right edge", "longer, repeating, or shorter"],
+  ["Ctrl or Cmd + D", "duplicate"], ["Ctrl or Cmd + E", "split at the cursor"], ["Ctrl or Cmd + C, V", "copy, paste at the cursor"], ["Delete", "delete"], ["Ctrl or Cmd + Z", "undo"], ["L", "loop the clip"], ["M", "next section name"], ["+ and -", "zoom"], ["Ctrl + wheel", "zoom"]];
+$("tlkeys").append(...TLK.map(([k, d]) => el("div", {}, el("kbd", { text: k }), el("span", { class: "dim", text: d }))));
+document.addEventListener("keydown", (e) => {
+  if (tab !== "timeline" || !TS.st || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== "range" && e.target.type !== "checkbox") return;
+  const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), go = (f) => { e.preventDefault(); e.stopPropagation(); f(); };
+  if (c && k === "z") return go(e.shiftKey ? TLA.redo : TLA.undo);
+  if (c && k === "y") return go(TLA.redo);
+  if (c && k === "d") return go(TLA.dup);
+  if (c && k === "e") return go(TLA.split);
+  if (c && k === "c") return go(TLA.copy);
+  if (c && k === "v") return go(TLA.paste);
+  if (c || e.altKey) return;
+  if (e.key === " ") return go(TLA.play);
+  if ((e.key === "Delete" || e.key === "Backspace") && TS.nsel) return go(tlNoteDel);
+  if (e.key === "Delete" || e.key === "Backspace") return go(TLA.del);
+  if (k === "r") return go(TLA.rec);
+  if (k === "l") return go(TLA.loopsel);
+  if (k === "m") return go(() => tlKey(5));
+  if (k === "+" || k === "=") return go(() => tlZoom(TS.z * 1.25));
+  if (k === "-") return go(() => tlZoom(TS.z / 1.25));
+  const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (mv) go(() => tlAct(async () => {
+    const b = Math.max(0, Math.min(TLP.BARS - 1, TS.st.cur + mv[0] * (e.shiftKey ? 4 : 1))), t = Math.max(0, Math.min(3, TS.st.sel + mv[1]));
+    await tlDo(5, t, ...v14(b));
+    const cl = tlClipAt(t, b);
+    TS.sel = cl ? { t, a: cl.a } : null;
+    const sc = $("tlscroll"), px = b * TS.z;
+    if (px < sc.scrollLeft || px + TS.z > sc.scrollLeft + sc.clientWidth) sc.scrollLeft = px - sc.clientWidth / 3;
+    tlLoadNotes(); tlPaint();
+  }));
+}, true);
+
+/* ---- the notes of the selected clip */
+const NH = 14, DH = 20, NK = 74;
+function tlLoadNotes() {
+  const c = TS.sel && TS.cells && tlClipAt(TS.sel.t, TS.sel.a);
+  $("tlempty").hidden = !!c; $("tlnwrap").hidden = !c; $("tlnlvl").hidden = !c;
+  if (!c) { TS.nt = null; $("tlnhead").textContent = "Notes"; $("tlnhint").textContent = ""; return; }
+  const drum = c.t === 3, bars = Array.from({ length: c.n }, (_, k) => tlBarOf(c.t, c.a + k)), was = TS.nt;
+  TS.nt = { c, drum, bars, raw: bars.map((b) => TLB.encode(b, drum).join()), notes: drum ? null : TLB.notes(bars) };
+  $("tlnhead").textContent = `Track ${c.t + 1}, bars ${c.a + 1}${c.n > 1 ? " to " + (c.a + c.n) : ""}`;
+  $("tlnhint").textContent = drum ? "Click to add or remove a hit." : "Click to add a note, drag it to move it, drag its end for its length, double-click to remove it.";
+  if (!was || was.c.t !== c.t || was.c.a !== c.a) { TS.nsel = null; requestAnimationFrame(() => { if (!drum && TS.nt && TS.nt.notes.length) { const m = TS.nt.notes.reduce((s, n) => s + n.note, 0) / TS.nt.notes.length; $("tlnwrap").scrollTop = (108 - m) * NH - 180; } else if (!drum) $("tlnwrap").scrollTop = (108 - 60) * NH - 180; }); }
+}
+const tlNW = () => Math.max(TS.nt.c.n * 16 * 14, $("tlnwrap").clientWidth - NK - 4) / (TS.nt.c.n * 16);
+const NN = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+function tlNotesPaint() {
+  const nt = TS.nt;
+  if (!nt || $("tlnwrap").hidden) return;
+  const cv = $("tlncv"), dpr = window.devicePixelRatio || 1, u = tlNW(), steps = nt.c.n * 16, w = NK + steps * u, h = nt.drum ? 16 * DH : 97 * NH, s = TS.st;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px"; }
+  const g = cv.getContext("2d"), C = { bg: cssv("--s1"), s2: cssv("--s2"), line: cssv("--line"), dim: cssv("--dim"), fg: cssv("--fg") }, col = TLC[nt.c.t];
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.font = "16px 'SLOOP Terminus', monospace"; g.textBaseline = "middle";
+  g.fillStyle = C.bg; g.fillRect(0, 0, w, h);
+  if (nt.drum) for (let l = 0; l < 16; l++) { if (l & 1) { g.fillStyle = C.s2; g.fillRect(NK, l * DH, w, DH); } g.fillStyle = C.dim; g.fillText(DRUM_LANES[l][1].slice(0, 8), 6, l * DH + DH / 2 + 1); }
+  else for (let n = 108; n >= 12; n--) {
+    const y = (108 - n) * NH, blk = [1, 3, 6, 8, 10].includes(n % 12);
+    if (blk) { g.fillStyle = C.s2; g.fillRect(NK, y, w, NH); }
+    if (n % 12 === 0) { g.fillStyle = C.line; g.fillRect(0, y + NH - 1, w, 1); g.fillStyle = C.dim; g.fillText("C" + (n / 12 - 1), 6, y + NH / 2 + 1); }
+  }
+  for (let i = 0; i <= steps; i++) { g.fillStyle = i % 4 ? C.line : C.dim; g.globalAlpha = i % 16 === 0 ? 0.9 : i % 4 === 0 ? 0.35 : 1; g.fillRect(Math.round(NK + i * u), 0, 1, h); }
+  g.globalAlpha = 1;
+  const AL = [1, 0.4, 0.65, 1];
+  if (nt.drum) nt.bars.forEach((o, b) => o.steps.forEach((st, i) => { for (let l = 0; l < 16; l++) if (TLB.drum.has(st, l)) { const v = TLB.drum.lvl(st, l); g.globalAlpha = AL[v]; g.fillStyle = v === 3 ? C.fg : col; const r = TLB.drum.rat(st, l) + 1, cw = (u - 3) / r; for (let k = 0; k < r; k++) g.fillRect(NK + (b * 16 + i) * u + 2 + k * cw, l * DH + 3, cw - (r > 1 ? 1 : 0), DH - 6); } }));
+  else nt.notes.forEach((n) => { g.globalAlpha = AL[n.lvl]; g.fillStyle = n === TS.nsel ? C.fg : n.lvl === 3 ? C.fg : col; g.fillRect(NK + n.at * u + 1, (108 - n.note) * NH + 1, n.len * u - 2, NH - 2); if (n === TS.nsel && u * n.len > 30) { g.globalAlpha = 1; g.fillStyle = "#000"; g.fillText(NN[n.note % 12] + (Math.floor(n.note / 12) - 1), NK + n.at * u + 5, (108 - n.note) * NH + NH / 2 + 1); } });
+  g.globalAlpha = 1;
+  if (s && s.playing && s.bar >= nt.c.a && s.bar < nt.c.a + nt.c.n) { g.fillStyle = s.rec ? cssv("--red") : C.fg; g.fillRect(NK + ((s.bar - nt.c.a) * 16 + s.s16) * u, 0, 2, h); }
+}
+const tlNHit = (e) => { const r = $("tlncv").getBoundingClientRect(), x = e.clientX - r.left - NK, y = e.clientY - r.top, u = tlNW(), at = x / u; return { at, s: Math.floor(at), row: Math.floor(y / (TS.nt.drum ? DH : NH)), key: x < 0 }; };
+/* quick edits queue up: the FM-1's own version is shown again after the last one */
+function tlEdit() {
+  const s = TS.sess;
+  TS.pend = (TS.pend || 0) + 1;
+  tlAct(async () => { try { await tlPutNotes(s); } finally { if (!--TS.pend && !TS.ndrag) { tlLoadNotes(); tlNotesPaint(); } } });
+}
+async function tlPutNotes(sess) {
+  const nt = TS.nt;
+  if (!nt) return;
+  const mono = !nt.drum && dev.dump && TS.st.sel === nt.c.t && dev.dump.p[37] !== 0;
+  if (!nt.drum) TLB.write(nt.bars, nt.notes, mono);
+  for (let k = 0; k < nt.bars.length; k++) {
+    const d = TLB.encode(nt.bars[k], nt.drum), s = d.join();
+    if (s === nt.raw[k]) continue;
+    const a = await tlrq([9, nt.c.t, ...v14(nt.c.a + k), sess & 127, ...pack7(d)]);
+    if (a[1]) { tlSay(a[1] === 2 ? "No room for more notes: the song's memory is full." : "The FM-1 did not take the notes."); break; }
+    nt.raw[k] = s;
+  }
+  await tlDo(0);
+}
+$("tlncv").addEventListener("pointerdown", (e) => {
+  const nt = TS.nt;
+  if (!nt || e.button) return;
+  const h = tlNHit(e), lvl = +$("tlnlvl").querySelector("select").value;
+  if (h.key || h.s < 0 || h.s >= nt.c.n * 16) return;
+  TS.sess = (TS.sess + 1) & 127;
+  $("tlncv").setPointerCapture(e.pointerId);
+  if (nt.drum) {
+    const st = nt.bars[h.s >> 4].steps[h.s & 15], on = !TLB.drum.has(st, h.row);
+    TS.ndrag = { drum: true, on, lvl };
+    TLB.drum.set(st, h.row, on, lvl);
+  } else {
+    const note = 108 - h.row;
+    let n = nt.notes.find((q) => q.note === note && h.at >= q.at && h.at < q.at + q.len);
+    if (n) TS.ndrag = { n, len: n.at + n.len - h.at < Math.min(0.5, n.len * 0.4), from: h.at, at: n.at, l: n.len, p: note };
+    else { n = { at: h.s, len: 1, note, lvl, rat: 0, vel: 0, acc: 0, slide: 0, leg: 0 }; nt.notes.push(n); TS.ndrag = { n, len: true, from: h.s + 1, at: h.s, l: 1, p: note, fresh: true }; }
+    TS.nsel = n;
+  }
+  tlNotesPaint();
+});
+$("tlncv").addEventListener("pointermove", (e) => {
+  const nt = TS.nt, d = TS.ndrag;
+  if (!nt || !d) return;
+  const h = tlNHit(e), N = nt.c.n * 16;
+  if (d.drum) { if (h.s >= 0 && h.s < N && h.row >= 0 && h.row < 16) TLB.drum.set(nt.bars[h.s >> 4].steps[h.s & 15], h.row, d.on, d.lvl); } else if (d.len) d.n.len = Math.max(1, Math.min(N - d.n.at, d.fresh ? Math.ceil(h.at) - d.at : Math.round(d.l + h.at - d.from)));
+  else { d.n.at = Math.max(0, Math.min(N - d.n.len, d.at + Math.round(h.at - d.from))); d.n.note = Math.max(12, Math.min(108, 108 - h.row)); }
+  tlNotesPaint();
+});
+$("tlncv").addEventListener("pointerup", () => { if (!TS.ndrag) return; TS.ndrag = null; tlEdit(); });
+$("tlncv").addEventListener("dblclick", (e) => { const nt = TS.nt; if (!nt || nt.drum) return; const h = tlNHit(e), n = nt.notes.find((q) => q.note === 108 - h.row && h.at >= q.at && h.at < q.at + q.len); if (n) { TS.nsel = n; tlNoteDel(); } });
+$("tlnlvl").querySelector("select").addEventListener("change", (e) => { if (TS.nsel) { TS.nsel.lvl = +e.target.value; TS.sess = (TS.sess + 1) & 127; tlEdit(); } });
+function tlNoteDel() { if (!TS.nt || !TS.nsel) return; TS.nt.notes = TS.nt.notes.filter((q) => q !== TS.nsel); TS.nsel = null; TS.sess = (TS.sess + 1) & 127; tlEdit(); }
+
+/* ---- songs as files, MIDI */
+const TLRC = { 2: "That is not a song this FM-1 can play.", 3: "Stop the song first.", 4: "The FM-1 could not write its memory.", 5: "The FM-1 has samples in USR4, where the song goes. Press SAVE twice on the FM-1 to replace them (back them up first on the Backup page)." };
+const tlProg = (f) => { $("tlprog").hidden = f == null; if (f != null) $("tlprog").value = f; };
+async function tlImage() {
+  let a = await tlrq([13], { timeout: 6000, retries: 0 });
+  if (a[1]) throw new Error(TLRC[a[1]] || "The song could not be saved.");
+  const out = [];
+  let total = 1;
+  while (out.length < total) {
+    a = await tlrq([14, ...u21(out.length)], { timeout: 1500 });
+    if (a[1]) throw new Error(TLRC[4]);
+    total = r21(a, 5);
+    const d = unpack7(a.slice(8));
+    if (!d.length || r21(a, 2) !== out.length) throw new Error("The song came in pieces that do not fit.");
+    out.push(...d);
+    tlProg(out.length / total);
+  }
+  return Uint8Array.from(out);
+}
+async function tlSend(img) {
+  const words = (img.length - TLP.META) / 4;
+  if (img.length < TLP.META || !Number.isInteger(words) || words > 8191) throw new Error(TLRC[2]);
+  let a = await tlrq([15, ...v14(words)], { timeout: 6000, retries: 0 });
+  if (a[1]) throw new Error(TLRC[a[1]] || TLRC[4]);
+  for (let o = 0; o < img.length; o += 256) {
+    a = await tlrq([16, ...u21(o), ...pack7(img.subarray(o, o + 256))], { timeout: 1500 });
+    if (a[1]) throw new Error(TLRC[4]);
+    tlProg(o / img.length);
+  }
+  a = await tlrq([17, ...u35(crc32(img.subarray(0, TLP.META))), ...u35(crc32(img.subarray(TLP.META))), ...v14(words)], { timeout: 6000, retries: 0 });
+  if (a[1]) throw new Error(TLRC[a[1]] || TLRC[2]);
+}
+const tlStamp = () => new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", ".");
+const tlFile = (fn) => tlAct(async () => { try { await fn(); } catch (e) { tlSay(e.message); sayK("ready"); } finally { tlProg(null); } });
+$("tlsave").addEventListener("click", () => tlFile(async () => {
+  const img = await tlImage();
+  download(`Song ${tlStamp()}.slooptimeline`, { format: "sloop-timeline-song", version: 1, bars: TS.st.end, bpm: dev.dump.g[0], crc: crc32(img), image: b64enc(img) });
+  tlSay("Saved to a file."); await tlDo(0);
+}));
+$("tlkeep").addEventListener("click", () => tlFile(async () => { const a = await tlrq([13], { timeout: 6000, retries: 0 }); tlSay(a[1] ? TLRC[a[1]] : "Saved on the FM-1."); await tlDo(0); }));
+$("tlopen").addEventListener("click", () => $("tlfile").click());
+$("tlfile").addEventListener("change", async () => {
+  const f = $("tlfile").files[0];
+  $("tlfile").value = "";
+  if (!f) return;
+  let img = null;
+  try { const o = JSON.parse(await f.text()); if (o.format === "sloop-timeline-song") { img = b64dec(o.image); if (crc32(img) !== o.crc) img = null; } } catch (e) { img = null; }
+  if (!img) { tlSay("That file is not a timeline song, or it is damaged."); return; }
+  if (TS.st.end && !confirm(`Open "${f.name}"? The song on the FM-1 is replaced. Save it to a file first if you want to keep it.`)) return;
+  tlFile(async () => { await tlSend(img); TS.sel = null; TS.gen = -1; tlSay("Song opened."); needReload = true; await tlDo(0); await tlReadMix(); });
+});
+$("tlmidi").addEventListener("click", () => tlFile(async () => {
+  if (!TS.st.end) { tlSay("The song is empty."); return; }
+  const tracks = TS.cells.map((c, t) => ({ name: TS.mix ? TS.mix[t].name : "", bars: c.slice(0, TS.st.end).map((x) => (x.h ? TLB.decode(TS.blocks.get(x.h) || [], t === 3) : null)) }));
+  downloadBytes(`Song ${tlStamp()}.mid`, tlMidi({ bpm: dev.dump.g[0], marks: TS.marks, tracks }));
+  tlSay("MIDI exported: four tracks, the tempo and the sections.");
+}));
+function tlShow() {
+  document.body.classList.toggle("tl", tlOk());
+  const pt = $("tabs").querySelector('[data-tab="projects"]'), pk = tlOk() ? "tabBackup" : "projects";
+  if (pt.dataset.t !== pk) { pt.dataset.t = pk; setLabel(pt, t(pk)); if (tab === "projects") $("pagetitle").textContent = t(pk); }
+  const bh = $("bkgroup").querySelector("p"), bk = tlOk() ? "tlBkHelp" : "bkHelp";
+  if (bh.dataset.t !== bk) { bh.dataset.t = bk; bh.textContent = t(bk); }
+  document.body.classList.toggle("tlold", !!dev && !!dev.dump && !tlOk());
+  if (tlOk() && dev.dump && (tab === "song" || tab === "sequencer")) { showTab("timeline"); return; }
+  if (tab !== "timeline" || !tlOk() || !dev.dump) return;
+  if (TS.dev !== dev) { Object.assign(TS, { dev, st: null, cells: null, gen: -1, epoch: -1, sel: null, nt: null, mix: null }); TS.blocks.clear(); tlHeads(); tlLoadNotes(); tlAct(tlReadMix); }
+  tlPoll();
+}
+/* ---- the Theme studio (firmware themes.c, editor_tl.c THEMES): it replaces SLOOP's Theme page, reads its theme lines, and works
+   without an FM-1 */
+const ST = { t: TH2.copy(TH2_GALLERY[0].t), from: "SLOOP", scr: "song", grp: "dark", past: [], next: [], base: null, tune: { hue: 0, sat: 0, depth: 0 }, slots: null, shown: 0, dev: null, live: false, sent: "", tm: 0, mine: [], seed: 1 };
+const STC = [["bg", "Background"], ["c4", "Text"], ["hi", "Accent"], ["c2", "Labels"], ["trk0", "Track 1"], ["trk1", "Track 2"], ["trk2", "Track 3"], ["trk3", "Drums"], ["play", "Play head"], ["rec", "Recording"], ["cur", "Cursor"], ["grid", "Grid lines"]];
+const stGet = (t, k) => (k[0] === "c" && k.length === 2 ? t.c[+k[1]] : k.startsWith("trk") ? t.trk[+k[3]] : t[k]);
+const stPut = (t, k, v) => { if (k[0] === "c" && k.length === 2) t.c[+k[1]] = v; else if (k.startsWith("trk")) t.trk[+k[3]] = v; else t[k] = v; };
+const stStore = { get(k, d) { try { return JSON.parse(localStorage.getItem("sloop-tl-" + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem("sloop-tl-" + k, JSON.stringify(v)); } catch (e) { /* no storage: this visit only */ } } };
+ST.mine = stStore.get("themes", []).map((c) => TH2.fromCode(c)).filter(Boolean);
+{ const t = TH2.fromCode(stStore.get("theme", "")); if (t) { ST.t = t; ST.from = ""; } }
+
+/* the FM-1's screens (ui_timeline.c, ui_studio.c, ui_layers.c), drawn as it draws them, through RGB565. sim: a colour vision */
+function stScreen(g, t0, scr, sim) {
+  const T = TH2.full(t0), sh = (c) => THEME.hex(TH2.see(THEME.shown(c), sim)), bgc = T.bg, light = THEME.light(bgc), over = (c, a) => bgc.map((b, k) => b + (c[k] - b) * a);
+  const gray = (v) => (bgc.some((x) => x > 7) ? bgc.map((b) => (light ? b - b * (v / 255) : b + (255 - b) * (v / 255))) : [v, v, v]);
+  const BG = sh(bgc), HI = sh(T.hi), G1 = sh(gray(27)), G2 = sh(gray(56)), G3 = sh(gray(120)), G4 = sh(gray(198)), col = T.trk.map(sh), mid = T.trk.map((c) => sh(over(c, 2 / 3))), dim = T.trk.map((c) => sh(over(c, 1 / 3)));
+  const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.max(0, Math.round(w)), Math.round(h)); };
+  const tx = (s, x, y, c, big, al) => { g.font = `bold ${big ? 32 : 16}px "SLOOP Terminus", ui-monospace, monospace`; g.textBaseline = "top"; g.fillStyle = c; const w = s.length * (big ? 16 : 8); g.fillText(s, al === 1 ? x - w / 2 : al === 2 ? x - w : x, y); };
+  const dial = (cx, cy, v, k) => { g.lineWidth = 3; g.lineCap = "butt"; const a0 = Math.PI * 0.75, a = a0 + Math.PI * 1.5 * v; g.strokeStyle = dim[k]; g.beginPath(); g.arc(cx, cy, 9.5, a0, a0 + Math.PI * 1.5); g.stroke(); g.strokeStyle = col[k]; g.beginPath(); g.arc(cx, cy, 9.5, a0, a); g.stroke(); g.lineWidth = 1; g.strokeStyle = HI; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + 7 * Math.cos(a), cy + 7 * Math.sin(a)); g.stroke(); R(HI, cx - 1, cy - 1, 3, 3); };
+  const dials = (l, v, r) => l.forEach((s, k) => { dial(30 + 60 * k, 196, r[k], k); tx(s, 30 + 60 * k, 208, G3, false, 1); tx(v[k], 30 + 60 * k, 224, G4, false, 1); });
+  R(BG, 0, 0, 240, 240);
+  if (scr === "arrange") {
+    tx("ARRANGE", 4, 2, col[2], true); tx("BAR 14", 126, 18, G3); R(G1, 0, 38, 240, 1);
+    ["COPY", "PASTE", "DUPE", "DELETE", "SPLIT", "MARK", "< MARK", "MARK >", "LOOP", "REPEAT", "INSERT", "REMOVE", "UNDO", "REDO", "START", "END"].forEach((s, i) => {
+      const x = 2 + (i % 4) * 60, y = 42 + (i >> 2) * 36, on = i === 8;
+      R(on ? HI : G1, x, y, 56, 32); if (!on) R(dim[i >> 2], x, y, 56, 3); tx(s, x + 28, y + 9, on ? BG : i === 13 ? G2 : col[i >> 2], false, 1);
+    });
+    dials(["LOOP AT", "BARS", "SWING", "BPM"], ["13", "8", "12", "112"], [0.06, 0.25, 0.12, 0.36]);
+    return;
+  }
+  if (scr === "mixer") {
+    tx("112", 4, 4, G4, true); tx("BPM", 56, 20, G3); R(G3, 104, 7, 12, 12); tx("STOP", 122, 5, G3); [0, 1, 2, 3].forEach((k) => R(G2, 104 + k * 9, 26, 7, 7)); tx("MIXER", 236, 5, G3, false, 2); R(G1, 0, 39, 240, 1);
+    [["808 BOOM", "ANALOG", 0.8], ["RHODES", "DIGITAL", 0.7], ["LOFI FLUTE", "SAMPLE", 0.6], ["808", "DRUMS", 0.75]].forEach(([a, b, l], k) => {
+      const y = 40 + k * 36, sel = k === 2;
+      R(sel ? col[k] : dim[k], 2, y + 3, 26, 30); tx(String(k + 1), 11, y + 10, sel ? BG : col[k]); tx(a, 34, y + 1, sel ? HI : G4); if (a.length < 11) tx(b, 40 + a.length * 8, y + 1, sel ? col[k] : G3);
+      for (let j = 0; j < 16; j++) { const on = (j * 7 + k * 5) % 11 < 6; R(on ? (sel ? col[k] : dim[k]) : G1, 34 + j * 10, y + 21, 8, 9); if (on && !sel) R(col[k], 34 + j * 10, y + 21, 8, 2); }
+      R(G1, 198, y + 23, 38, 5); R(sel ? col[k] : G3, 198, y + 23, 38 * l, 5);
+    });
+    dials(["SWING", "LEVEL", "FILTER", "PAN"], ["12", "61", "OFF", "0"], [0.12, 0.61, 0.5, 0.5]);
+    return;
+  }
+  if (scr === "sound") {
+    const P = T.c.map(sh);
+    R(HI, 4, 4, 9, 9); tx("112", 46, 2, HI); R(col[0], 170, 1, 12, 17); tx("1", 172, 2, BG); R(P[0], 0, 20, 240, 1);
+    [["CUT", "64", ""], ["RES", "31", "%"], ["ENV", "+12", ""], ["DRV", "8", ""]].forEach(([l, v, u], c) => { const x = c * 60 + 4; if (c) R(P[0], c * 60, 26, 1, 42); tx(l, x, 26, P[2]); tx(v, x, 44, c === 1 ? HI : col[c]); tx(u, x + 6 + v.length * 8, 44, P[1]); });
+    for (let y = 92; y <= 180; y += 22) R(P[0], 4, y, 232, 1);
+    g.strokeStyle = col[0]; g.lineWidth = 2; g.beginPath();
+    for (let x = 4; x <= 236; x++) { const f = (x - 4) / 232, y = 180 - 78 / (1 + (f / 0.55) ** 6) - 24 * Math.exp(-(((f - 0.55) / 0.05) ** 2)); if (x === 4) g.moveTo(x, y); else g.lineTo(x, y); }
+    g.stroke(); R(P[0], 0, 201, 240, 1);
+    for (let i = 0; i < 16; i++) R([0, 3, 6, 8, 11, 14].includes(i) ? col[0] : P[1], 6 + i * 14 + (i >> 2) * 4, [0, 3, 6, 8, 11, 14].includes(i) ? 204 : 212, 2, [0, 3, 6, 8, 11, 14].includes(i) ? 9 : 1);
+    tx("ANALOG", 18, 222, P[4]); tx("808 BOOM", 76, 222, P[3]); tx("EDIT 1/4", 236, 222, P[2], false, 2);
+    return;
+  }
+  const rec = scr === "rec", play = scr !== "song", px = 16 + 7.6 * 14;
+  tx(play ? "8.3" : "10.1", 4, 1, rec ? sh(T.rec) : HI, true);
+  if (rec) { g.fillStyle = sh(T.rec); g.beginPath(); g.arc(98, 11, 6, 0, 7); g.fill(); } else if (play) { g.fillStyle = HI; g.beginPath(); g.moveTo(92, 4); g.lineTo(104, 11); g.lineTo(92, 18); g.fill(); } else R(G3, 92, 5, 12, 12);
+  [0, 1, 2, 3].forEach((k) => R(play && k === 2 ? HI : G2, 92 + k * 5, 24, 4, 4));
+  tx("112 BPM", 236, 1, G4, false, 2); tx(rec ? "RECORDING" : play ? "PLAYING" : "OF 28 BARS", 236, 17, rec ? sh(T.rec) : G3, false, 2);
+  const X = (b) => 16 + b * 14, flag = (b, s, k) => { R(col[k], X(b), 34, s.length * 8 + 4, 13); tx(s, X(b) + 2, 33, BG); };
+  flag(0, "INTRO", 1); flag(4, "VERSE", 2); flag(12, "DROP", 3); tx("9", X(8) + 2, 32, G3); R(G2, X(8), 40, 1, 7);
+  R(HI, X(4), 47, 112, 3);
+  const CL = [[[4, 4], [8, 4], [12, 4]], [[0, 8], [12, 4]], [[8, 4], [12, 4]], [[4, 4], [8, 4], [12, 4]]], sel = rec ? 2 : 2;
+  const seed = (n) => { let x = Math.sin(n * 12.9898) * 43758.5453; x -= Math.floor(x); return x; };
+  for (let k = 0; k < 4; k++) {
+    const y = 50 + k * 29, on = k === sel;
+    if (on) R(sh(gray(15)), 16, y, 224, 28);
+    if (T.lines) for (let b = 0; b <= 16; b++) if (T.lines === 2 || b % 4 === 0) R(sh(T.grid), X(b), y, 1, 28);
+    R(sh(T.grid), 0, y + 28, 240, 1);
+    for (const [a, n0] of CL[k]) {
+      if (rec && k === 2 && a >= 8) continue;
+      const mine = on && a === 8 && !play, n = n0, body = T.clip === 2 ? BG : T.clip === 1 ? dim[k] : on ? mid[k] : dim[k], ink = T.clip === 2 ? col[k] : T.clip === 1 ? (on ? sh(T.c[4]) : col[k]) : on ? BG : col[k];
+      R(body, X(a) + 1, y + 1, n * 14 - 1, 26);
+      if (T.clip === 2) { R(col[k], X(a) + 1, y + 26, n * 14 - 1, 1); R(col[k], X(a) + 1, y + 1, 1, 26); R(col[k], X(a + n) - 1, y + 1, 1, 26); }
+      R(mine ? HI : col[k], X(a) + 1, y + 1, n * 14 - 1, 4);
+      if (!T.notes) continue;
+      for (let s = 0; s < n * 8; s++) {
+        const r = seed((a % 4) * 8 + (s % 32) + k * 100 + 7);
+        if (k === 3) { if (s % 2 === 0) R(ink, X(a) + 1 + s * 1.75, y + 15, 2, 2); if (r > 0.6) R(ink, X(a) + 1 + s * 1.75, y + 23 - Math.round(r * 9) % 3 * 3, 2, 2); } else if (k === 1) { if (s % 8 === 0) R(ink, X(a) + 1 + s * 1.75, y + 21 - ((s / 8) * 5) % 13, 13, 2); } else if (r > 0.42) R(ink, X(a) + 1 + s * 1.75, y + 23 - Math.round(r * 24 - 8), r > 0.8 ? 5 : 2, 2);
+      }
+    }
+    if (rec && k === 2) { R(mid[2], X(4) + 1, y + 1, px - X(4), 26); R(sh(T.rec), X(4) + 1, y + 1, px - X(4), 4); for (let s = 0; s < 26; s++) { const r = seed(s + 55); if (r > 0.4) R(BG, X(4) + 2 + s * 1.75, y + 23 - Math.round(r * 22 - 6), 3, 2); } }
+    if (on && !play) { const c = sh(T.cur), x = X(9); R(c, x, y, 14, 1); R(c, x, y + 27, 14, 1); R(c, x, y, 1, 28); R(c, x + 13, y, 1, 28); }
+    R(rec && on ? sh(T.rec) : on ? col[k] : dim[k], 0, y, 14, 27); tx(String(k + 1), 3, y + 6, on ? BG : col[k]);
+  }
+  if (play) R(sh(rec ? T.rec : T.play), px, 50, 2, 116);
+  tx("LOFI FLUTE", 4, 167, col[2]); tx(rec ? "BARS 5-8" : "BARS 9-12", 236, 167, G3, false, 2);
+  dials(["MOVE", "LENGTH", "COPIES", "ZOOM"], [rec ? "BAR 5" : "BAR 9", "4", "0", "16"], [0.05, 0.13, 0, 0.4]);
+}
+/* a theme in a glance: its background, a few clips in its tracks' colours */
+function stChip(cv, t0) {
+  cv.width = 112; cv.height = 62;
+  const g = cv.getContext("2d"), T = TH2.full(t0), sh = (c) => THEME.hex(THEME.shown(c)), over = (c, a) => sh(T.bg.map((b, k) => b + (c[k] - b) * a));
+  g.fillStyle = sh(T.bg); g.fillRect(0, 0, 112, 62);
+  [[[8, 40], [50, 54]], [[24, 62]], [[8, 26], [62, 42]], [[36, 68]]].forEach((cl, k) => cl.forEach(([x, w]) => {
+    const y = 9 + k * 12;
+    if (T.clip === 2) { g.strokeStyle = sh(T.trk[k]); g.strokeRect(x + 0.5, y + 0.5, w - 1, 8); } else { g.fillStyle = over(T.trk[k], T.clip === 1 ? 0.33 : 0.6); g.fillRect(x, y, w, 9); }
+    g.fillStyle = sh(T.trk[k]); g.fillRect(x, y, w, 3);
+  }));
+  g.fillStyle = sh(T.play); g.fillRect(74, 4, 2, 54);
+}
+
+/* ---- the edits: each a step back */
+function stSet(t, from = "", merge = "") {
+  if (!merge || ST.merge !== merge) { ST.past.push([TH2.copy(ST.t), ST.from]); if (ST.past.length > 60) ST.past.shift(); }
+  ST.merge = merge; ST.next = [];
+  ST.t = TH2.full(TH2.copy(t)); ST.from = from;
+  if (merge !== "tune") stTune0();
+  stRender();
+}
+function stTune0() { ST.base = null; ST.tune = { hue: 0, sat: 0, depth: 0 }; $("tstune").querySelectorAll("input").forEach((i) => { i.value = 0; }); }
+function stStep(a, b) { const x = a.pop(); if (!x) return; b.push([TH2.copy(ST.t), ST.from]); [ST.t, ST.from] = x; ST.merge = ""; stTune0(); stRender(); }
+function stGal(box, list, pick, cur) {
+  box.replaceChildren(...list.map((x, i) => {
+    const cv = el("canvas"), b = el("button", { type: "button", "aria-pressed": String(!!cur(x, i)), title: x.name }, cv, el("span", { text: x.name || "NO NAME" }));
+    stChip(cv, x.t); b.addEventListener("click", () => pick(x, i)); return b;
+  }));
+}
+const STI = { text: "Text", labels: "Labels", accent: "Accent", play: "Play head", rec: "Recording", cur: "Cursor", trk0: "Track 1", trk1: "Track 2", trk2: "Track 3", trk3: "Drums" };
+function stRender() {
+  const t = ST.t, g = $("tscv").getContext("2d"), sim = $("tssee").value;
+  g.imageSmoothingEnabled = false;
+  stScreen(g, t, ST.scr, sim);
+  $("tsscr").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === ST.scr)));
+  $("tsgrp").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === ST.grp)));
+  stGal($("tsgal"), TH2_GALLERY.filter((x) => x.group === ST.grp), (x) => stSet(x.t, x.name), (x) => ST.from === x.name);
+  stGal($("tsmine"), ST.mine.map((m) => ({ name: m.name, t: m })), (x) => stSet(x.t, "mine:" + TH2.code(x.t)), (x) => TH2.code(x.t) === TH2.code(t));
+  if (!ST.mine.length) $("tsmine").append(el("p", { class: "dim", text: "None yet." }));
+  $("tscols").querySelectorAll(".tsc").forEach((d) => {
+    const v = THEME.hex(stGet(t, d.dataset.k)), [c, x] = d.querySelectorAll("input");
+    if (document.activeElement !== c) c.value = v; if (document.activeElement !== x) x.value = v;
+  });
+  const is = TH2.issues(t), low = new Set(is.map((x) => ({ text: "c4", labels: "c2", accent: "hi" }[x.key] || x.key)));
+  $("tscols").querySelectorAll(".tsc").forEach((d) => d.classList.toggle("low", low.has(d.dataset.k)));
+  $("tsread").replaceChildren(...(is.length ? is.slice(0, 5).map((x) => el("li", { text: x.key === "near" ? `${STI["trk" + x.i]} and ${STI["trk" + x.j]} look alike.` : `${STI[x.key]} is hard to read: ${x.now.toFixed(1)} to 1, it needs ${x.want}.` })) : [el("li", { class: "ok", text: "Everything is easy to read." })]));
+  $("tsfix").hidden = !is.length;
+  const seg = (id, v) => $(id).querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.v === v)));
+  seg("tsclip", t.clip); seg("tslines", t.lines); $("tsnotes").checked = !!t.notes;
+  if (document.activeElement !== $("tsname")) $("tsname").value = t.name || "";
+  if (document.activeElement !== $("tscode")) $("tscode").value = TH2.code(t);
+  $("tsundo").disabled = !ST.past.length; $("tsredo").disabled = !ST.next.length;
+  stStore.set("theme", TH2.code(t));
+  stSkin(); stSlots(); stTry();
+}
+/* this editor in the theme's colours */
+function stSkin() {
+  const on = $("tsskin").checked, r = document.documentElement.style, T = TH2.full(ST.t), t = T.c[4], m = (f) => THEME.hex(TH2.mix(T.bg, t, f));
+  const V = { "--bg": THEME.hex(T.bg), "--s1": m(0.045), "--s2": m(0.11), "--s3": m(0.24), "--line": m(0.15), "--dim": THEME.hex(TH2.reach(TH2.mix(T.bg, t, 0.5), T.bg, 4.5)), "--fg2": m(0.8), "--fg": THEME.hex(t), "--red": THEME.hex(TH2.reach(T.rec, T.bg, 3.5)), "--t1": THEME.hex(T.trk[0]), "--t2": THEME.hex(T.trk[1]), "--t3": THEME.hex(T.trk[2]), "--t4": THEME.hex(T.trk[3]) };
+  for (const k of Object.keys(V)) if (on) r.setProperty(k, V[k]); else r.removeProperty(k);
+  document.body.classList.toggle("skin", on); document.body.classList.toggle("skinlight", on && THEME.light(T.bg));
+  r.setProperty("color-scheme", on && THEME.light(T.bg) ? "light" : "dark");
+  T.trk.forEach((c, k) => { TLC[k] = on ? THEME.hex(c) : ["#287cff", "#1ecc70", "#ffc618", "#ff621a"][k]; });
+  stStore.set("skin", on);
+}
+
+/* ---- the FM-1: tried as it is edited, kept in one of eight places */
+function stTry() {
+  if (!ST.live || !tlOk()) return;
+  clearTimeout(ST.tm);
+  ST.tm = setTimeout(() => { const c = TH2.code(ST.t); if (c === ST.sent || !tlOk()) return; ST.sent = c; thrq([3, ...pack7(TH2.encode(ST.t))], { key: "try", quiet: true }).then((a) => { if (a[1]) ST.sent = ""; }).catch(() => { ST.sent = ""; }); }, 60);
+}
+async function stReadSlots() {
+  const r = new Reader(await thrq([0])), out = [];
+  r.b();
+  const n = r.b();
+  ST.shown = r.b();
+  for (let k = 0; k < n; k++) out.push({ used: r.b(), name: r.s(), t: null });
+  for (let k = 0; k < n; k++) if (out[k].used) { const a = await thrq([1, k]); out[k].t = TH2.decode(Uint8Array.from(unpack7(a.slice(3)))); }
+  ST.slots = out;
+  stSlots();
+}
+function stSlots() {
+  const ok = tlOk(), box = $("tsslots");
+  $("tsdev").textContent = ok ? "Eight places on the FM-1. HOME held, COLOR walks through them." : dev && dev.info ? "This FM-1 runs another version of SLOOP. Install SLOOP TIMELINE to keep themes on it." : "Connect the FM-1 to keep up to eight themes on it. You can make and share themes without it.";
+  $("tslive").disabled = !ok;
+  if (!ok || !ST.slots) { box.replaceChildren(); return; }
+  box.replaceChildren(...ST.slots.map((s, k) => {
+    const cv = el("canvas"), d = el("div", { class: "tsslot" + (ST.shown === k + 1 ? " on" : "") }, cv, el("b", { text: `${k + 1}  ${s.used ? s.name || "NO NAME" : "empty"}` }));
+    if (s.t) stChip(cv, s.t); else { cv.width = 112; cv.height = 62; }
+    const B = (x, fn, cls) => { const b = el("button", { type: "button", text: x, class: cls || "" }); b.addEventListener("click", fn); return b; };
+    d.append(el("div", { class: "row" }, B(s.used ? "replace" : "put here", () => stKeep(k), s.used ? "" : "pri"), ...(s.used ? [B("show", () => stShow(16 + k)), B("edit", () => stSet(s.t, "")), B("x", () => stDrop(k), "warn")] : [])));
+    return d;
+  }));
+}
+const STRC = { 2: "The FM-1 refused it: make it readable first.", 3: "Stop the song first, then try again.", 4: "The FM-1 could not write its memory." };
+const stSay = (s) => { lastKey = null; $("status").textContent = s; $("status").classList.remove("err"); };
+function stKeep(k) {
+  if (TH2.issues(ST.t).some((x) => x.key === "text" || x.key === "accent") && !THEME.readable(ST.t)) { stSay(STRC[2]); return; }
+  op(async () => { const a = await thrq([2, k, ...pack7(TH2.encode(ST.t))], { timeout: 2500, retries: 0 }); if (!a[1]) await thrq([5, 16 + k]); stSay(a[1] ? STRC[a[1]] || STRC[2] : `Theme ${ST.t.name || k + 1} is on the FM-1.`); ST.live = false; $("tslive").checked = false; await stReadSlots(); });
+}
+const stShow = (v) => op(async () => { await thrq([5, v]); await stReadSlots(); });
+const stDrop = (k) => op(async () => { const a = await thrq([2, k], { timeout: 2500, retries: 0 }); if (a[1]) stSay(STRC[a[1]]); await stReadSlots(); });
+
+/* ---- the controls */
+$("tsscr").append(...[["song", "timeline"], ["play", "playing"], ["rec", "recording"], ["arrange", "arrange"], ["mixer", "mixer"], ["sound", "sound"]].map(([v, x]) => el("button", { type: "button", "data-v": v, text: x })));
+$("tsgrp").append(...[["dark", "dark"], ["light", "light"], ["color", "bold"], ["access", "easy to see"]].map(([v, x]) => el("button", { type: "button", "data-v": v, text: x })));
+$("tsscr").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { ST.scr = b.dataset.v; stRender(); } });
+$("tsgrp").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { ST.grp = b.dataset.v; stRender(); } });
+$("tscols").append(...STC.map(([k, n]) => {
+  const c = el("input", { type: "color", "aria-label": n }), x = el("input", { type: "text", maxlength: "7", spellcheck: "false", "aria-label": n + " as a hex code" }), d = el("div", { class: "tsc", "data-k": k }, c, el("span", { text: n }), x);
+  const put = (v) => { const t = TH2.copy(ST.t); stPut(t, k, v); if (k === "bg" || k === "c4") t.c = TH2.ramp(t.c[4], t.bg); stSet(t, "", "col" + k); };
+  c.addEventListener("input", () => put(THEME.unhex(c.value)));
+  c.addEventListener("change", () => { ST.merge = ""; });
+  x.addEventListener("change", () => { const v = THEME.unhex(x.value); if (v) put(v); ST.merge = ""; x.blur(); stRender(); });
+  return d;
+}));
+$("tstune").querySelectorAll("input").forEach((i) => {
+  i.addEventListener("input", () => { if (!ST.base) ST.base = TH2.copy(ST.t); ST.tune[i.dataset.k] = i.dataset.k === "hue" ? +i.value : +i.value / 100; const b = ST.base, tn = ST.tune; stSet(TH2.tune(b, tn), "", "tune"); ST.base = b; ST.tune = tn; });
+});
+let stMode = "dark";
+$("tsmode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; stMode = b.dataset.v; $("tsmode").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
+$("tsbuild").addEventListener("click", () => stSet({ ...TH2.from(THEME.unhex($("tsone").value), stMode), name: ST.t.name }));
+$("tsrnd").addEventListener("click", () => { const h = Math.random() * 360, sp = [30, 60, 90, 110, 140][Math.floor(Math.random() * 5)], t = TH2.from(TH2.rgb([h, 0.55 + Math.random() * 0.4, 0.55]), Math.random() < 0.7 ? "dark" : "light", sp); t.clip = Math.floor(Math.random() * 3); t.name = "SURPRISE"; stSet(t); });
+$("tsflip").addEventListener("click", () => stSet(TH2.flip(ST.t)));
+$("tsramp").addEventListener("click", () => { const t = TH2.copy(ST.t); t.c = TH2.ramp(t.c[4], t.bg); stSet(t); });
+$("tsswap").addEventListener("click", () => { const t = TH2.copy(ST.t); t.trk = [t.trk[3], t.trk[0], t.trk[1], t.trk[2]]; if (Math.random() < 0.5) [t.trk[1], t.trk[2]] = [t.trk[2], t.trk[1]]; stSet(t); });
+$("tsharm").addEventListener("change", () => { const v = $("tsharm").value; $("tsharm").value = ""; if (v === "") return; const t = TH2.copy(ST.t), [h, s, l] = TH2.hsl(t.trk[0]); t.trk = [0, 1, 2, 3].map((k) => (+v ? TH2.rgb([(h + +v * k) % 360, s, l]) : TH2.rgb([h, s * [1, 0.7, 0.9, 0.5][k], Math.max(0.2, Math.min(0.85, l + [0, 0.17, -0.14, 0.26][k]))]))); stSet(t); });
+$("tsfix").addEventListener("click", () => stSet(TH2.fix(ST.t)));
+$("tsclip").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) stSet({ ...ST.t, clip: +b.dataset.v }); });
+$("tslines").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) stSet({ ...ST.t, lines: +b.dataset.v }); });
+$("tsnotes").addEventListener("change", () => stSet({ ...ST.t, notes: $("tsnotes").checked ? 1 : 0 }));
+$("tssee").addEventListener("change", stRender);
+$("tsundo").addEventListener("click", () => stStep(ST.past, ST.next));
+$("tsredo").addEventListener("click", () => stStep(ST.next, ST.past));
+$("tsname").addEventListener("input", () => { ST.t.name = THEME.cleanName($("tsname").value); $("tscode").value = TH2.code(ST.t); stStore.set("theme", TH2.code(ST.t)); });
+$("tsname").addEventListener("change", () => { $("tsname").value = ST.t.name; });
+$("tsskin").checked = !!stStore.get("skin", false);
+$("tsskin").addEventListener("change", () => { stSkin(); if (TS.st) { tlHeads(); tlPaint(); } });
+$("tslive").addEventListener("change", () => { ST.live = $("tslive").checked; ST.sent = ""; if (ST.live) stTry(); else if (tlOk()) thrq([4]).catch(() => {}); });
+const stMineSave = () => stStore.set("themes", ST.mine.map((m) => TH2.code(m)));
+$("tskeep").addEventListener("click", () => { const c = TH2.code(ST.t), i = ST.mine.findIndex((m) => m.name && m.name === ST.t.name); if (i >= 0) ST.mine[i] = TH2.copy(ST.t); else ST.mine.unshift(TH2.copy(ST.t)); ST.from = "mine:" + c; stMineSave(); stRender(); });
+$("tsmine").addEventListener("contextmenu", (e) => { const b = e.target.closest("button"); if (!b) return; e.preventDefault(); ST.mine.splice([...$("tsmine").children].indexOf(b), 1); stMineSave(); stRender(); });
+$("tsmine").addEventListener("keydown", (e) => { const b = e.target.closest("button"); if (b && e.key === "Delete") { ST.mine.splice([...$("tsmine").children].indexOf(b), 1); stMineSave(); stRender(); } });
+$("tscopy").addEventListener("click", async () => { const s = TH2.code(ST.t); try { await navigator.clipboard.writeText(s); } catch (e) { $("tscode").value = s; $("tscode").select(); document.execCommand && document.execCommand("copy"); } stSay("Theme line copied."); });
+$("tscode").addEventListener("focus", () => $("tscode").select());
+$("tscode").addEventListener("input", () => { const t = TH2.fromCode($("tscode").value); if (t) { stSet(t); stSay("Theme read."); } });
+$("tsfile").addEventListener("click", () => downloadBytes(`${ST.t.name || "THEME"}.slooptheme`, new TextEncoder().encode(TH2.code(ST.t) + "\n")));
+$("tsload").addEventListener("click", () => $("tsloadf").click());
+$("tsloadf").addEventListener("change", async () => { const f = $("tsloadf").files[0]; $("tsloadf").value = ""; const t = f && TH2.fromCode(await f.text()); if (t) stSet(t); else stSay("That file holds no SLOOP theme."); });
+async function stPicture(f) {
+  try {
+    const b = await createImageBitmap(f), k = 96 / Math.max(b.width, b.height), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k));
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(b, 0, 0, c.width, c.height);
+    const t = TH2.fromPicture(g.getImageData(0, 0, c.width, c.height).data);
+    if (t) stSet(t); else stSay("No colours found in that picture.");
+  } catch (e) { stSay("That picture could not be read."); }
+}
+$("tspic").addEventListener("click", () => $("tspicf").click());
+$("tspicf").addEventListener("change", () => { const f = $("tspicf").files[0]; $("tspicf").value = ""; if (f) stPicture(f); });
+["dragover", "dragleave", "drop"].forEach((n) => $("tsdrop").addEventListener(n, (e) => { e.preventDefault(); $("tsdrop").classList.toggle("over", n === "dragover"); if (n === "drop" && e.dataTransfer.files[0]) stPicture(e.dataTransfer.files[0]); }));
 function renderTheme() {
-  thBuild();
-  const sel = $("thfrom"), keep = TH.from;
-  sel.replaceChildren(el("option", { value: "", text: "—" }), ...THEME.BUILTIN.map(([n], i) => el("option", { value: String(i), text: n })));
-  sel.value = keep;
-  $("thname").value = TH.t.name;
-  [...$("thscreen").querySelectorAll("label")].forEach((lb, k) => {
-    lb.querySelector("span").textContent = `${k + 1} ${t(TH_SCREEN[k])}`;
-    lb.querySelector("input").value = THEME.hex(TH.t.c[k]);
-  });
-  [...$("thtracks").querySelectorAll("label")].forEach((lb, k) => {
-    lb.querySelector("span").textContent = k < 3 ? `T${k + 1}` : t("thT4");
-    lb.querySelector("input").value = THEME.hex(TH.t.trk[k]);
-  });
-  $("thbg").value = THEME.hex(TH.t.bg || [0, 0, 0]);
-  $("thacc").value = THEME.hex(THEME.hiOf(TH.t));
-  const pb = THEME.problems(TH.t), readable = !pb.val && !pb.acc;
-  $("thdarkbar").hidden = readable;
-  $("thdark").textContent = readable ? "" : t(pb.val && pb.acc ? "thDarkBoth" : pb.val ? "thDark" : "thDarkAcc");
-  $("thscreen").querySelectorAll("input")[4].classList.toggle("thbad", pb.val);
-  $("thacc").classList.toggle("thbad", pb.acc);
-  $("thnodev").hidden = !!dev;
-  $("thold").hidden = !dev || !dev.info || thOk();
-  $("thsend").disabled = !thOk();                     /* (an unreadable theme: Send says why, Fix next to it) */
-  $("thstate").textContent = !thOk() || TH.sent === null ? "" : TH.sent === THEME.code(TH.t) ? t("thStSent") : t("thStNew");
-  $("thread").disabled = !thOk();
-  $("thremove").disabled = !thOk();
-  $("thcode").value = THEME.code(TH.t);
-  $("thpaste").placeholder = t("thPasteHint");
-  thDraw();
+  if (tlOk() && dev.dump && ST.dev !== dev) { ST.dev = dev; ST.slots = null; op(stReadSlots); }
+  stRender();
 }
-$("thfrom").addEventListener("change", () => {
-  const v = $("thfrom").value;
-  if (v === "") return;
-  const name = TH.t.name, bg = TH.t.bg, hi = THEME.hiOf(TH.t);
-  TH.t = THEME.builtin(+v);
-  TH.t.name = name;
-  TH.t.bg = bg || [0, 0, 0];                           /* (a palette: the screen's five; the background and accent stay;
-                                                          on a light background the palette the other way round) */
-  TH.t.hi = hi;
-  if (THEME.light(TH.t.bg)) TH.t.c.reverse();
-  TH.from = v;
-  renderTheme();
-});
-$("thname").addEventListener("input", () => { TH.t.name = THEME.cleanName($("thname").value); $("thcode").value = THEME.code(TH.t);
-  $("thstate").textContent = !thOk() || TH.sent === null ? "" : TH.sent === THEME.code(TH.t) ? t("thStSent") : t("thStNew"); });
-$("thname").addEventListener("change", () => renderTheme());
-$("thbg").addEventListener("input", () => { TH.t.bg = THEME.unhex($("thbg").value); TH.from = ""; renderTheme(); });
-$("thacc").addEventListener("input", () => { TH.t.hi = THEME.unhex($("thacc").value); renderTheme(); });
-$("thbgblack").addEventListener("click", () => { TH.t.bg = [0, 0, 0]; renderTheme(); });
-$("thinvert").addEventListener("click", () => { TH.t = THEME.invert(TH.t); TH.from = ""; renderTheme(); });
-$("thfix").addEventListener("click", () => { TH.t = THEME.fix(TH.t); renderTheme(); });
-$("thramp").addEventListener("click", () => { TH.t.c = THEME.ramp(THEME.unhex($("thbase").value), TH.t.bg); TH.from = ""; renderTheme(); });
-$("thcopy").addEventListener("click", async () => {
-  const s = THEME.code(TH.t);
-  try { await navigator.clipboard.writeText(s); } catch (e) { $("thcode").select(); document.execCommand && document.execCommand("copy"); }
-  sayK("thCopied");
-});
-$("thapply").addEventListener("click", () => {
-  const th = THEME.fromCode($("thpaste").value);
-  if (!th) { sayK("thBadCode"); return; }
-  TH.t = th;
-  TH.from = "";
-  $("thpaste").value = "";
-  renderTheme();
-});
-async function thPut(bytes) {                       /* -> the BK_PUT rc (0 written) */
-  let r = parse[CMD.BK_PUT](await rq(req.bkBegin(THEME.ID, bytes.length, crc32(bytes)), { timeout: 1500, retries: 1 }));
-  if (r.rc) return r.rc;
-  if (bytes.length) {
-    r = parse[CMD.BK_PUT](await rq(req.bkData(THEME.ID, 0, bytes), { timeout: 1500, retries: 1 }));
-    if (r.rc) return r.rc;
+document.fonts && document.fonts.load('bold 16px "SLOOP Terminus"').then(() => { if (tab === "theme") stRender(); }, () => {});
+stSkin();
+/* ---- the Lights page (firmware panel.c led_cfg_t, editor_tl.c LEDS) */
+const liOk = () => !!dev && !!dev.info && dev.info.proto >= 14;
+const lirq = (args, o) => rq([80, args], { timeout: 700, retries: 2, ...o });
+const LI = { c: null, now: null, saved: true, past: [], timer: 0, wait: 0, dev: null };
+const LIB = ["FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC", "OCT-", "OCT+"];   /* the bits, panel.c B_* */
+const LIB_AT = [0, 1, 2, 3, 4, 5, 12, 6, 7, 8, 9, 10, 11, 13];                      /* drawn: the top row, then the rest; OCT at the end of each */
+const LI_ALL = 0x3FFF, LI_PR = (1 << 10) | (1 << 11);
+const LI_DEF = { lvl: 0, keys: 0, lit: 0, glow: 3, play: 0, idle: 0, notes: 0, flags: 7, btn: LI_ALL, mine: 0 };
+const LI_PRE = [
+  ["dark room", { lvl: 6, keys: 1, notes: 1 }],
+  ["stage", { lvl: 3, keys: 0, notes: 1, play: 1 }],
+  ["learn a scale", { lvl: 7, keys: 5, notes: 1 }],
+  ["everything", { lvl: 8, keys: 3, notes: 1 }],
+  ["low", { lvl: 1, keys: 0, lit: 3, glow: 1, idle: 2 }],
+  ["nearly none", { lvl: 0, lit: 3, glow: 0, play: 3, flags: 0, idle: 1 }],
+];
+const LI_NS = [0, 250, 500, 750, 1000, 1500, 2000, 3000, 4000];
+const LI_KEYS = ["none", "the C keys", "white keys", "all keys", "black keys", "the song's scale", "the scale's root", "the ones I pick"];
+const LI_SEG = { lit: ["full", "1/2", "1/4", "1/8"], play: ["every beat", "every bar", "stays lit", "dark"], glow: ["off", "faint", "soft", "clear"] };
+/* how bright it looks: the eye goes by ratios (a lit LED is on 95 us a frame) */
+const liEye = (ns) => (ns <= 0 ? 0 : Math.max(0, Math.min(1, Math.log(ns / 120) / Math.log(95000 / 120))));
+const liBits = (r, n) => { let v = 0; for (let i = 0; i < n; i++) v |= r.b() << (7 * i); return v; };
+function liState(a) {
+  const r = new Reader(a);
+  r.b();
+  const rc = r.b(), dirty = r.b(), c = {};
+  for (const k of ["lvl", "keys", "lit", "glow", "play", "idle", "notes", "flags"]) c[k] = r.b();
+  c.btn = liBits(r, 2); c.mine = liBits(r, 4);
+  return { rc, dirty, c, now: [0, 1, 2].map(() => ({ btn: liBits(r, 2), keys: liBits(r, 4) })) };
+}
+const liArgs = (c) => [1, c.lvl, c.keys, c.lit, c.glow, c.play, c.idle, c.notes, c.flags, c.btn & 127, (c.btn >> 7) & 127, c.mine & 127, (c.mine >> 7) & 127, (c.mine >> 14) & 127, (c.mine >> 21) & 127];
+function liTake(s, all) {
+  LI.now = s.now; LI.saved = !s.dirty;
+  if (all || !LI.wait) { const was = JSON.stringify(LI.c); LI.c = s.c; if (JSON.stringify(s.c) !== was) liRender(); }
+  liPaint();
+}
+function liSet(d, merge = "") {
+  if (!LI.c) return;
+  if (!merge || LI.merge !== merge) { LI.past.push({ ...LI.c }); if (LI.past.length > 60) LI.past.shift(); }
+  LI.merge = merge;
+  LI.c = { ...LI.c, ...d };
+  liRender(); liSend();
+}
+function liSend() {
+  LI.wait++;
+  lirq(liArgs(LI.c), { key: "lights", quiet: true }).then((a) => { LI.wait--; liTake(liState(a)); }).catch((e) => { LI.wait--; if (!/superseded|closed/.test(e.message)) $("lisay").textContent = "The FM-1 did not answer."; });
+}
+async function liPoll() {
+  clearTimeout(LI.timer);
+  if (tab !== "lights" || !liOk() || !dev.dump) return;
+  if (!document.hidden && !LI.wait) { try { const s = liState(await lirq([0], { quiet: true, key: "lipoll" })); if (!LI.wait) liTake(s); } catch (e) { if (!/closed|timeout/.test(e.message)) console.error(e); } }
+  LI.timer = setTimeout(liPoll, 90);
+}
+/* the drawing: the lights as the FM-1 has them now */
+function liPaint() {
+  const c = LI.c, n = LI.now;
+  if (!c || !n) return;
+  const full = liEye(95000 / (1 << c.lit)), mark = liEye([0, 1000, 2000, 4000][c.glow] || 4000), back = liEye(LI_NS[c.lvl]);
+  const one = (b, f, bit) => { const on = (n[0][f] >> bit) & 1, l = on ? full : 0.8 * ((n[1][f] >> bit) & 1 ? mark : (n[2][f] >> bit) & 1 ? back : 0); b.classList.toggle("lit", l > 0.46); b.classList.toggle("mid", l > 0 && l <= 0.46); b.style.setProperty("--l", l.toFixed(2)); };
+  $("libtns").querySelectorAll("button").forEach((b) => one(b, "btn", +b.dataset.i));
+  $("likeys").querySelectorAll("button").forEach((b) => one(b, "keys", +b.dataset.i));
+  if (c.keys === 5 || c.keys === 6) { const m = liMask(); $("likeys").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(!!((m >> +b.dataset.i) & 1)))); }
+  $("lisay").textContent = LI.saved ? "" : "Kept on the FM-1 once it is stopped and quiet.";
+}
+const liWhite = (k) => ![1, 3, 6, 8, 10].includes((53 + k) % 12);
+/* the keys that glow, as a mask: what "the ones I pick" starts from. The scale: as the FM-1 has it now */
+function liMask() {
+  const c = LI.c, w = (f) => { let m = 0; for (let k = 0; k < 27; k++) if (f(k)) m |= 1 << k; return m; };
+  return c.keys === 7 ? c.mine : c.keys === 1 ? w((k) => (53 + k) % 12 === 0) : c.keys === 2 ? w(liWhite) : c.keys === 3 ? w(() => true) : c.keys === 4 ? w((k) => !liWhite(k)) : c.keys >= 5 && LI.now ? LI.now[2].keys | LI.now[1].keys : 0;
+}
+function liRender() {
+  const c = LI.c;
+  if (!c) return;
+  $("lilvl").value = String(c.lvl); $("lilvlv").textContent = c.lvl ? `${c.lvl} of 8` : "off";
+  $("likmode").value = String(c.keys); $("liidle").value = String(c.idle);
+  $("liknote").textContent = c.keys && !c.lvl ? "Turn the brightness up to see them." : c.keys === 5 || c.keys === 6 ? "As set with SEL on the FM-1; with no scale set, every key." : "";
+  $("linew").querySelectorAll(".seg[data-f]").forEach((g) => g.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(c[g.dataset.f] === i))));
+  $("linotes").checked = !!c.notes;
+  $("linew").querySelectorAll("[data-bit]").forEach((x) => { x.checked = !!(c.flags & +x.dataset.bit); });
+  const m = liMask();
+  $("libtns").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(!!((c.btn >> +b.dataset.i) & 1))));
+  $("likeys").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(!!((m >> +b.dataset.i) & 1))));
+  $("liundo").disabled = !LI.past.length;
+  liPaint();
+}
+{
+  const NN = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], W = 100 / 16;
+  $("libtns").append(...LIB_AT.map((i) => el("button", { type: "button", "data-i": String(i), title: "Glow or not" }, el("span", { text: LIB[i] }))));
+  let w = 0;
+  const wh = [], bl = [];
+  for (let k = 0; k < 27; k++) {
+    const nm = NN[(53 + k) % 12] + Math.floor((53 + k) / 12 - 1), white = liWhite(k), b = el("button", { type: "button", class: white ? "" : "b", "data-i": String(k), "aria-label": nm, style: white ? `left:${w * W}%;width:${W}%` : `left:${w * W - W * 0.3}%;width:${W * 0.6}%` }, el("span", { text: white ? nm : "" }));
+    if (white) { w++; wh.push(b); } else bl.push(b);
   }
-  return parse[CMD.BK_PUT](await rq(req.bkCommit(THEME.ID), { timeout: 5000, retries: 0 })).rc;
+  $("likeys").append(...wh, ...bl);
+  $("lipre").append(...LI_PRE.map(([n, d]) => { const b = el("button", { type: "button", text: n }); b.addEventListener("click", () => liSet({ ...LI_DEF, mine: LI.c ? LI.c.mine : 0, ...d })); return b; }));
+  $("likmode").append(...LI_KEYS.map((n, i) => el("option", { value: String(i), text: n })));
+  $("liidle").append(...["ever", "1 minute", "5 minutes", "15 minutes", "30 minutes"].map((n, i) => el("option", { value: String(i), text: i ? n : "off" })));
+  $("linew").querySelectorAll(".seg[data-f]").forEach((g) => g.append(...LI_SEG[g.dataset.f].map((n, i) => { const b = el("button", { type: "button", text: n }); b.addEventListener("click", () => liSet({ [g.dataset.f]: i })); return b; })));
 }
-const thSay = (rc, okKey) => sayK(rc === 0 ? okKey : rc === 3 ? "thStop" : "thRefused");
-$("thsend").addEventListener("click", () => {
-  if (!thOk()) return;
-  if (!THEME.readable(TH.t)) { sayK("thSendDark"); $("thfix").focus(); return; }   /* (the FM-1 would refuse it: why, and Fix) */
-  const code = THEME.code(TH.t);
-  op(async () => { const rc = await thPut(THEME.encode(TH.t)); if (rc === 0) TH.sent = code; thSay(rc, "thSent"); renderTheme(); });
-});
-$("thremove").addEventListener("click", () => { if (thOk()) op(async () => { const rc = await thPut(new Uint8Array(0)); if (rc === 0) TH.sent = null; thSay(rc, "thRemoved"); renderTheme(); }); });
-$("thread").addEventListener("click", () => {
-  if (!thOk()) return;
-  op(async () => {
-    const L = parse[CMD.BK_LIST](await rq(req.bkList(), { timeout: 5000, retries: 0 }));
-    const it = !L.rc && L.items.find((x) => x.id === THEME.ID);
-    if (!it) { sayK("thNone"); return; }
-    const g = parse[CMD.BK_GET](await rq(req.bkGet(THEME.ID, 0, it.len), { timeout: 1500, retries: 2 }));
-    const th = !g.rc && THEME.decode(Uint8Array.from(g.data));
-    if (!th) { sayK("thNone"); return; }
-    TH.t = th;
-    TH.from = "";
-    TH.sent = THEME.code(th);
-    renderTheme();
-    sayK("thGot");
-  });
-});
+/* a key or a button chosen on a dark panel: the glow comes on, or nothing would show */
+const liSeen = () => (LI.c.lvl ? {} : { lvl: 4 });
+$("libtns").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && LI.c) { const btn = LI.c.btn ^ (1 << +b.dataset.i); liSet(LI.c.lvl ? { btn } : { btn: 1 << +b.dataset.i, lvl: 4 }); } });
+$("likeys").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && LI.c) liSet({ mine: liMask() ^ (1 << +b.dataset.i), keys: 7, ...liSeen() }); });
+$("lilvl").addEventListener("input", () => liSet({ lvl: +$("lilvl").value }, "lvl"));
+$("lilvl").addEventListener("change", () => { LI.merge = ""; });
+$("likmode").addEventListener("change", () => { const k = +$("likmode").value; liSet({ keys: k, ...(k === 7 && !LI.c.mine ? { mine: liMask() } : {}), ...(k ? liSeen() : {}) }); });
+$("liidle").addEventListener("change", () => liSet({ idle: +$("liidle").value }));
+$("linotes").addEventListener("change", () => liSet({ notes: $("linotes").checked ? 1 : 0 }));
+$("linew").querySelectorAll("[data-bit]").forEach((x) => x.addEventListener("change", () => liSet({ flags: x.checked ? LI.c.flags | +x.dataset.bit : LI.c.flags & ~+x.dataset.bit })));
+$("linew").querySelectorAll("[data-b]").forEach((b) => b.addEventListener("click", () => liSet({ btn: { all: LI_ALL, play: LI_PR, none: 0 }[b.dataset.b], ...(b.dataset.b === "none" ? {} : liSeen()) })));
+$("lireset").addEventListener("click", () => liSet({ ...LI_DEF }));
+$("liundo").addEventListener("click", () => { const c = LI.past.pop(); if (!c) return; LI.merge = ""; LI.c = c; liRender(); liSend(); });
+function liShow() {
+  document.body.classList.toggle("liold", !!dev && !!dev.dump && !liOk());
+  if (tab !== "lights" || !liOk() || !dev.dump) return;
+  if (LI.dev !== dev) Object.assign(LI, { dev, c: null, now: null, past: [], wait: 0, merge: "" });
+  liPoll();
+}
+
+/* ---- the backup: the song, the themes and the lights go in the same file (SLOOP's own editor reads the rest) */
+async function tlBackup(arc) {
+  if (!tlOk()) return arc;
+  const o = { version: 1, song: null, themes: [], lights: null };
+  try { const img = await tlImage(); o.song = { crc: crc32(img), image: b64enc(img) }; } catch (e) { if (e.message !== TLRC[5]) throw e; o.nosong = true; } finally { tlProg(null); }
+  const r = new Reader(await thrq([0]));
+  r.b();
+  const n = r.b();
+  r.b();
+  for (let k = 0; k < n; k++) { const used = r.b(); r.s(); o.themes.push(used ? k : null); }
+  for (let k = 0; k < n; k++) if (o.themes[k] !== null) o.themes[k] = b64enc(Uint8Array.from(unpack7((await thrq([1, k])).slice(3))));
+  if (liOk()) o.lights = liState(await lirq([0])).c;
+  arc.timeline = o;
+  return arc;
+}
+function tlBackupCheck(file) {
+  const o = file.timeline;
+  if (o && o.song) { const img = b64dec(o.song.image || ""); if (crc32(img) !== o.song.crc) throw new BackupError("bkBad", "the song is damaged"); }
+}
+async function tlRestore(file) {
+  const o = file.timeline;
+  if (!tlOk() || !o) return;
+  /* the lights first: a theme written writes them too (themes.c thb_write), so they are kept when this ends */
+  if (o.lights && liOk()) { const s = liState(await lirq(liArgs(o.lights))); if (s.rc) throw new BackupError("bkWrite", `lights rc ${s.rc}`); }
+  for (let k = 0; k < (o.themes || []).length; k++) {
+    const a = await thrq([2, k, ...(o.themes[k] ? pack7(b64dec(o.themes[k])) : [])], { timeout: 2500, retries: 0 });
+    if (a[1]) throw new BackupError("bkWrite", `theme ${k + 1} rc ${a[1]}`);
+  }
+  if (o.song) { try { await tlSend(b64dec(o.song.image)); } finally { tlProg(null); } }
+  TS.dev = null; ST.dev = null; LI.dev = null;      /* (read again) */
+}
+/*TL-PAGE-END*/
 
 /* ---- SLOOP 2.5: the DRUM SYNTH page (firmware v10, editor_dsyn.c): SYN1..SYN4, your synthesised kits ----
    Every change goes to the FM-1's RAM at once (the drum voices play from there); STORE keeps the four kits in flash
@@ -9752,6 +11063,7 @@ function bkReport(e) {
 $("bk-save").addEventListener("click", () => op(async () => {
   try {
     const arc = await backupCapture(rq, dev.info, bkProgress("bkSaving"));
+    await tlBackup(arc);
     download(`SLOOP-backup-${today()}.json`, arc);
     sayK("bkSaved");
   } catch (e) { bkReport(e); } finally { $("bk-prog").hidden = true; }
@@ -9802,13 +11114,14 @@ $("bk-file").addEventListener("change", async () => {
   $("bk-file").value = "";
   if (!f || !dev) return;
   let file;
-  try { file = JSON.parse(await f.text()); backupObjects(file); }
+  try { file = JSON.parse(await f.text()); backupObjects(file); tlBackupCheck(file); }
   catch (e) { sayK("bkBad", e.message); return; }
   if (!confirm(t("bkConfirm"))) return;
   await op(async () => {
     try {
       selfLoad();
       await backupRestore(rq, file, bkProgress("bkRestoring"));
+      await tlRestore(file);
       dev.slotUsed = [null, null, null, null];
       renderSlots();
       try { await smpInfo(); renderSamples(); } catch (e) { /* shown by the next action */ }
@@ -9951,7 +11264,7 @@ async function lvSend(op, ...a) {
   } catch (e) { report(e); return null; }
 }
 const lvKey = (layer, w, down) => lvSend(LIVE.KEY, layer, w, down ? 1 : 0);
-async function lvTap(layer, w) { await lvKey(layer, w, true); await lvKey(layer, w, false); }
+async function lvTap(layer, w) { if (tlOk() && layer === LIVE.LY_SONG) return;   /* (SLOOP TIMELINE: those keys are ARRANGE) */ await lvKey(layer, w, true); await lvKey(layer, w, false); }
 
 /* ---- the state, read while the page shows */
 async function lvPoll() {
@@ -10322,7 +11635,7 @@ async function lvSongGo(i) {
   } catch (e) { bkReport(e); }
   finally { pl.loading = false; pl.at = -1; lvRenderPl(); }
 }
-const lvSongNext = () => { const n = LV.pl.songs.length; if (n) lvSongGo(LV.pl.cur + 1 < n ? LV.pl.cur + 1 : 0); };
+const lvSongNext = () => { if (tlOk()) return; const n = LV.pl.songs.length; if (n) lvSongGo(LV.pl.cur + 1 < n ? LV.pl.cur + 1 : 0); };
 function lvPlBuild() {
   const U = LV.ui;
   U.plFile = el("input", { type: "file", accept: ".sloopsong,.sloopset,.json,application/json", multiple: true, hidden: true });

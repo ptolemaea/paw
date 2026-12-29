@@ -2,6 +2,9 @@
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* SLOOP (based on FELUCCA): one compilation unit (the HAL is header-only). Order matters. */
 #include <stdint.h>
+#ifndef SLOOP_TIMELINE
+#define SLOOP_TIMELINE 1         /* the song on a timeline (timeline.c); 0 builds SLOOP 2.8.5 */
+#endif
 #include "fm1_time.h"
 #include "fm1_sys.h"
 #include "fm1_irq.h"
@@ -64,9 +67,17 @@
 #include "ui_song.c"
 #include "ui_studio.c"
 #include "icons.c"           /* parameter icons (FELUCCA_ICONS), used by ui_draw.c */
+#if SLOOP_TIMELINE
+#include "ui_tl_fwd.h"       /* the timeline screen, drawn from ui_draw.c */
+#endif
 #include "ui_draw.c"
+#if !SLOOP_TIMELINE
 #include "ui_vis.c"           /* the full-screen visualiser (HOME on HOME, 2.4) */
+#endif
 #include "ui_layers.c"       /* hold a function button: what the keys and knobs do (TE style) */
+#if SLOOP_TIMELINE
+#include "ui_timeline.c"
+#endif
 #include "ui_menu.c"
 #include "ui_input.c"
 #ifndef FELUCCA_FLASH
@@ -125,6 +136,9 @@ static int st_prog(uint32_t off, const void *src, uint32_t n)
 }
 #define ST_XIP_PTR(off) fm1_xip_ptr(off)   /* sloop-lab: storage.c st_xip, an object read where it is (fm1_xip.h) */
 #include "storage.c"
+#if SLOOP_TIMELINE
+#include "themes.c"
+#endif
 #endif
 #include "upreset.c"          /* user presets (read in the XIP window; the host test keeps a RAM mirror) */
 #include "project.c"
