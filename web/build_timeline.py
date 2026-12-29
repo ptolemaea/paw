@@ -87,6 +87,11 @@ if "Not a SLOOP backup" in s:                       # what the companion says of
                  ("This backup comes from a newer SLOOP: update", "This backup comes from a newer version: update")):
         assert s.count(a) == 1, a
         s = s.replace(a, b)
+for o, n in (("Four slots (USR1–USR4) of about 7 s each.", "Three slots (USR1 to USR3) of about 7 s each; SLOOP has a fourth, where PAW keeps the song."), ("Select USR1–USR4 with SET", "Select USR1 to USR3 with SET"),
+             ("Download the editor (offline on a computer: open it in Chrome or Edge)", "Download the companion (offline on a computer: open it in Chrome or Edge)")):
+    if n not in s:
+        assert s.count(o) == 1, o
+        s = s.replace(o, n)
 if '["PAW", [[64' not in s:                         # the FM-1's sixth palette, the default (gfx.c)
     a = "[186, 186, 186], [226, 226, 226]]]],"
     assert s.count(a) == 1

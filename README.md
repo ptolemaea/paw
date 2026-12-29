@@ -101,7 +101,7 @@ The companion's Lights page sets all of them, and shows the FM-1's lights as the
 
 ## Build and test
 
-    python3 tools/build.py                 # the firmware (SLOOP_TIMELINE=0 builds SLOOP 2.8.5 as it was)
+    python3 tools/build.py                 # the firmware (SLOOP_TIMELINE=0 builds SLOOP 2.8.5, without the timeline)
     python3 web/build_timeline.py          # web/timeline/* into web/editor.html
     python3 web/make_paw.py build/felucca.fwsc OUT     # the installer and the companion as single files
     sh tests/run_timeline.sh               # engine, UI with a simulated flash, companion in Chromium against the firmware code

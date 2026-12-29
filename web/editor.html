@@ -5094,7 +5094,7 @@ const TH2 = {
 };
 /* ready-made themes: [name, group, bg, text, [4 tracks], extra] */
 const TH2_GALLERY = [
-  ["PAW", "dark", "#000000", "#ffdeec", ["#ff2484", "#ffa3cb", "#c4488c", "#c85cff"], { hi: "#ff2484", play: "#ffffff", grid: "#1a1a1e", mono: 1 }],
+  ["PAW", "dark", "#000000", "#ffdeec", ["#ff2484", "#ffa3cb", "#c4488c", "#c85cff"], { hi: "#ff2484", play: "#ffffff", cur: "#ffffff", grid: "#1a1a1e", mono: 1 }],
   ["SLOOP", "dark", "#000000", "#e2e2e2", ["#287cff", "#1ecc70", "#ffc618", "#ff621a"], { hi: "#ffffff", grid: "#1a1a1e" }],
   ["MIDNIGHT", "dark", "#0a0e1a", "#d6def5", ["#6ea8fe", "#63e6be", "#ffd43b", "#ff8787"], { play: "#ffffff" }],
   ["EMBER", "dark", "#140a07", "#ffe3d3", ["#ff6b35", "#ffb627", "#e8505b", "#c77dff"], { play: "#ffd166" }],
@@ -5122,7 +5122,7 @@ const TH2_GALLERY = [
   ["LOW LIGHT", "access", "#000000", "#cf9a68", ["#d0581a", "#7e6a4a", "#e0a04a", "#98404e"], { hi: "#e0a878", play: "#e0a878", rec: "#e03c2c", mono: 1, grid: "#1a100a" }],
 ].map(([name, group, bg0, text0, trk0, x]) => {
   const u = THEME.unhex, bg = u(bg0), text = u(text0), T = { name: name.slice(0, 8), bg, c: TH2.ramp(text, bg), trk: trk0.map(u), hi: u(x.hi || text0), play: u(x.play || x.hi || text0), rec: u(x.rec || (TH2.lum(bg) > 0.18 ? "#d42028" : "#ff2c34")),
-    cur: u(x.hi || text0), grid: x.grid ? u(x.grid) : TH2.mix(bg, text, 0.13), clip: x.clip || 0, lines: 2, notes: 1 };
+    cur: u(x.cur || x.hi || text0), grid: x.grid ? u(x.grid) : TH2.mix(bg, text, 0.13), clip: x.clip || 0, lines: 2, notes: 1 };
   return { name, group, mono: !!x.mono, t: x.mono ? THEME.fix(T) : TH2.fix(T) };
 });
 /* ---- a break (firmware chop.c): a loop cut into 16 slices, and the USR slot that holds it: each slice a zone, then all of
@@ -5712,7 +5712,7 @@ const TEXT = {
     confirmSave: "Store the loop you are working on into section {n}? (what is in {n} is replaced)", confirmLoad: "Load section {n} into the loop you are working on? The current sounds and patterns are replaced.",
     secSaved: "Saved into section ", secLoaded: "Loaded section ", secEmpty: "Empty section: ",
     confirmClear: "Clear the whole sequence?", confirmInit: "Reset the sound to the engine defaults?",
-    samples: "Samples", smpHelp: "Drop or choose WAV files. Up to 16 files per slot, stored as mono 22050 Hz ADPCM (about 7 s in all). Select USR1–USR4 with SET on the SAMPLE engine (or SRC on the SLICE engine). Drum kits: the Drum kit page.",
+    samples: "Samples", smpHelp: "Drop or choose WAV files. Up to 16 files per slot, stored as mono 22050 Hz ADPCM (about 7 s in all). Select USR1 to USR3 with SET on the SAMPLE engine (or SRC on the SLICE engine). Drum kits: the Drum kit page.",
     zones: "zones", smpName: "Name", chooseFiles: "Choose files", upload: "Upload", erase: "Erase", clearList: "Clear list",
     file: "File", root: "Root", keys: "Keys", length: "Length", remove: "Remove",
     chopOpen: "Open a sound", chopHelp: "Open or drop a recording (WAV, MP3, AIFF…), mark the chops, send them to a slot: one chop per key. Any length: a recording longer than a slot (7 s) works, keep the chops you want and adjust them.",
@@ -5753,7 +5753,7 @@ const TEXT = {
     loadedUser: "Loaded ", reloaded: "The sound changed on the device: read again", readingBank: "Reading the slots",
     badEngine: "This firmware has no such engine: ", flashFail: "Write failed (rc {rc})",
     installer: "PAW installer",
-    offline: "Download the editor (offline on a computer: open it in Chrome or Edge)",
+    offline: "Download the companion (offline on a computer: open it in Chrome or Edge)",
     install: "Install the app (works offline, Android too)",
     tabSeq: "Sequencer", tabTracks: "Tracks", tabSettings: "Settings",
     navTrack: "Track", navSounds: "Sounds", navDevice: "Device", tabKits: "Drum kit", fm1: "FM-1",
@@ -5829,7 +5829,7 @@ const TEXT = {
     kitNo4: "This firmware has no USR4 (SLOOP 2.4 and later).",
     kitStep3: "Send it to the FM-1",
     kitWhereFM1: "On the FM-1: track 4 (drums) → KIT = {x}. A project you save remembers the kit.",
-    smpIntro: "Your own sounds on the FM-1. Four slots (USR1–USR4) of about 7 s each. A slot holds an instrument, played by a synth track with the SAMPLE engine, or a drum kit (made on the Drum kit page).",
+    smpIntro: "Your own sounds on the FM-1. Three slots (USR1 to USR3) of about 7 s each; SLOOP has a fourth, where PAW keeps the song. A slot holds an instrument, played by a synth track with the SAMPLE engine, or a drum kit (made on the Drum kit page).",
     smpStep1: "Choose a slot",
     smpStep2: "Make the sound",
     smpStep3: "Send it and play it",
@@ -7726,7 +7726,7 @@ const tlBarCol = (i) => (i < 4 ? TCOL[i] : TLC[i]);
 async function tlReadMix() {
   const d = dev, a = await rq(req.track()), tr = parse[CMD.TRACK](a);
   if (d !== dev) return;
-  const nm = (x, k) => (k === 3 ? (dev.kitNames && dev.dump && x.preset != null ? dev.kitNames[x.preset] || "DRUMS" : "DRUMS") : (dev.names[x.engine] || [])[x.preset] || "SOUND");
+  const nm = (x, k) => (k === 3 ? ((dev.kitNames || [])[((dev.mix && dev.mix.tracks[3]) || x).e0] || "DRUMS") : (dev.names[x.engine] || [])[x.preset] || "SOUND");
   const mix = tr.tracks.map((x, k) => ({ level: x.level, mute: !!x.mute, solo: !!((tr.solo >> k) & 1), name: nm(x, k) }));
   if (tlHas8()) {                                         /* v15: after the four, those added (editor.c ED_TRACK) */
     const r = new Reader(a);
@@ -8241,7 +8241,7 @@ function stScreen(g, t0, scr, sim) {
   const seed = (n) => { let x = Math.sin(n * 12.9898) * 43758.5453; x -= Math.floor(x); return x; };
   for (let k = 0; k < 4; k++) {
     const y = 50 + k * 29, on = k === sel;
-    if (on) R(sh(gray(15)), 16, y, 224, 28);
+    if (on) R(sh(!THEME.to565(T.bg) && THEME.to565(T.hi) === 0xF930 ? [24, 8, 16] : gray(15)), 16, y, 224, 28);
     if (T.lines) for (let b = 0; b <= 16; b++) if (T.lines === 2 || b % 4 === 0) R(sh(T.grid), X(b), y, 1, 28);
     R(sh(T.grid), 0, y + 28, 240, 1);
     for (const [a, n0] of CL[k]) {

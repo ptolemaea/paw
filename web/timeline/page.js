@@ -92,7 +92,7 @@ const tlBarCol = (i) => (i < 4 ? TCOL[i] : TLC[i]);
 async function tlReadMix() {
   const d = dev, a = await rq(req.track()), tr = parse[CMD.TRACK](a);
   if (d !== dev) return;
-  const nm = (x, k) => (k === 3 ? (dev.kitNames && dev.dump && x.preset != null ? dev.kitNames[x.preset] || "DRUMS" : "DRUMS") : (dev.names[x.engine] || [])[x.preset] || "SOUND");
+  const nm = (x, k) => (k === 3 ? ((dev.kitNames || [])[((dev.mix && dev.mix.tracks[3]) || x).e0] || "DRUMS") : (dev.names[x.engine] || [])[x.preset] || "SOUND");
   const mix = tr.tracks.map((x, k) => ({ level: x.level, mute: !!x.mute, solo: !!((tr.solo >> k) & 1), name: nm(x, k) }));
   if (tlHas8()) {                                         /* v15: after the four, those added (editor.c ED_TRACK) */
     const r = new Reader(a);

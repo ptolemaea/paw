@@ -307,7 +307,7 @@ const TH2 = {
 };
 /* ready-made themes: [name, group, bg, text, [4 tracks], extra] */
 const TH2_GALLERY = [
-  ["PAW", "dark", "#000000", "#ffdeec", ["#ff2484", "#ffa3cb", "#c4488c", "#c85cff"], { hi: "#ff2484", play: "#ffffff", grid: "#1a1a1e", mono: 1 }],
+  ["PAW", "dark", "#000000", "#ffdeec", ["#ff2484", "#ffa3cb", "#c4488c", "#c85cff"], { hi: "#ff2484", play: "#ffffff", cur: "#ffffff", grid: "#1a1a1e", mono: 1 }],
   ["SLOOP", "dark", "#000000", "#e2e2e2", ["#287cff", "#1ecc70", "#ffc618", "#ff621a"], { hi: "#ffffff", grid: "#1a1a1e" }],
   ["MIDNIGHT", "dark", "#0a0e1a", "#d6def5", ["#6ea8fe", "#63e6be", "#ffd43b", "#ff8787"], { play: "#ffffff" }],
   ["EMBER", "dark", "#140a07", "#ffe3d3", ["#ff6b35", "#ffb627", "#e8505b", "#c77dff"], { play: "#ffd166" }],
@@ -335,7 +335,7 @@ const TH2_GALLERY = [
   ["LOW LIGHT", "access", "#000000", "#cf9a68", ["#d0581a", "#7e6a4a", "#e0a04a", "#98404e"], { hi: "#e0a878", play: "#e0a878", rec: "#e03c2c", mono: 1, grid: "#1a100a" }],
 ].map(([name, group, bg0, text0, trk0, x]) => {
   const u = THEME.unhex, bg = u(bg0), text = u(text0), T = { name: name.slice(0, 8), bg, c: TH2.ramp(text, bg), trk: trk0.map(u), hi: u(x.hi || text0), play: u(x.play || x.hi || text0), rec: u(x.rec || (TH2.lum(bg) > 0.18 ? "#d42028" : "#ff2c34")),
-    cur: u(x.hi || text0), grid: x.grid ? u(x.grid) : TH2.mix(bg, text, 0.13), clip: x.clip || 0, lines: 2, notes: 1 };
+    cur: u(x.cur || x.hi || text0), grid: x.grid ? u(x.grid) : TH2.mix(bg, text, 0.13), clip: x.clip || 0, lines: 2, notes: 1 };
   return { name, group, mono: !!x.mono, t: x.mono ? THEME.fix(T) : TH2.fix(T) };
 });
 /* ---- a break (firmware chop.c): a loop cut into 16 slices, and the USR slot that holds it: each slice a zone, then all of

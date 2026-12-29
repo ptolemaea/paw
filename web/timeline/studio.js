@@ -62,7 +62,7 @@ function stScreen(g, t0, scr, sim) {
   const seed = (n) => { let x = Math.sin(n * 12.9898) * 43758.5453; x -= Math.floor(x); return x; };
   for (let k = 0; k < 4; k++) {
     const y = 50 + k * 29, on = k === sel;
-    if (on) R(sh(gray(15)), 16, y, 224, 28);
+    if (on) R(sh(!THEME.to565(T.bg) && THEME.to565(T.hi) === 0xF930 ? [24, 8, 16] : gray(15)), 16, y, 224, 28);
     if (T.lines) for (let b = 0; b <= 16; b++) if (T.lines === 2 || b % 4 === 0) R(sh(T.grid), X(b), y, 1, 28);
     R(sh(T.grid), 0, y + 28, 240, 1);
     for (const [a, n0] of CL[k]) {

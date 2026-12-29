@@ -233,7 +233,7 @@ UI_SMALL static void tl_lanes(int32_t x0, int32_t w, const tl_rng_t *rg, int32_t
         uint16_t col = off ? TE_G3 : TE_COL[TC(t)], mid = off ? TE_G2 : TE_MID[TC(t)], dim = off ? TE_G1 : TE_DIM[TC(t)];
         uint8_t held = 0;
         if (sel && thx.lines != 3u)
-            cv_rect(TLX - x0, y, TLW, TL_LH - 1, te_gray(RGB(14, 14, 17)));
+            cv_rect(TLX - x0, y, TLW, TL_LH - 1, !pal_bg && pal_hi == PAW_TRK[0] ? RGB(24, 8, 16) : te_gray(RGB(14, 14, 17)));   /* (pink on black: a pink shade) */
         if (thx.lines)                              /* the grid */
             for (b = tl_view; b <= tl_view + span; b++) {
                 uint32_t step = span <= 16u ? 1u : span <= 32u ? 4u : 16u;
