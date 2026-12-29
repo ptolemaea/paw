@@ -1,3 +1,5 @@
+> Ceci est le démarrage rapide de SLOOP, par isod89, laissé tel quel. PAW est construit sur SLOOP et fonctionne autrement pour composer un morceau : voir [le README de PAW](README.md) (en anglais).
+
 <p align="center"><img src="assets/logo/sloop-logo.png" alt="SLOOP" width="360"></p>
 
 # SLOOP 2.7 — démarrage rapide

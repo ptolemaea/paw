@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Fableton: seven parts and the drums over the two cores (fx.c units_share). The same output, bit for bit, however they are
+/* PAW: seven parts and the drums over the two cores (fx.c units_share). The same output, bit for bit, however they are
  * shared out; each render in a fresh child (as tests/mix_split_test.c) */
 #define SLOOP_TIMELINE 1
 #define FELUCCA_ARRANGER 1
@@ -45,6 +45,6 @@ int main(void)
             if (!m) ref = h; else if (h != ref) bad = 1, printf("scene %u split %d: differs\n", s, M[m]);
         }
     }
-    printf("fableton split: seven parts and the drums, three scenes, seven ways to share them: %s\n", bad ? "FAILED" : "the same sound, bit for bit");
+    printf("paw split: seven parts and the drums, three scenes, seven ways to share them: %s\n", bad ? "FAILED" : "the same sound, bit for bit");
     return bad;
 }

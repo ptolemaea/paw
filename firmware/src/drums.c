@@ -286,7 +286,7 @@ static void drum_audition_poll(void)
     }
 }
 
-static void drum_on(uint32_t note, uint32_t vel)
+UI_SMALL static void drum_on(uint32_t note, uint32_t vel)
 {
     int32_t si = drum_set();
     const smp_set_t *set;

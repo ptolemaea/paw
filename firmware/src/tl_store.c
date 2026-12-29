@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* FABLETON: the song in flash (included by project.c). Two copies, A / B, 9 sectors each, in the place of the user
+/* PAW: the song in flash (included by project.c). Two copies, A / B, 9 sectors each, in the place of the user
  * sample slot USR4 (0xE7000..0xF8FFF): a sector with a header and the sounds, the map, the sections; then the heap. The
  * header goes last: a save cut short leaves the other copy in charge. SLOOP's own objects (its sections A..D, its autosave)
  * are read once, to make the first song, and never written: with SLOOP 2.8.5 back on the FM-1 they are as they were.

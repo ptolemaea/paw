@@ -142,7 +142,7 @@ static const param_desc_t TP[P_COUNT] = {
     [P_LPOL] = PE("POL", N_LPOL, 0),
 };
 /* a preset's extra parameters (preset_t.x) into p, each clamped to its range */
-static void preset_extras(int16_t *p, const preset_t *pr)
+UI_SMALL static void preset_extras(int16_t *p, const preset_t *pr)
 {
     uint32_t i;
     for (i = 0; i + 1u < 8u; i += 2u) {
@@ -228,7 +228,7 @@ static const param_desc_t ESYNC_DESC[3] = {   /* ATK DEC REL with ENV SYNC on: t
     {"REL", F_INT, 0, 127, 60, ESYNC_NAMES, 0},
 };
 
-static const param_desc_t *track_desc(const track_t *t, uint32_t id)
+UI_SMALL static const param_desc_t *track_desc(const track_t *t, uint32_t id)
 {
     if(is_drum(t) && id==P_E0) return &DRUM_KIT_DESC;
     if (id >= P_IA && id <= P_IC)                     /* the INSERT's values as its TYPE names them */
@@ -255,7 +255,7 @@ static int32_t names_turn(const param_desc_t *d, int32_t v, int32_t steps)
 }
 
 /* value string (<= 5 chars) and unit for a parameter value */
-static void param_format(const param_desc_t *d, int32_t v, char *val, const char **unit)
+UI_SMALL static void param_format(const param_desc_t *d, int32_t v, char *val, const char **unit)
 {
     *unit = "";
     switch (d->fmt) {

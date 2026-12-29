@@ -1,3 +1,5 @@
+> This is a note on SLOOP's memory, by andrerezemini, kept as it was. PAW is built on SLOOP and works differently where songs are made: see [PAW's README](README.md).
+
 # Less RAM for SLOOP: the `ram` branch of sloop-lab
 
 On top of [`dualcore`](DUALCORE.md) (SLOOP 2.6 with the second core, whose patch 5 put the reverb lines, core 1's

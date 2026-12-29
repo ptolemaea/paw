@@ -1,14 +1,39 @@
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo/fableton-logo-dark.svg"><img src="assets/logo/fableton-logo-light.svg" alt="Fableton" width="360"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo/paw-logo-dark.svg"><img src="assets/logo/paw-logo-light.svg" alt="PAW" width="300"></picture></p>
 
-# Fableton 1.3
+# PAW 1.3, a portable audio workstation
 
-Song-writing firmware for the M-VAVE FM-1, by [ptolemaea](https://github.com/ptolemaea). The whole song lies on one timeline of up to eight tracks, with break chopping on any of its synth tracks, and the web companion has a Timeline page, a Breaks page, a Theme studio and a Lights page. Called SLOOP TIMELINE until 1.1.
+Song-writing firmware for the M-VAVE FM-1, by [ptolemaea](https://github.com/ptolemaea). The whole song lies on one timeline of up to eight tracks. Move, stretch and copy clips with the knobs, record straight on, chop breaks, and finish the song in the web companion or take it to a DAW as MIDI. Free and open source, GPL-3.0.
 
-Built on [SLOOP 2.8.5](https://github.com/isod89/sloop-fm1) by isod89, a groovebox made around loops and sections, which is based on [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita / Hügelton Instruments. Free and open source, GPL-3.0. Not made by, or connected with, Ableton AG or M-VAVE.
-
-<p align="center"><img src="assets/screens/fableton.png" alt="The timeline on the FM-1 and in the browser, a break cut into slices, four themes" width="720"></p>
+<p align="center"><img src="assets/screens/paw.png" alt="PAW: the timeline on the FM-1 and in the browser, a break cut into slices, the themes, and what comes from SLOOP" width="720"></p>
 
 **Status: beta.** It builds, and passes its tests on a computer (below). It has not been run on a physical FM-1. Install at your own risk, and save a backup first.
+
+## Install
+
+1. Take `PAW Installer.html` and `PAW Companion.html` from the [releases](../../releases), and open them in Chrome or Edge. There is nothing to host.
+2. Save a backup of your FM-1 with the companion (Backup page). It works with the SLOOP you have now.
+3. Connect the FM-1 by USB and press install. To go back, install [SLOOP](https://github.com/isod89/sloop-fm1) again.
+
+The first release under this name is 1.3. The one before it, 1.1, was called SLOOP TIMELINE; its songs, themes and backups open in PAW.
+
+## How PAW builds on SLOOP
+
+PAW is a fork of [SLOOP 2.8.5](https://github.com/isod89/sloop-fm1) by isod89, a groovebox you play live with loops and sections. SLOOP is itself based on [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita (@kurogedelic), Hügelton Instruments. PAW keeps SLOOP's sound and changes how a song is made.
+
+**From SLOOP, as it was:** the 12 synth engines and 153 sounds, 37 drum kits, 27 punch-in effects, the mixer, delay, reverb and chorus, the arpeggiator, chords and scales, your own samples, USB audio and MIDI, and the companion's sound, library, sample and drum kit pages.
+
+| | SLOOP 2.8.5 | PAW |
+| --- | --- | --- |
+| The song | four sections, A to D, looped and chained | one timeline, 200 bars |
+| Tracks | 3 synths and drums | up to 7 synths and drums |
+| Recording | loops of 1, 2 or 4 bars | straight on, for as long as you play |
+| Editing | the steps of a loop | clips: move, stretch, copy, split, repeat |
+| Drum loops | chopped in the editor, a piece per key | 16 slices with rolls, reverse and automatic chops |
+| Themes | 5 palettes and one of your own | black and pink, 26 to start from, eight kept on the FM-1 |
+| Lights | three levels | every button and key, eight levels |
+| MIDI file | a track's loop | the whole song |
+
+Left out of PAW: the sections, the quick chain, the free take, a length and division for each track, and the fourth sample slot (the song is kept there).
 
 ## On the FM-1
 
@@ -23,7 +48,7 @@ Built on [SLOOP 2.8.5](https://github.com/isod89/sloop-fm1) by isod89, a grooveb
 | HOME | the mixer and back; while playing, back to the play head. Held: the menu |
 | SAVE | tap: save the song. Held: ARRANGE, one edit per white key, named on the screen: COPY PASTE DUPE DELETE, SPLIT MARK < MARK MARK >, LOOP REPEAT INSERT REMOVE, UNDO REDO, +TRACK -TRACK; the knobs are LOOP AT, BARS, SWING, BPM |
 | EDIT + OCT- / OCT+ | undo / redo (6 steps) |
-| MENU > COLOR | the built-in palettes, then your themes |
+| MENU > COLOR | the built-in palettes (PAW, black and pink, is the default), then your themes |
 
 ## More tracks
 
@@ -61,13 +86,11 @@ The companion's Lights page sets all of them, and shows the FM-1's lights as the
 
 ## Versions
 
-**1.3:** break chopping, the Breaks page. The companion's logo and section names are readable on light themes.
-
-**1.2:** Fableton, the new name and boot screen. Up to eight tracks. HOT PINK, a white and pink theme. A song, a song file, a backup or a theme made with SLOOP TIMELINE 1.0 or 1.1 opens as it was. (1.1 opens a song of 1.2 too, with its first four tracks.)
+**1.3:** PAW, the new name, logo and boot screen. The companion and the installer in pink and white. Up to eight tracks. Break chopping and the Breaks page. A black and pink theme as the default, and HOT PINK, a white and pink one. A song, a song file, a backup or a theme made with SLOOP TIMELINE 1.0 or 1.1 opens as it was. (1.1 opens a song of 1.3 too, with its first four tracks.)
 
 **1.1:** the Lights page. A backup made with the companion now also holds the song, the themes and the lights, and can be restored (those made with 1.0 were refused; they open now, but hold no song).
 
-## What is different from SLOOP
+## The differences in detail
 
 - 200 bars on up to eight tracks, 4/4, a 1/16 grid. One sound per track for the whole song.
 - A USR slot can hold a break (its header says so); SLOOP plays its slices one per key, forwards.
@@ -80,11 +103,19 @@ The companion's Lights page sets all of them, and shows the FM-1's lights as the
 
     python3 tools/build.py                 # the firmware (SLOOP_TIMELINE=0 builds SLOOP 2.8.5 as it was)
     python3 web/build_timeline.py          # web/timeline/* into web/editor.html
-    python3 web/make_fableton.py build/felucca.fwsc OUT     # the installer and the companion as single files
+    python3 web/make_paw.py build/felucca.fwsc OUT     # the installer and the companion as single files
     sh tests/run_timeline.sh               # engine, UI with a simulated flash, companion in Chromium against the firmware code
 
 New files: `firmware/src/timeline.c` (engine), `ui_timeline.c`, `tl_store.c`, `chop.c` (breaks), `themes.c`, `editor_tl.c` (protocol, documented at its top), `web/timeline/`. Everything else is behind `SLOOP_TIMELINE`.
 
-The idea of the break keys and pads is [CHOPPAH](https://github.com/profikid/fm1-break-choppah)'s, by Laurens Profittlich; the code here is Fableton's own. The three breaks are by Dmitriy "Cyberworm" Vasilyev ([rhythm-lab.com](http://www.rhythm-lab.com)), offered royalty free: see `web/timeline/breaks/CREDITS.txt`.
+`docs/`, `INSTALL-SLOOP.bat`, `OPEN-EDITOR.bat` and `build-sloop.ps1` are SLOOP's own site and Windows scripts, kept as they were: they install SLOOP, not PAW.
 
-The letters of the logo and the boot screen: [Manrope](https://github.com/sharanda/manrope) (SIL OFL 1.1), drawn by `tools/gen_splash.py`.
+## Credits
+
+PAW is by [ptolemaea](https://github.com/ptolemaea), built on [SLOOP 2.8.5](https://github.com/isod89/sloop-fm1) by isod89, which is based on [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita (@kurogedelic), Hügelton Instruments. [SLOOP's README](SLOOP-README.md#credits-and-thanks) thanks everyone who worked on it.
+
+- The three built-in breaks: Dmitriy "Cyberworm" Vasilyev, [rhythm-lab.com](http://www.rhythm-lab.com), who offers them royalty free. They are his versions of the Amen break.
+- The idea of the break keys and pads: [CHOPPAH](https://github.com/profikid/fm1-break-choppah) by Laurens Profittlich. The code here is PAW's own.
+- The letters of the logo and the boot screen: [Manrope](https://github.com/sharanda/manrope) by the Manrope Project Authors (SIL OFL 1.1), drawn by `tools/gen_splash.py`.
+
+Licences of the code, sounds and fonts: [LICENSING.md](LICENSING.md). M-VAVE and FM-1 are trademarks of their respective owners. PAW is not affiliated with M-VAVE.

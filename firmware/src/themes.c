@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* FABLETON (SLOOP TIMELINE until 1.1): the theme bank. Eight themes made in the companion's Theme studio live on the FM-1; MENU > COLOR walks
+/* PAW (SLOOP TIMELINE until 1.1): the theme bank. Eight themes made in the companion's Theme studio live on the FM-1; MENU > COLOR walks
  * through them after the built-in ones. A theme is SLOOP 2.7's (gfx.c theme_t: the screen's five steps, the four tracks,
  * the background, the accent, a name) and what the timeline adds (thx_t). The one shown is also SLOOP's own "your theme",
  * in the settings: SLOOP 2.8.5 shows it too. One sector at 0xFB000, free in SLOOP; damaged, the bank is empty and the

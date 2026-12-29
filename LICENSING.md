@@ -1,3 +1,21 @@
+# Licensing of PAW
+
+PAW is by [ptolemaea](https://github.com/ptolemaea), built on [SLOOP 2.8.5](https://github.com/isod89/sloop-fm1) by isod89, which is based on [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita (@kurogedelic), Hügelton Instruments. All three are free software under the GNU General Public License, version 3 only (`GPL-3.0-only`, full text in `LICENSE`).
+
+What PAW adds is Copyright (C) 2026 ptolemaea, `GPL-3.0-only`. SLOOP's changes to Felucca are its authors' (see [the credits in SLOOP's README](SLOOP-README.md#credits-and-thanks)). Felucca is Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments; its licensing notes, which apply to PAW as well, follow below.
+
+Material PAW adds:
+
+| What | Licence | Where |
+| --- | --- | --- |
+| Three break loops (TAPE, OLDSKOOL, JUNGLE) by Dmitriy "Cyberworm" Vasilyev, <http://www.rhythm-lab.com> | offered by him royalty free; not under the GPL | `web/timeline/breaks/`, details in `CREDITS.txt` there |
+| Manrope by the Manrope Project Authors, <https://github.com/sharanda/manrope>: the letters of the logo and the boot screen, as drawings; the font itself is not in this tree | SIL OFL 1.1 | `assets/logo/`, `firmware/src/paw_splash.h` |
+| CHOPPAH by Laurens Profittlich, <https://github.com/profikid/fm1-break-choppah>: the idea of slices on the white keys and pads on the black ones; no code copied | MPL-2.0 (CHOPPAH) | credit only |
+
+"SLOOP", "Felucca", "M-VAVE" and "FM-1" are names of their respective owners. PAW is not affiliated with, endorsed by or supported by any of them.
+
+---
+
 # Felucca licensing
 
 Felucca is free software. Its **code** is licensed under the GNU General Public License,

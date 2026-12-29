@@ -11,7 +11,15 @@
 #ifndef SLOOP_TIMELINE
 #define SLOOP_TIMELINE 0         /* 1: the song on a timeline (timeline.c); 0: SLOOP 2.8.5's loops and sections (the host tests) */
 #endif
-#if SLOOP_TIMELINE               /* FABLETON: the song has 4 tracks, and up to 8. The engine always has them all: seven parts, then
+/* compiled for size (clang minsize): what runs once a note, a key or a frame, never a sample; the host tests: nothing */
+#ifndef UI_SMALL
+#ifdef __clang__
+#define UI_SMALL __attribute__((minsize))
+#else
+#define UI_SMALL
+#endif
+#endif
+#if SLOOP_TIMELINE               /* PAW: the song has 4 tracks, and up to 8. The engine always has them all: seven parts, then
                                   * the drums; trk_on says which the song has (a track it does not have holds no notes) */
 #define NPART 7
 #else
@@ -355,7 +363,7 @@ typedef struct {
 
 static track_t trk[NTRK];        /* the instrument: three parts and the drum track */
 static song_t song;
-/* FABLETON: which tracks the song has (bit per track) and their order: parts 1..3, the drums (4, as ever), then the added
+/* PAW: which tracks the song has (bit per track) and their order: parts 1..3, the drums (4, as ever), then the added
  * parts, 5 on. trk_no: a track's place in that order, as stored, shown by the companion and coloured (TC); trk_pos: its row
  * among those the song has */
 #define TRK_BASE (7u | 1u << TRK_DRUM)

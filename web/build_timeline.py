@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Put Fableton's pages (web/timeline/) into the editor: web/editor.html is SLOOP 2.8.5's, patched in place once.
+"""Put PAW's pages (web/timeline/) into the editor: web/editor.html is SLOOP 2.8.5's, patched in place once.
    python3 web/build_timeline.py        (again after a change in web/timeline/)"""
 import base64
 import re
@@ -39,8 +39,8 @@ if "TL-CSS-BEGIN" not in s:                          # the first time: SLOOP's T
     s = s.replace("const lvSongNext = () => {", "const lvSongNext = () => { if (tlOk()) return;", 1)
     s = s.replace('const TAB_KEY = "felucca-editor-tab";', 'const TAB_KEY = "sloop-timeline-tab";', 1)
     s = s.replace("  const newest = Math.max(0, ...[0, 2, 3, 4, 5]", "  if (info.proto >= 13) for (const id of [0, 2, 3, 4, 5, 35]) m.delete(id);   /* SLOOP TIMELINE: no projects, USR4 holds the song */\n  const newest = Math.max(0, ...[0, 2, 3, 4, 5]", 1)
-    s = s.replace("<title>SLOOP Editor</title>", "<title>Fableton companion</title>", 1).replace("      <span>editor</span>\n", "      <span>companion</span>\n", 1)
-    s = s.replace("<footer>SLOOP, based on Felucca", "<footer>Fableton by ptolemaea, built on SLOOP 2.8.5 by isod89, based on Felucca", 1)
+    s = s.replace("<title>SLOOP Editor</title>", "<title>PAW companion</title>", 1).replace("      <span>editor</span>\n", "      <span>companion</span>\n", 1)
+    s = s.replace("<footer>SLOOP, based on Felucca", "<footer>PAW by ptolemaea, built on SLOOP 2.8.5 by isod89, which is based on Felucca", 1)
 if "tlBackup(arc)" not in s:                         # 1.1: the Lights page; the song, the themes and the lights in a backup
     one = lambda a, b: s.replace(a, b, 1) if s.count(a) == 1 else (_ for _ in ()).throw(SystemExit("not once: " + a[:60]))
     s = one('      <button role="tab" data-tab="theme"', '      <button role="tab" data-tab="lights" data-t="tabLights" data-ic="symbol_pan"></button>\n      <button role="tab" data-tab="theme"')
@@ -49,18 +49,18 @@ if "tlBackup(arc)" not in s:                         # 1.1: the Lights page; the
     s = one('tabTimeline: "Timeline",', 'tabTimeline: "Timeline", tabLights: "Lights", tlBkHelp: "Everything on the FM-1 in one file: the song with its sounds, your themes and lights, the user presets, the FM6 patch bank, the samples and the settings. Restoring it replaces all of these.",')
     s = one('tabTimeline: "タイムライン",', 'tabTimeline: "タイムライン", tabLights: "ライト", tlBkHelp: "FM-1 のすべてを 1 つのファイルに: ソング、テーマ、ライト、ユーザープリセット、FM6 パッチ、サンプル、設定。復元するとこれらが置き換わります。",')
     s = one("    case 79: return a[0] === args[0] &&", "    case 80: return a[0] === args[0];   /* LEDS */\n    case 79: return a[0] === args[0] &&")
-    s = one("if (!m.has(0) || !m.has(1))", "if (!(m.has(0) || file.timeline || / TL \\d|FABLETON/.test(file.firmware || \"\")) || !m.has(1))")
+    s = one("if (!m.has(0) || !m.has(1))", "if (!(m.has(0) || file.timeline || / TL \\d|FABLETON|PAW/.test(file.firmware || \"\")) || !m.has(1))")
     s = one('dev.info, bkProgress("bkSaving"));\n    download(', 'dev.info, bkProgress("bkSaving"));\n    await tlBackup(arc);\n    download(')
     s = one("file = JSON.parse(await f.text()); backupObjects(file); }", "file = JSON.parse(await f.text()); backupObjects(file); tlBackupCheck(file); }")
     s = one('await backupRestore(rq, file, bkProgress("bkRestoring"));', 'await backupRestore(rq, file, bkProgress("bkRestoring"));\n      await tlRestore(file);')
-if "tlBarIds" not in s:                              # 1.2, Fableton: its name; the track bar and the Sound pages know tracks 5 to 8
+if "tlBarIds" not in s:                              # 1.3, PAW: its name; the track bar and the Sound pages know tracks 5 to 8
     one = lambda a, b: s.replace(a, b, 1) if s.count(a) == 1 else (_ for _ in ()).throw(SystemExit("not once: " + a[:60]))
     i = s.index('      <svg viewBox="44 24 572 186"'); j = s.index("</svg>", i) + len("</svg>\n")
-    s = s[:i] + "      " + (W.parent / "assets" / "logo" / "fableton-logo.svg").read_text().strip().replace("currentColor", "#F2F2F2") + "\n" + s[j:]
-    s = one('<a class="brand" href="#sound" aria-label="SLOOP">', '<a class="brand" href="#timeline" aria-label="Fableton">')
-    for a, b in (('nodevice: "SLOOP not found.', 'nodevice: "Fableton not found.'), ('nodevice: "SLOOP が', 'nodevice: "Fableton が'), ('installer: "SLOOP installer"', 'installer: "Fableton installer"'),
-                 ('installer: "SLOOP インストーラー"', 'installer: "Fableton インストーラー"'), ("`SLOOP-backup-", "`Fableton-backup-"), ("`SLOOP-live-", "`Fableton-live-"),
-                 ("`sloop-track${tr + 1}.mid`", "`fableton-track${tr + 1}.mid`"), ("name: `SLOOP track ", "name: `Fableton track ")):
+    s = s[:i] + "      " + (W.parent / "assets" / "logo" / "paw-logo.svg").read_text().strip().replace("<svg ", '<svg class="paw" ') + "\n" + s[j:]
+    s = one('<a class="brand" href="#sound" aria-label="SLOOP">', '<a class="brand" href="#timeline" aria-label="PAW">')
+    for a, b in (('nodevice: "SLOOP not found.', 'nodevice: "PAW not found.'), ('nodevice: "SLOOP が', 'nodevice: "PAW が'), ('installer: "SLOOP installer"', 'installer: "PAW installer"'),
+                 ('installer: "SLOOP インストーラー"', 'installer: "PAW インストーラー"'), ("`SLOOP-backup-", "`PAW-backup-"), ("`SLOOP-live-", "`PAW-live-"),
+                 ("`sloop-track${tr + 1}.mid`", "`paw-track${tr + 1}.mid`"), ("name: `SLOOP track ", "name: `PAW track ")):
         s = one(a, b)
     s = one("  const ntrk = hasTracks() ? dev.info.ntrk : 0;\n  if (box.children.length !== ntrk || box.dataset.lang !== lang) {\n    box.dataset.lang = lang;",
             "  const ntrk = hasTracks() ? dev.info.ntrk : 0, ids = tlBarIds(ntrk);\n  if (box.dataset.ids !== ids.join() || box.dataset.lang !== lang) {\n    box.dataset.lang = lang; box.dataset.ids = ids.join();")
@@ -80,9 +80,30 @@ if 'data-tab="breaks"' not in s:                     # 1.3: the Breaks page
     s = one('tabTimeline: "タイムライン",', 'tabTimeline: "タイムライン", tabBreaks: "ブレイク",')
     s = one("async function smpUpload(k, prog, ask = true, d = smpDraft[k]) {", "async function smpUpload(k, prog, ask = true, d = smpDraft[k], made = null) {")
     s = one("  try { built = buildSlot(d.name,", "  try { built = made || buildSlot(d.name,")
+if "Not a SLOOP backup" in s:                       # what the companion says of itself
+    assert s.count('$("version").textContent = d.info.version;') == 1
+    s = s.replace('$("version").textContent = d.info.version;', '$("version").textContent = d.info.version.replace(/^FELUCCA (?=PAW)/, "");')
+    for a, b in (("Not a SLOOP song file", "Not a song file"), ("Not a SLOOP playlist", "Not a playlist"), ("Not a SLOOP backup, or damaged: ", "Not a PAW or SLOOP backup, or damaged: "),
+                 ("This backup comes from a newer SLOOP: update", "This backup comes from a newer version: update")):
+        assert s.count(a) == 1, a
+        s = s.replace(a, b)
+if '["PAW", [[64' not in s:                         # the FM-1's sixth palette, the default (gfx.c)
+    a = "[186, 186, 186], [226, 226, 226]]]],"
+    assert s.count(a) == 1
+    s = s.replace(a, '[186, 186, 186], [226, 226, 226]]],\n    ["PAW", [[64, 14, 40], [112, 30, 72], [190, 84, 136], [240, 150, 192], [255, 222, 236]]]],')
+if "--on:" not in s:                                # PAW: pink and white; #000, the text on a colour, is a token
+    one = lambda a, b: s.replace(a, b, 1) if s.count(a) == 1 else (_ for _ in ()).throw(SystemExit("not once: " + a[:60]))
+    s = one("--bg: #000; --s1: #0b0b0e; --s2: #1a1a1e; --s3: #36363c; --line: #232329; --dim: #76767e; --fg2: #c4c4cc; --fg: #f2f2f2;",
+            "--bg: #fff; --s1: #fff5f9; --s2: #ffe4ef; --s3: #f3adca; --line: #fad2e2; --dim: #8f4a6b; --fg2: #5a2440; --fg: #2a0a19;")
+    s = one("--red: #ff2c34; --t1: #287cff; --t2: #1ecc70; --t3: #ffc618; --t4: #ff621a; --trk: var(--t1);",
+            "--red: #c8102e; --t1: #e0116b; --t2: #8a1650; --t3: #bb4784; --t4: #a31fab; --on: #fff; --trk: var(--t1);")
+    s = one("    color-scheme: dark;\n", "    color-scheme: light;\n")
+    s = one('<meta name="theme-color" content="#000000">', '<meta name="theme-color" content="#ffffff">')
+    i, j = s.index("<style>"), s.index("</style>")
+    s = s[:i] + re.sub(r"#000\b", "var(--on)", s[i:j]) + s[j:]
 s = block("CSS", r("style.css"), s, "</style>", False)
 s = block("MARKUP", r("markup.html"), s, "    <!-- 2.7: LIVE, the FM-1 under the hands", False)
-s = block("THEME", r("theme.html"), s, "    <footer>Fableton", False)
+s = block("THEME", r("theme.html"), s, "    <footer>PAW", False)
 s = block("BREAKS", r("breaks.html"), s, '    <section class="panel" id="p-samples"', False)
 s = block("LIGHTS", r("lights.html"), s, "<!--TL-THEME-BEGIN-->", False)
 lib = [("TAPE", "tape", 140, 2), ("OLDSKOOL", "oldskool", 159.56, 2), ("JUNGLE", "jungle", 175, 2)]

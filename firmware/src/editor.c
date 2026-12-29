@@ -34,8 +34,8 @@ enum { ED_INFO = 1, ED_GET, ED_SET, ED_DUMP, ED_DESC, ED_STEP_GET, ED_STEP_SET, 
 /* v10 (SLOOP 2.5): DSYN_LIST .. DSYN_PLAY = 72..76, editor_dsyn.c; backup object 9 = the SYN kits */
 /* v11 (SLOOP 2.7): backup object 11 = your theme (gfx.c theme_t), the editor's Theme page */
 /* v12 (SLOOP 2.7): LIVE = 77, editor_live.c: the LIVE page (transport, sections, mix keys, punch-in FX, REC, undo) */
-/* v16 (FABLETON 1.3): breaks: TL op 21; a slot header's byte 7: a break of so many bars (chop.c) */
-/* v15 (FABLETON 1.2): added tracks: TL ops 18..20, its state's last byte, a song image's third part; TRACK lists them after the
+/* v16 (PAW 1.3): breaks: TL op 21; a slot header's byte 7: a break of so many bars (chop.c) */
+/* v15 (PAW 1.3): added tracks: TL ops 18..20, its state's last byte, a song image's third part; TRACK lists them after the
  * four. v13 (SLOOP TIMELINE): TL = 78, THEMES = 79, editor_tl.c; no sections: backup objects 0, 2..5 are not listed */
 #if SLOOP_TIMELINE
 #define ED_PROTO 16u

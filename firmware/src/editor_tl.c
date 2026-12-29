@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* FABLETON's part of the editor protocol (web/EDITOR_PROTOCOL.md "Timeline"), included by editor.c.
+/* PAW's part of the editor protocol (web/EDITOR_PROTOCOL.md "Timeline"), included by editor.c.
  * TL = 78: an op and its arguments (v: a v14, two 7-bit bytes, low first, offset 8192); the reply starts with the op:
  *   0 state     -> flags (1 playing 2 recording 4 armed 8 loop 16 not saved 32 no clip room), cursor v, bar v, 1/16 of the bar,
  *                  end v, change count (3 x 7 bits), track, loop at v, loop bars v, undo steps, redo steps, memory %, zoom,
@@ -20,7 +20,7 @@
  * 4..12 and 18..21 answer with the state. rc: 0 ok, 1 malformed, 2 refused, 3 stop first, 4 flash, 5 samples in USR4
  * THEMES = 79: 0 the bank -> n, the place shown + 1, then n x (used, name)   1 k -> k, used, pack7 (56 bytes)
  *   2 k, pack7: kept (none: removed) -> rc    3 pack7: shown now, kept nowhere -> rc    4 what was shown before 3
- *   5 k: shown (16 + k), or a built-in palette (0..4) -> rc
+ *   5 k: shown (16 + k), or a built-in palette (0..5, 5 PAW) -> rc
  * LEDS = 80 (v14): 0 read   1 the settings (below): shown at once, kept once stopped and quiet   2 as they were made
  *   -> op, rc, not kept yet, the settings: level 0..8, keys 0..7, lit 0..3, glow 0..3, PLAY 0..3, dark after 0..4, notes, flags,
  *   the buttons (2 x 7 bits), my keys (4 x 7) (panel.c led_cfg_t); then what the FM-1 shows now, lit, glowing and backlit:

@@ -80,7 +80,7 @@ static void fm6_sanitize(uint8_t *v)
 }
 
 /* 128-byte packed record (the 32-voice bank's) -> 155-byte voice; bits a record does not use are ignored */
-static void fm6_unpack(const uint8_t *b, uint8_t *v)
+UI_SMALL static void fm6_unpack(const uint8_t *b, uint8_t *v)
 {
     uint32_t k, i;
     for (k = 0; k < 6u; k++) {
@@ -116,7 +116,7 @@ static void fm6_unpack(const uint8_t *b, uint8_t *v)
 }
 
 /* 155-byte voice -> 128-byte packed record (7-bit bytes: it travels in SysEx as it is) */
-static void fm6_pack(const uint8_t *v, uint8_t *b)
+UI_SMALL static void fm6_pack(const uint8_t *v, uint8_t *b)
 {
     uint32_t k, i;
     for (k = 0; k < 6u; k++) {
@@ -225,7 +225,7 @@ static void fm6_poll(void)
 
 /* -------------------------------------------------------------- macros --- */
 /* the patch through E0..E6 (audio ISR; cheap when nothing changed) */
-static void fm6_sync(const track_t *t)
+UI_SMALL static void fm6_sync(const track_t *t)
 {
     uint32_t tr = (uint32_t)(t - trk), k, j, car, n = 0;
     const int16_t *e = &t->p[P_E0];

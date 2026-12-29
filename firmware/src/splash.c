@@ -5,25 +5,25 @@
 #define UI_SMALL
 #endif
 #if SLOOP_TIMELINE
-/* FABLETON: black, the name in white with pink notes in its o, who made it in pink, and what it is built on
+/* PAW: black, a white paw with pink notes in its pad, the name, what it stands for, who made it in pink, and what it is built on
  * (tools/gen_splash.py draws it) */
-#include "fableton_splash.h"
+#include "paw_splash.h"
 UI_SMALL static void sloop_splash(void)
 {
     uint32_t y, i = 0, n = 0, c = 0, k;
     for (y = 0; y < 240u; y += 120u) {
         cv_begin(240, 120, C_BLACK);
         for (k = 0; k < 240u * 120u; k++) {
-            while (!n && i < sizeof FB_SPLASH_RLE) {
-                c = FB_SPLASH_RLE[i] & 15u;
-                n = (uint32_t)(FB_SPLASH_RLE[i++] >> 4) + 1u;
+            while (!n && i < sizeof PAW_SPLASH_RLE) {
+                c = PAW_SPLASH_RLE[i] & 15u;
+                n = (uint32_t)(PAW_SPLASH_RLE[i++] >> 4) + 1u;
                 if (c == 15u)
                     n *= 16u;
             }
             if (n)
                 n--;
             if (c < 14u)
-                cv_px[k] = swap16(FB_SPLASH_PAL[c]);
+                cv_px[k] = swap16(PAW_SPLASH_PAL[c]);
             else if (k >= 240u)
                 cv_px[k] = cv_px[k - 240u];
         }

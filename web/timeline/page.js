@@ -1,7 +1,8 @@
 /* ---- the Timeline page (firmware editor_tl.c) */
 const tlOk = () => !!dev && !!dev.info && dev.info.proto >= 13;
-const tlHas8 = () => tlOk() && dev.info.proto >= 15;      /* FABLETON 1.2: tracks added and taken out */
-const TLC = ["#287cff", "#1ecc70", "#ffc618", "#ff621a", ...TLADD];
+const tlHas8 = () => tlOk() && dev.info.proto >= 15;      /* PAW 1.3: tracks added and taken out */
+const TLPK = ["#e0116b", "#8a1650", "#bb4784", "#a31fab"].map(THEME.unhex);   /* the companion's own pinks (:root --t1 .. --t4), then tracks 5 to 8 */
+const TLBASE = [...TLPK, ...tlMore(TLPK)].map(THEME.hex), TLC = [...TLBASE];
 /* a track is known by its number less one: 0..2 synths, 3 the drums, 4..7 the added ones; TS.tr lists those there are, row by row */
 const tlRow = (t) => TS.tr.indexOf(t);
 const TS = { st: null, cells: null, marks: [], blocks: new Map(), epoch: -1, gen: -1, sel: null, z: 34, busy: false, timer: 0, drag: null, over: null, sess: 1, nsel: null, dirty: true, follow: true, bars: null, dev: null, copyA: null, mix: null, tr: [0, 1, 2, 3], mixAt: 0 };
@@ -490,7 +491,7 @@ async function tlSend(img, more) {
   const words = (img.length - TLP.META) / 4;
   if (img.length < TLP.META || !Number.isInteger(words) || words > 8191) throw new Error(TLRC[2]);
   if (more && more.length !== TLP.XMETA) throw new Error(TLRC[2]);
-  if (!tlHas8()) more = null;                              /* (before 1.2: the first four tracks) */
+  if (!tlHas8()) more = null;                              /* (before 1.3: the first four tracks) */
   let a = await tlrq([15, ...v14(words), ...(more ? [1] : [])], { timeout: 6000, retries: 0 });
   if (a[1]) throw new Error(TLRC[a[1]] || TLRC[4]);
   for (let o = 0; o < img.length; o += 256) {
@@ -509,7 +510,7 @@ const tlStamp = () => new Date().toISOString().slice(0, 16).replace("T", " ").re
 const tlFile = (fn) => tlAct(async () => { try { await fn(); } catch (e) { tlSay(e.message); sayK("ready"); } finally { tlProg(null); } });
 $("tlsave").addEventListener("click", () => tlFile(async () => {
   const { img, more } = await tlImage();                    /* (the format's name is as SLOOP TIMELINE 1.0 made it: it opens these) */
-  download(`Song ${tlStamp()}.fableton`, { format: "sloop-timeline-song", version: 1, bars: TS.st.end, bpm: dev.dump.g[0], crc: crc32(img), image: b64enc(img), ...(more ? { tracks: TS.tr.length, moreCrc: crc32(more), more: b64enc(more) } : {}) });
+  download(`Song ${tlStamp()}.paw`, { format: "sloop-timeline-song", version: 1, bars: TS.st.end, bpm: dev.dump.g[0], crc: crc32(img), image: b64enc(img), ...(more ? { tracks: TS.tr.length, moreCrc: crc32(more), more: b64enc(more) } : {}) });
   tlSay("Saved to a file."); await tlDo(0);
 }));
 $("tlkeep").addEventListener("click", () => tlFile(async () => { const a = await tlrq([13], { timeout: 6000, retries: 0 }); tlSay(a[1] ? TLRC[a[1]] : "Saved on the FM-1."); await tlDo(0); }));
@@ -520,7 +521,7 @@ $("tlfile").addEventListener("change", async () => {
   if (!f) return;
   let img = null, more = null;
   try { const o = JSON.parse(await f.text()); if (o.format === "sloop-timeline-song") { img = b64dec(o.image); if (crc32(img) !== o.crc) img = null; if (o.more) { more = b64dec(o.more); if (crc32(more) !== o.moreCrc) img = null; } } } catch (e) { img = null; }
-  if (!img) { tlSay("That file is not a Fableton song, or it is damaged."); return; }
+  if (!img) { tlSay("That file is not a PAW song, or it is damaged."); return; }
   if (TS.st.end && !confirm(`Open "${f.name}"? The song on the FM-1 is replaced. Save it to a file first if you want to keep it.`)) return;
   tlFile(async () => { await tlSend(img, more); TS.sel = null; TS.gen = -1; tlSay("Song opened."); needReload = true; await tlDo(0); await tlReadMix(); });
 });

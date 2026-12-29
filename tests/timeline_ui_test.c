@@ -124,6 +124,11 @@ int main(int argc, char **argv)
         set_engine_of(&trk[4], ENGI_FM6); check(trk[4].eng_req != ENGI_FM6 && !strcmp(ui.msg, "NO ROOM FOR THIS ENGINE"), "asked for one from outside: it says so");
         /* NEW SONG */
         frames(100); { int16_t *vp; (void)vp; tl_edit(); } }
+    /* ---- the default palette: black and pink; what was chosen stays */
+    {   uint32_t k, keep = settings.palette; persist_t q; power_on(); check(!theme_shown() && settings.palette == PAL_PAW && TE_COL[0] == RGB(255, 36, 132) && C_BLACK == 0u && pal_hi == TE_COL[0], "the default: PAW, black and pink"); frames(3); ppm("tl-default");
+        for (k = 0; k < NPALETTES; k++) { settings.palette = k; palette_set(k); settings_save(); memset(&settings, 0, sizeof settings); power_on(); if (settings.palette != k || theme_shown()) break; } check(k == NPALETTES, "each palette kept over a power-off, MONO and PAW too");
+        settings.palette = 4; persist_fill(&q); check(q.palette == 4 && ((q.lights >> 17) & 15u) == 1u, "MONO kept as SLOOP reads it"); settings.palette = PAL_PAW; persist_fill(&q); check(q.palette == 4 && !((q.lights >> 17) & 15u), "PAW kept as SLOOP's default, and the other way round");
+        settings.palette = PAL_PAW; palette_set(PAL_PAW); (void)keep; settings_save(); power_on(); demo(); }
     /* ---- themes */
     {   theme2_t q; uint32_t k; memset(&q, 0, sizeof q); q.t.magic = THEME_MAGIC; memcpy(q.t.name, "PAPER", 5); q.t.bg = 0xFFFF; for (k = 0; k < 5; k++) q.t.c[k] = RGB(200 - 40 * k, 200 - 40 * k, 200 - 40 * k); q.t.c[4] = 0; q.t.hi = RGB(20, 20, 20); q.t.trk[0] = RGB(230, 90, 60); q.t.trk[1] = RGB(60, 160, 120); q.t.trk[2] = RGB(230, 170, 30); q.t.trk[3] = RGB(80, 110, 220); q.t.crc = st_crc32(&q.t, 36);
         q.x.play = RGB(220, 40, 40); q.x.rec = RGB(220, 40, 40); q.x.cur = 0; q.x.grid = RGB(220, 220, 224); q.x.clip = 1; q.x.lines = 2; q.x.notes = 1; q.crc = st_crc32(&q, 52);

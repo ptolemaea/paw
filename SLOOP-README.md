@@ -1,4 +1,4 @@
-> This is the README of [SLOOP 2.8.5](https://github.com/isod89/sloop-fm1) by isod89, which Fableton is built on, as it was. Fableton's own: [README.md](README.md).
+> This is the README of [SLOOP 2.8.5](https://github.com/isod89/sloop-fm1), by isod89, kept as it was. PAW is built on SLOOP: see [PAW's README](README.md).
 
 <p align="center"><img src="assets/logo/sloop-logo.png" alt="SLOOP" width="420"></p>
 

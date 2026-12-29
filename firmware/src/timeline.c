@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* FABLETON: the song as a linear arrangement, four to eight tracks x TL_BARS bars of 4/4, as in a DAW.
+/* PAW: the song as a linear arrangement, four to eight tracks x TL_BARS bars of 4/4, as in a DAW.
  *
  * The map. Every track has one cell a bar: is it in a clip, does a clip start there, and which block of notes it
  * plays. A clip is a run of cells; two clips next to each other are told apart by the start flag.
@@ -88,7 +88,7 @@ static int tl_h_ok(uint32_t h) { return h && h < TL_HND && tl_off[h] != 0xFFFFu;
 /* ------------------------------------------------------- a bar, packed --- */
 /* 16 x 2 bits: 0 a rest, 1 a tie, 2 a step that follows; the number of locks; then each step: 16 bits (which of its
  * 10 bytes are not 0, bit 10 a nudge, bit 11 a condition), those bytes; then the locks, 4 bytes each */
-static uint32_t tl_encode(const track_t *t, uint32_t base, uint8_t *o)
+UI_SMALL static uint32_t tl_encode(const track_t *t, uint32_t base, uint8_t *o)
 {
     uint32_t i, k, codes = 0, n = 5, nl = 0, drum = (uint32_t)is_drum(t);
     for (i = 0; i < TL_SPB; i++) {
@@ -177,7 +177,7 @@ static uint32_t tl_peek(const uint8_t **b, int drum, uint32_t *lo, uint32_t *hi)
     }
     return n;
 }
-static void tl_decode(track_t *t, uint32_t base, uint32_t h)   /* block h (0: silence) into a quarter of the ring */
+UI_SMALL static void tl_decode(track_t *t, uint32_t base, uint32_t h)   /* block h (0: silence) into a quarter of the ring */
 {
     const uint8_t *b = tl_h_ok(h) ? tl_data(h) : 0;
     uint32_t i, k, codes = b ? tl_codes(b) : 0u, nl = b ? b[4] : 0u, drum = (uint32_t)is_drum(t);
@@ -304,7 +304,7 @@ UI_SMALL static uint32_t tl_store(const uint8_t *e, uint32_t n)
 
 /* ------------------------------------------------------------ the undo --- */
 static volatile uint32_t tl_pushes;
-static void tl_push(void)                       /* the map now is an undo step (what was undone is forgotten) */
+UI_SMALL static void tl_push(void)                       /* the map now is an undo step (what was undone is forgotten) */
 {
     uint32_t i, x;
     if (tl_hp >= TL_HIST) {
@@ -320,7 +320,7 @@ static void tl_push(void)                       /* the map now is an undo step (
     tl_pushes++;
 }
 /* seq.c and the editors before they change notes: one step a session (sess) */
-static void undo_mark(const track_t *t, uint32_t sess)
+UI_SMALL static void undo_mark(const track_t *t, uint32_t sess)
 {
     (void)t;
     if (undo.valid && !undo.undone && undo.sess == sess)
@@ -345,7 +345,7 @@ static void tl_ring_len(uint32_t bars)
         trk[i].p[P_SDIV] = 2;                   /* 1/16 */
     }
 }
-static void tl_load(uint32_t slot, uint32_t b, int32_t q)
+UI_SMALL static void tl_load(uint32_t slot, uint32_t b, int32_t q)
 {
     uint32_t i;
     for (i = 0; i < NTRK; i++)
@@ -367,7 +367,7 @@ static uint32_t tl_next(uint32_t b)             /* the bar after b as it plays *
     return b + 1u < TL_BARS ? b + 1u : TL_NONE;
 }
 /* lay the ring out so that bar b plays now; returns its quarter: the clock goes there (clk_beat = 4 x that) */
-static uint32_t tl_layout(uint32_t b)
+UI_SMALL static uint32_t tl_layout(uint32_t b)
 {
     uint32_t i, s0;
     if (tl_in_loop(b) && tl.lp_n <= 4u) {
@@ -395,7 +395,7 @@ static uint32_t tl_layout(uint32_t b)
     return s0;
 }
 static void seq_stop(void);
-static void tl_goto(uint32_t b)                 /* (ISR, on a bar line) go on from bar b, notes held go on */
+UI_SMALL static void tl_goto(uint32_t b)                 /* (ISR, on a bar line) go on from bar b, notes held go on */
 {
     uint32_t i, s0 = tl_layout(b);
     clk_beat = s0 * 4u;
@@ -404,7 +404,7 @@ static void tl_goto(uint32_t b)                 /* (ISR, on a bar line) go on fr
 }
 static int tl_loaded(void) { return tl_win[0] != TL_NONE || tl_win[1] != TL_NONE; }
 /* audio ISR, once a block while playing, before the steps: the bar lines and the bars ahead */
-static void tl_block(void)
+UI_SMALL static void tl_block(void)
 {
     int32_t q = (int32_t)(clk_beat >> 2);
     uint32_t b, slot;

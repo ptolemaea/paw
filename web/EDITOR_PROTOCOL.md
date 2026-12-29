@@ -470,7 +470,7 @@ fill bar…) are sent once, never repeated on a timeout. The notes are not SysEx
 the tracks' channels (GLO > MIDI; OTHER = SEL: a free channel on the selected track; DR MAP for the drums). A device
 before 2.7 does not answer `LIVE`: the page keeps its mixer and keys (TRACK_MIX, TRACK_PARAM, SET, notes).
 
-## v13: Timeline, theme bank (Fableton, SLOOP TIMELINE until 1.1)
+## v13: Timeline, theme bank (SLOOP TIMELINE 1.0; PAW from 1.3 on)
 
 INFO answers protocol 13. Commands 78 (TL) and 79 (THEMES), described op by op at the top of `firmware/src/editor_tl.c`. No projects or
 sections: backup objects 0 and 2..5 are not listed. SMP_INFO lists USR4 only while it holds samples; writing it is refused (the song is there).
@@ -496,7 +496,12 @@ INFO answers protocol 14. Command 80 (LEDS), described at the top of `firmware/s
   `BK_PUT` of a preset bank, answers rc 3 while the song plays (as the panel refuses to save then): a
   flash erase silences the audio for about 50 ms.
 
-## v15: tracks 5 to 8 (Fableton 1.2)
+## v16: breaks (PAW 1.3)
+
+- `TL` op 21, way 0 to 15, then how much CHOP, ROLLS and REVERSE (0 to 100 each): the clip under the cursor chopped, when the selected track plays a break. Way 0 is the break as it is. It answers with the state.
+- A sample slot's header, byte 7: 1, 2 or 4 when the slot holds a break of so many bars. Its zones are the slices, in order, each on its own key from 60 up; the second half of its data holds the same slices backwards, at the same offsets.
+
+## v15: tracks 5 to 8 (PAW 1.3)
 
 Over the wire a track is its number less one: 0 to 2 the synths, 3 the drums, 4 to 7 the added synth tracks, those the song has. INFO still says 4. Every command that takes a track takes 4 to 7 too when the track is there; LIVE's state has the first four.
 

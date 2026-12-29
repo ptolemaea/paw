@@ -46,7 +46,7 @@ static const uint16_t SL_PAT[SL_NPAT] = {
 };
 static const uint8_t SL_DEN[6] = {2, 4, 8, 3, 6, 12};   /* P_SLRATE (N_SLDIV): a step = 1 / DEN beats */
 
-#define SL_NBUF (NTRK < 4 ? NTRK : 4)                /* FABLETON: four tracks can repeat at once, whichever they are */
+#define SL_NBUF (NTRK < 4 ? NTRK : 4)                /* PAW: four tracks can repeat at once, whichever they are */
 static int16_t sl_buf[SL_NBUF][SL_LEN] __attribute__((section(".pool")));
 typedef struct {
     uint32_t pos, len;           /* clock units into the step, its length */

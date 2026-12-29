@@ -913,7 +913,7 @@ static void cpu1_units_job(uint32_t arg)                /* core 1's job: the uni
 }
 
 #if SLOOP_TIMELINE
-/* FABLETON: the tracks shared out by what sounds on them now, the dearest first, each to the core with less to do; the drums
+/* PAW: the tracks shared out by what sounds on them now, the dearest first, each to the core with less to do; the drums
  * on core 1. (What is rendered where does not change what is heard: the sums are of whole numbers) */
 static uint32_t units_share(void)
 {

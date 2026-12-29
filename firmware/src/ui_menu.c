@@ -151,14 +151,16 @@ UI_SMALL static void draw_menu(void)
         cv_begin(240, pass ? 95u : 124u, C_BLACK);
         cv_oy = pass ? -124 : 0;
         if (ui.menu == 2) {
-            i = SLOOP_TIMELINE ? 144u : 96u;
-            cv_text(4, 4, &FONT_L, SLOOP_TIMELINE ? "FABLETON" : "SLOOP", C_WHITE);
+            i = 96u;
+            cv_text(4, 4, &FONT_L, SLOOP_TIMELINE ? "PAW" : "SLOOP", C_WHITE);
+#if !SLOOP_TIMELINE
             cv_rect((int32_t)i, 10, 8, 4, TE_COL[0]), cv_rect((int32_t)i, 16, 12, 4, TE_COL[1]);   /* the sail */
             cv_rect((int32_t)i, 22, 16, 4, TE_COL[2]), cv_rect((int32_t)i, 28, 20, 4, TE_COL[3]);
+#endif
             cv_text(4, 36, &FONT_S, SLOOP_TIMELINE ? "BY PTOLEMAEA" : "BASED ON FELUCCA", C_AMB);
             cv_text(4, 54, &FONT_S, FELUCCA_VERSION, C_HI);
             cv_text(236 - text_w(&FONT_S, __DATE__), 54, &FONT_S, __DATE__, C_GRAY);   /* build date */
-#if SLOOP_TIMELINE                                      /* Fableton's source, then what it is built on: SLOOP, and SLOOP on Felucca */
+#if SLOOP_TIMELINE                                      /* PAW's source, then what it is built on: SLOOP, and SLOOP on Felucca */
             cv_text(4, 72, &FONT_S, "BUILT ON SLOOP 2.8.5, ISOD89", C_HI);
             cv_text(4, 88, &FONT_S, "AND FELUCCA BY LEO KUROSHITA,", C_HI);
             cv_text(4, 104, &FONT_S, "H\xDCGELTON", C_HI);

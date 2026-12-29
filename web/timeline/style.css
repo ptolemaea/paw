@@ -1,4 +1,4 @@
-  /* ---- FABLETON: the Timeline page and the Theme studio ---- */
+  /* ---- PAW: the Timeline page and the Theme studio ---- */
   body.tl [data-tab="song"], body.tl [data-tab="projects"] > .card:not(#bkgroup), body.tl nav [data-tab="sequencer"],
   body.tl .lvsecs, body.tl .lvplbox, body.tl .lvguide, body.tl [data-lvm="loop"], body.tl [data-lvm="song"], body.tl [data-lvm="songrec"], body.tlold #p-timeline > :not(#tlold), body:not(.tlold) #tlold { display: none !important; }
   #p-timeline, #p-theme { max-width: none; }
@@ -6,9 +6,9 @@
   .tlbar .grp { display: flex; align-items: center; gap: 4px; }
   .tlbar input[type=number] { width: 4.6em; }
   .tlbar .big { font-size: 32px; line-height: 32px; min-width: 4.4em; color: var(--fg); }
-  .tlbar button[aria-pressed=true] { background: var(--fg); color: #000; }
+  .tlbar button[aria-pressed=true] { background: var(--fg); color: var(--bg); }
   .tlbar button.rec { color: var(--red); }
-  .tlbar button.rec[aria-pressed=true] { background: var(--red); color: #000; }
+  .tlbar button.rec[aria-pressed=true] { background: var(--red); color: var(--on); }
   #tlwrap { display: grid; grid-template-columns: 188px minmax(0, 1fr); border: 1px solid var(--line); background: var(--s1); user-select: none; -webkit-user-select: none; }
   #tlheads { border-right: 1px solid var(--line); }
   #tlheads .corner { height: 44px; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 10px; color: var(--dim); }
@@ -23,7 +23,7 @@
   #tlheads .hd button.x:hover, #tlheads .hd button.x:focus-visible { color: var(--red); }
   #tlheads .hd .row { display: flex; gap: 4px; align-items: center; margin-top: 8px; }
   #tlheads .hd button { padding: 2px 8px; }
-  #tlheads .hd button[aria-pressed=true] { background: var(--c); color: #000; }
+  #tlheads .hd button[aria-pressed=true] { background: var(--c); color: var(--on); }
   #tlheads .hd input { width: 74px; --c2: var(--c); }
   #tlscroll { overflow-x: auto; overflow-y: hidden; position: relative; }
   #tlcv { display: block; position: sticky; left: 0; touch-action: none; }
@@ -70,11 +70,10 @@
   #tsdrop.over { outline: 2px dashed var(--fg); outline-offset: 4px; }
   @media (max-width: 980px) { .ts { grid-template-columns: 1fr; } .tsview { position: static; } #tscv { max-width: 300px; } .tsslots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #tlwrap { grid-template-columns: 104px minmax(0, 1fr); } #tlheads .hd input { display: none; } #tlheads .hd { padding-left: 10px; } }
-  body.skin .tabs .navh { color: var(--dim); }
-  body.skinlight .side svg { filter: invert(1) hue-rotate(180deg); }
-  body.skin .brand svg { filter: none; }
-  body.skin .brand svg > path { fill: var(--fg); }
-  body.skin .brand svg > circle { stroke: var(--fg); }
+  footer, .tabs .navh, input::placeholder, .strip .rec, .strip .solo, .list tr.empty td, .chop .chip.off, .pad .ph .key, .pad .empty, .dest button .now, .lvsec.empty b, .lvscn.empty b, .grid button .n { color: var(--dim); }
+  body:not(.skindark) .side svg { filter: invert(1) hue-rotate(180deg); }
+  .side .brand svg.paw { filter: none; width: 112px; }
+  .strip .solo.on, #lv .lssolo[aria-pressed="true"], button.pri:hover:not(:disabled) { color: var(--bg); }
   .tlkeys.two { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); } .tlkeys.two kbd { flex: none; } .tlkeys span { text-align: right; }
   @media (max-width: 980px) { .tlkeys.two { grid-template-columns: 1fr; } }
   /* the lights */
@@ -104,7 +103,7 @@
   #p-breaks select { max-width: 100%; }
   #bkvar { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
   #bkvar button { padding: 10px 4px; }
-  #bkvar button[aria-pressed="true"], #bkslots button[aria-pressed="true"] { background: var(--trk); color: #000; }
+  #bkvar button[aria-pressed="true"], #bkslots button[aria-pressed="true"] { background: var(--trk); color: var(--on); }
   @media (max-width: 700px) { #bkvar { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .lirow .bar { margin: 0; }
   #lilvl { width: 220px; vertical-align: middle; }

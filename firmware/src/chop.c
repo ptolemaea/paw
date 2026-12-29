@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* FABLETON: breaks. A user slot whose header says so (rsv: its bars, 1, 2 or 4) holds a break: up to 16 zones, one a slice,
+/* PAW: breaks. A user slot whose header says so (rsv: its bars, 1, 2 or 4) holds a break: up to 16 zones, one a slice,
  * and in the second half of its data the same slices backwards. It plays on a SAMPLE track, so a chop is a note like any
  * other: 60..75 the slices, + 16 backwards, + 32 an octave down (twice as slow), + 48 both. The idea of the keys and the
- * pads is CHOPPAH's (Laurens Profittlich); the code is Fableton's own.
+ * pads is CHOPPAH's (Laurens Profittlich); the code is PAW's own.
  *   the white keys  the 16 slices
  *   the black keys  held: ROLL 1/8 1/16 1/32 | REVERSE HALF SHUFFLE (of what the song plays too) | STOP GATE LOW ECHO CRUSH
  *                   (the punch-in effects of the whole mix)
@@ -20,7 +20,7 @@ static uint32_t chop_of(const track_t *t)           /* the bars of the break t p
     return !is_drum(t) && t->eng_req == ENGI_SAMPLE && k < SMP_USER_SLOTS && usr_nz[k] ? usr_brk[k] : 0u;
 }
 /* a note of a break: its zone (as v->s[4]), 0xFFFF none; the voice reads the slice's half of the data (ph[2]) */
-static uint32_t chop_zone(const track_t *t, voice_t *v, uint32_t k)
+UI_SMALL static uint32_t chop_zone(const track_t *t, voice_t *v, uint32_t k)
 {
     static uint32_t seed;
     uint32_t j = (uint32_t)v->note - CHOP_N0, held = t == &trk[chop_trk % NTRK] ? chop_pads : 0u;

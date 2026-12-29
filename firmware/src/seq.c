@@ -197,7 +197,7 @@ static int kb_scaled(const track_t *t)
  * now. WHITE (and chord mode): the white keys walk the scale from C4 = the root, the black keys are silent; SNAP: every
  * key, rounded down into the scale. The keys (kb_map), and the notes the arp holds (arp_list, 2.6 after Felucca 1.5
  * #191: a latched chord follows TRN, ROOT, SCALE and QNT, in the octave its keys were pressed in) */
-static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
+UI_SMALL static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
 {
     static const int8_t DEGREE[12] = {0, -1, 1, -1, 2, 3, -1, 4, -1, 5, -1, 6};
     int32_t n = 53 + (int32_t)k;
@@ -235,7 +235,7 @@ static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
     return (uint32_t)clamp(n + 12 * oct + t->p[P_TRANS], 0, 127);
 }
 /* key k -> note on track t (KB_SILENT: none) */
-static uint32_t kb_map(const track_t *t, uint32_t k)
+UI_SMALL static uint32_t kb_map(const track_t *t, uint32_t k)
 {
     if (is_drum(t))
         return LANE_NOTE[lane_of_key(k)];
@@ -265,7 +265,7 @@ static const int8_t CHORD_DEG[6][4] = {
     {0, 3, 4, -1},                       /* SUS4: 1 4 5 */
     {0, -1, -1, -1},                     /* POWER: 1 5 8 (semitones, below) */
 };
-static uint32_t chord_notes(const track_t *t, uint32_t n, uint8_t *c)
+UI_SMALL static uint32_t chord_notes(const track_t *t, uint32_t n, uint8_t *c)
 {
     uint32_t type = (uint32_t)clamp(t->p[P_CHORD], 0, 5), mask = t->p[P_SCALE] ? scale_mask(t) : SCALE_MASK[2];
     uint32_t k = 0, j;
@@ -326,7 +326,7 @@ static void sort_notes(uint8_t *c, uint32_t n)
         }
 }
 /* the chord of white key n with the modifiers held, voiced (VLEAD); its notes (<= 4) into c[] */
-static uint32_t chord_play_notes(track_t *t, uint32_t n, uint32_t mods, uint8_t *c)
+UI_SMALL static uint32_t chord_play_notes(track_t *t, uint32_t n, uint32_t mods, uint8_t *c)
 {
     uint32_t k = chord_notes(t, n, c), j, type = (uint32_t)clamp(t->p[P_CHORD], 0, 5), part = trk_index(t);
     if (type != 5u && k >= 2u && mods) {                /* (POWER: the inversion only) */
@@ -466,7 +466,7 @@ static struct {
     int8_t micro[NSTEP];                                 /* (2.7) the nudges too (REC QUANT OFF writes them) */
 } undo;
 static uint32_t undo_sess = 1;           /* UI sessions (seq.c: recording passes use the track's pass) */
-static void undo_mark(const track_t *t, uint32_t sess)
+UI_SMALL static void undo_mark(const track_t *t, uint32_t sess)
 {
     uint32_t i = trk_index(t);
     if (undo.valid && !undo.undone && undo.trk == i && undo.sess == sess)
@@ -492,7 +492,7 @@ static uint32_t undo_erase_sess;
 /* the step a note played now goes into (as heard: REC_LAT earlier): the one playing, or the next one
  * when it is past the middle of the playing one; *later: it has not played yet (it must not sound twice) */
 static int8_t rec_m;                     /* (2.7) the last rec_target's note off the grid, as a nudge (rec_micro_set) */
-static uint32_t rec_target(const track_t *t, uint32_t *later)
+UI_SMALL static uint32_t rec_target(const track_t *t, uint32_t *later)
 {
     uint32_t into, slen, abs = trk_grid(t, &into, &slen), half = slen / 2u, lat = REC_LAT * (uint32_t)song.g[G_BPM];
     int32_t off = (int32_t)into - (int32_t)lat, m;  /* where it was heard, from the start of the playing step */
@@ -1194,7 +1194,7 @@ static void lock_write(track_t *t, uint32_t id, int32_t v)
     const param_desc_t *d = lock_desc(t, id);
     t->p[id % P_COUNT] = (int16_t)clamp(v, d->min, d->max);
 }
-static void locks_restore(track_t *t)        /* every lock in force let go (STOP, a load, a cleared pattern) */
+UI_SMALL static void locks_restore(track_t *t)        /* every lock in force let go (STOP, a load, a cleared pattern) */
 {
     uint32_t i;
     for (i = 0; i < t->lk_n && i < NLOCK; i++)
@@ -1214,7 +1214,7 @@ static void locks_clear(track_t *t)          /* no lock, no nudge (an empty patt
     }
 }
 /* the sequencer enters step idx: its locks take hold, the last step's that it does not share let go */
-static void lock_step(track_t *t, uint32_t idx)
+UI_SMALL static void lock_step(track_t *t, uint32_t idx)
 {
     uint32_t i, k, n = 0;
     for (i = 0; i < t->lk_n && i < NLOCK; i++) {      /* in force, no lock here: back to the base (or the knob) */
@@ -1510,7 +1510,7 @@ static uint32_t er_notes[4];                  /* synth: notes held (bit per MIDI
 static volatile uint8_t er_flash;             /* something was erased (the UI flashes) */
 
 static int er_has(uint32_t note) { return (er_notes[(note >> 5) & 3u] >> (note & 31u)) & 1u; }
-static void erase_step(track_t *t, uint32_t idx)
+UI_SMALL static void erase_step(track_t *t, uint32_t idx)
 {
     if (is_drum(t)) {
         dstep_t *s = &t->dstep[idx];
@@ -1890,7 +1890,7 @@ static void live_set(const track_t *t, uint32_t note, int on)
     uint32_t *w = &live_held[trk_index(t) % NTRK][(note >> 5) & 3u], bit = 1u << (note & 31u);
     *w = on ? *w | bit : *w & ~bit;
 }
-static int live_has(const track_t *t, uint32_t note)
+UI_SMALL static int live_has(const track_t *t, uint32_t note)
 {
     uint32_t ti = trk_index(t) % NTRK, w = (note >> 5) & 3u, bit = 1u << (note & 31u);
     return ((live_held[ti][w] | sus_wait[ti][w]) & bit) != 0u || (kh_on(t) && kh_has(t, note));
@@ -1903,7 +1903,7 @@ static int seq_has(const track_t *t, uint32_t note)  /* a note the sequencer hol
             return 1;
     return 0;
 }
-static void kh_release(track_t *t)                  /* every held note ends */
+UI_SMALL static void kh_release(track_t *t)                  /* every held note ends */
 {
     uint32_t ti = trk_index(t) % NTRK, w, b;
     for (w = 0; w < 4u; w++)
@@ -1922,7 +1922,7 @@ static void kh_release(track_t *t)                  /* every held note ends */
     memset(kh_mo[ti], 0, sizeof kh_mo[ti]);
     kh_phys[ti] = 0;
 }
-static void input_on(track_t *t, uint32_t note, uint32_t vel)
+UI_SMALL static void input_on(track_t *t, uint32_t note, uint32_t vel)
 {
     if (is_drum(t)) {                             /* (a GM note on the drum track: its lane) */
         drum_input(midi_drum_lane(note), vel_lvl(vel), 0, 1);
@@ -1970,7 +1970,7 @@ static void input_on(track_t *t, uint32_t note, uint32_t vel)
         trk_note_on(t, note, vel);
 }
 
-static void input_off(track_t *t, uint32_t note)
+UI_SMALL static void input_off(track_t *t, uint32_t note)
 {
     if (is_drum(t)) {
         if (ft_on && ft_trk == TRK_DRUM)
@@ -1988,7 +1988,7 @@ static void input_off(track_t *t, uint32_t note)
     }
     input_off_now(t, note);
 }
-static void input_off_now(track_t *t, uint32_t note)
+UI_SMALL static void input_off_now(track_t *t, uint32_t note)
 {
     if (ft_on && t == &trk[ft_trk % NTRK])
         ft_note_off(note);
@@ -2001,7 +2001,7 @@ static void input_off_now(track_t *t, uint32_t note)
 
 /* a drum hit from a key, MIDI or a roll: lane, level; rat: its ratchet when recorded (rolls); rec: it
  * may be recorded (a roll records one hit a step) */
-static void drum_input(uint32_t lane, uint32_t lvl, uint32_t rat, int rec)
+UI_SMALL static void drum_input(uint32_t lane, uint32_t lvl, uint32_t rat, int rec)
 {
     track_t *t = TDRUM;
     lane &= 15u;
@@ -2046,7 +2046,7 @@ static int roll_has(const track_t *t, uint32_t note)
     return 0;
 }
 
-static void roll_hit(uint32_t r)
+UI_SMALL static void roll_hit(uint32_t r)
 {
     track_t *t = &trk[roll[r].trk % NTRK];
     uint32_t u = BEAT_U / roll_den(), su = div_units((uint32_t)t->p[P_SDIV]);
@@ -2076,7 +2076,7 @@ static void roll_hit(uint32_t r)
         ft_note_on(roll[r].note, 100), ft_note_off(roll[r].note);
 }
 
-static void roll_start(uint32_t k, track_t *t, uint32_t note, uint32_t lvl)
+UI_SMALL static void roll_start(uint32_t k, track_t *t, uint32_t note, uint32_t lvl)
 {
     uint32_t r, den = roll_den(), into, slen, abs;
     for (r = 0; r < NROLL && roll[r].on; r++)
@@ -2162,7 +2162,7 @@ static uint32_t chord_mods(void)
 }
 /* a modifier went down or up: every chord held on part sel changes under the finger (the notes it loses end,
  * the ones it gains start; the ones it keeps ring on) */
-static void chord_revoice(uint32_t sel)
+UI_SMALL static void chord_revoice(uint32_t sel)
 {
     uint32_t k, i, j, mods = chord_mods(), mc = trk_midi_ch(sel);
     track_t *t = &trk[sel % NTRK];
@@ -2208,7 +2208,7 @@ static void chord_revoice(uint32_t sel)
  * FX held: a note on holds its effect (white keys 1..16, black keys 17..27), its note off lets it go. A key of the
  * FM-1's own (FX + key) takes over at once, and its release ends it; a note off then leaves it alone */
 static uint8_t mfx_key;                          /* the key the FX channel holds, + 1 (0: none) */
-static void midi_fx(uint32_t note, int on)
+UI_SMALL static void midi_fx(uint32_t note, int on)
 {
     int32_t fx;
     uint32_t k;
@@ -2231,7 +2231,7 @@ static void midi_fx(uint32_t note, int on)
 
 #if SLOOP_TIMELINE
 /* a break's pads, the black keys (chop.c) */
-static void chop_pad(uint32_t k, track_t *t)
+UI_SMALL static void chop_pad(uint32_t k, track_t *t)
 {
     static const uint8_t PX[5] = {PX_STOP, PX_GATE, PX_LPF, PX_ECHO, PX_CRUSH};
     uint32_t b = (uint32_t)punch_fx_of_key(k) - 16u;
@@ -2254,7 +2254,7 @@ static void chop_pad(uint32_t k, track_t *t)
 }
 #endif
 
-static void key_down(uint32_t k)
+UI_SMALL static void key_down(uint32_t k)
 {
     uint32_t layer = layer_now(), sel = song.sel % NTRK, i, mc;
     track_t *t = &trk[sel];
@@ -2397,7 +2397,7 @@ static void key_down(uint32_t k)
     }
 }
 
-static void key_up(uint32_t k)
+UI_SMALL static void key_up(uint32_t k)
 {
     uint32_t i, mc, kind = kb_kind[k];
     track_t *t = &trk[kb_trk[k] % NTRK];
@@ -2676,7 +2676,7 @@ static void song_backup(void);                     /* project.c: song mode keeps
 static void song_restore(void);
 #endif
 
-static void seq_start(void)
+UI_SMALL static void seq_start(void)
 {
 #if SLOOP_TIMELINE
     uint32_t s0 = tl_layout(tl_cur < TL_BARS ? tl_cur : 0u);
@@ -2696,7 +2696,7 @@ static void seq_start(void)
 #endif
 }
 
-static void seq_release(track_t *t)
+UI_SMALL static void seq_release(track_t *t)
 {
     uint32_t i;
     for (i = 0; i < t->seq_n; i++) {
@@ -2711,7 +2711,7 @@ static void seq_release(track_t *t)
     t->slide_glide = 0;                             /* live MONO / LEG keys must not glide after it */
 }
 
-static void seq_stop(void)
+UI_SMALL static void seq_stop(void)
 {
     uint32_t i;
 #if FELUCCA_ARRANGER && !SLOOP_TIMELINE

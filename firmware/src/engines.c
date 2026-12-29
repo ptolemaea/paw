@@ -44,7 +44,7 @@ typedef union {
     uint32_t phys[PHYS_ARENA / 4u];      /* eng_phys.c: two SYMP slots or three small ones */
 } eng_arena_t;
 #if SLOOP_TIMELINE
-/* FABLETON: seven parts share the room three had. A part holds an arena, or a quarter of one (FM6, WHEEL: their state is
+/* PAW: seven parts share the room three had. A part holds an arena, or a quarter of one (FM6, WHEEL: their state is
  * small), only while its engine needs it (voice.c engine_block takes and gives back: core 0, before the block's parts are
  * handed out). eng_fits: what the UI asks before a sound: three arenas are enough for any three parts */
 #define ARENA_N 3u
@@ -83,7 +83,7 @@ static uint32_t eng_arena_find(uint32_t q, uint32_t below)   /* q free quarters 
     }
     return 0;
 }
-static int eng_take(const track_t *t, uint32_t e)     /* part t goes to engine e: its room. 0: none yet (another part gives it back) */
+UI_SMALL static int eng_take(const track_t *t, uint32_t e)     /* part t goes to engine e: its room. 0: none yet (another part gives it back) */
 {
     uint32_t p = (uint32_t)(t - trk), q = eng_size(e), k, n;
     if (p >= NPART)

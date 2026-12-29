@@ -49,6 +49,9 @@ static const palette_t PALETTES[] = {
     {"CYAN", {RGB(0, 30, 50), RGB(0, 62, 96), RGB(16, 112, 160), RGB(56, 172, 222), RGB(140, 222, 255)}},
     {"RED", {RGB(52, 8, 8), RGB(100, 18, 14), RGB(170, 36, 26), RGB(226, 64, 48), RGB(255, 112, 92)}},
     {"MONO", {RGB(40, 40, 40), RGB(80, 80, 80), RGB(130, 130, 130), RGB(186, 186, 186), RGB(226, 226, 226)}},
+#if SLOOP_TIMELINE
+    {"PAW", {RGB(64, 14, 40), RGB(112, 30, 72), RGB(190, 84, 136), RGB(240, 150, 192), RGB(255, 222, 236)}},   /* the default: black and pink */
+#endif
 };
 #define NPALETTES (sizeof(PALETTES) / sizeof(PALETTES[0]))
 static uint16_t pal[5];
@@ -82,6 +85,13 @@ static uint8_t theme_valid, theme_on;
 static const uint16_t TE_COL_DEF[4] = {RGB(40, 124, 255), RGB(30, 204, 112), RGB(255, 198, 24), RGB(255, 98, 26)};
 #if SLOOP_TIMELINE
 static const uint16_t TE_COL_ADD[4] = {RGB(160, 100, 255), RGB(40, 204, 216), RGB(232, 100, 196), RGB(170, 214, 50)};   /* tracks 5..8 */
+#define PAL_PAW 5u                               /* the palette PAW, and its tracks */
+static const uint16_t PAW_TRK[4] = {RGB(255, 36, 132), RGB(255, 163, 203), RGB(196, 72, 140), RGB(200, 92, 255)};
+#endif
+#if SLOOP_TIMELINE
+#define PAL_DEF PAL_PAW
+#else
+#define PAL_DEF 4u                               /* MONO */
 #endif
 static const uint16_t TE_MID_DEF[4] = {RGB(26, 82, 170), RGB(20, 136, 76), RGB(170, 132, 16), RGB(170, 66, 18)};
 static const uint16_t TE_DIM_DEF[4] = {RGB(14, 40, 86), RGB(10, 66, 38), RGB(86, 66, 8), RGB(86, 32, 8)};
@@ -142,7 +152,7 @@ static uint16_t rgb565_over(uint32_t c, uint32_t a, uint32_t n)
 }
 static int theme_shown(void) { return theme_on && theme_valid; }
 #if SLOOP_TIMELINE
-/* FABLETON (SLOOP TIMELINE until 1.1): what a theme says of the timeline (themes.c keeps it with the theme in the bank) */
+/* PAW (SLOOP TIMELINE until 1.1): what a theme says of the timeline (themes.c keeps it with the theme in the bank) */
 typedef struct {
     uint16_t play, rec, cur, grid;               /* the play head, recording, the cursor, the grid lines */
     uint8_t clip;                                /* the clips: 0 SOLID, 1 TINT, 2 OUTLINE */
@@ -178,25 +188,32 @@ static uint16_t te_gray(uint32_t c)
     return (uint16_t)out;
 }
 
-static void palette_set(uint32_t i)              /* built-in palette i, or the theme when it is chosen (2.7) */
+UI_SMALL static void palette_set(uint32_t i)              /* built-in palette i, or the theme when it is chosen (2.7) */
 {
     uint32_t k;
     int cu = theme_shown();
+#if SLOOP_TIMELINE
+    int paw = !cu && i == PAL_PAW;
+    const uint16_t *trk4 = paw ? PAW_TRK : theme.trk;
+#else
+    const int paw = 0;
+    const uint16_t *trk4 = theme.trk;
+#endif
     for (k = 0; k < 5u; k++)
         pal[k] = cu ? theme.c[k] : PALETTES[i % NPALETTES].c[k];
     pal_bg = cu ? theme.bg : 0u;
-    pal_hi = cu ? theme.hi : 0xFFFFu;
+    pal_hi = cu ? theme.hi : paw ? trk4[0] : 0xFFFFu;
     for (k = 0; k < 4u; k++)
         te_g[k] = te_gray(TE_G_DEF[k]);
     for (k = 0; k < 4u; k++) {
-        TE_COL[k] = cu ? theme.trk[k] : TE_COL_DEF[k];
-        TE_MID[k] = cu ? rgb565_scale(theme.trk[k], 2u, 3u) : TE_MID_DEF[k];
-        TE_DIM[k] = cu ? rgb565_scale(theme.trk[k], 1u, 3u) : TE_DIM_DEF[k];
+        TE_COL[k] = cu || paw ? trk4[k] : TE_COL_DEF[k];
+        TE_MID[k] = cu || paw ? rgb565_scale(trk4[k], 2u, 3u) : TE_MID_DEF[k];
+        TE_DIM[k] = cu || paw ? rgb565_scale(trk4[k], 1u, 3u) : TE_DIM_DEF[k];
     }
 #if SLOOP_TIMELINE
     for (k = 0; k < 4u; k++) {                  /* tracks 5..8: your theme's colours, each halfway to the next one */
-        uint32_t a = theme.trk[k], b = theme.trk[(k + 1u) & 3u];
-        TE_COL[4u + k] = cu ? (uint16_t)((a & b) + (((a ^ b) & 0xF7DEu) >> 1)) : TE_COL_ADD[k];
+        uint32_t a = trk4[k], b = trk4[(k + 1u) & 3u];
+        TE_COL[4u + k] = cu || paw ? (uint16_t)((a & b) + (((a ^ b) & 0xF7DEu) >> 1)) : TE_COL_ADD[k];
         TE_MID[4u + k] = cu && pal_bg ? rgb565_over(TE_COL[4u + k], 2u, 3u) : rgb565_scale(TE_COL[4u + k], 2u, 3u);
         TE_DIM[4u + k] = cu && pal_bg ? rgb565_over(TE_COL[4u + k], 1u, 3u) : rgb565_scale(TE_COL[4u + k], 1u, 3u);
     }
@@ -208,7 +225,7 @@ static void palette_set(uint32_t i)              /* built-in palette i, or the t
     if (cu && theme_x_ok) {
         thx = theme_x;
     } else {
-        thx.play = thx.cur = pal_hi;
+        thx.play = thx.cur = paw ? 0xFFFFu : pal_hi;
         thx.rec = RGB(255, 44, 52);
         thx.grid = te_g[0];
         thx.clip = 0;

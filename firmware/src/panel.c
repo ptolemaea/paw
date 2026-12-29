@@ -76,7 +76,7 @@ struct { uint32_t magic, palette, lowcut, zoom; } settings __attribute__((sectio
  * (project.c persist_t.lights), read at every boot; not in .noinit, so nothing there moves. The same
  * word keeps SYNC and the REC screen's MODE / START (seq.c rec_tempo, rec_count) */
 #if SLOOP_TIMELINE
-/* FABLETON (SLOOP TIMELINE until 1.1): every light setting in one record, set on the companion's Lights page (editor_tl.c LEDS); the menu has the
+/* PAW (SLOOP TIMELINE until 1.1): every light setting in one record, set on the companion's Lights page (editor_tl.c LEDS); the menu has the
  * first three. Kept in the theme bank's sector (themes.c); SLOOP's own word has the nearest of its choices, for SLOOP 2.8.5 */
 enum { LIGHTS_OFF, LIGHTS_LOW = 2, LIGHTS_N = 9 };
 enum { KEYS_OFF, KEYS_C, KEYS_WHITE, KEYS_ALL, KEYS_BLACK, KEYS_SCALE, KEYS_ROOT, KEYS_MINE, KEYS_N };
@@ -198,7 +198,7 @@ UI_SMALL static void settings_init(void)
 {
     if (settings.magic != SETTINGS_MAGIC || settings.palette >= NPALETTES) {
         settings.magic = SETTINGS_MAGIC;
-        settings.palette = 4;                  /* MONO (default) */
+        settings.palette = PAL_DEF;            /* (gfx.c) */
         settings.lowcut = 0;
         settings.zoom = 0;                     /* large readout of the touched value: off */
     }

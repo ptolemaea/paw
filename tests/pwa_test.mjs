@@ -85,22 +85,22 @@ try {
     await document.fonts.ready;
     return { title: document.title, connect: !!document.getElementById("connect"), font: document.fonts.check('16px "Fukiai"', "") };
   });
-  ok(ed.title === "Fableton companion" && ed.connect, "offline: the editor loads");
+  ok(ed.title === "PAW companion" && ed.connect, "offline: the editor loads");
   ok(ed.font, "offline: with its icon font");
   await page.goto(base + "editor/index.html?x=1");
-  ok((await page.title()) === "Fableton companion", "offline: index.html and a query find the same copy");
+  ok((await page.title()) === "PAW companion", "offline: index.html and a query find the same copy");
   const miss = await page.goto(base + "nothing.html").then(() => "page").catch(() => "error");
   ok(miss === "error", "offline: what is not kept is not invented");
 
   await serve();                                         // ---- online again, the site changed
   const f = join(site, "webapp", "editor", "index.html");
   const orig = readFileSync(f, "utf8");
-  writeFileSync(f, orig.replace("<title>Fableton companion</title>", "<title>Fableton companion NEW</title>"));
+  writeFileSync(f, orig.replace("<title>PAW companion</title>", "<title>PAW companion NEW</title>"));
   await page.goto(base + "editor/");
-  ok((await page.title()) === "Fableton companion NEW", "online: the page as published now, not the old copy");
+  ok((await page.title()) === "PAW companion NEW", "online: the page as published now, not the old copy");
   await stop();
   await page.goto(base + "editor/");
-  ok((await page.title()) === "Fableton companion NEW", "offline after that: the copy is the newest one seen");
+  ok((await page.title()) === "PAW companion NEW", "offline after that: the copy is the newest one seen");
   writeFileSync(f, orig);
 
   await serve();                                         // ---- a new site: a new sw.js takes over, the old copy goes

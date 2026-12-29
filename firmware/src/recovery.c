@@ -3,7 +3,7 @@
  * startup, RAM flash driver and USB stack are still required. TIMER5, audio,
  * settings, samples, projects, editor and normal UI are never started here. */
 #if defined(SLOOP_TIMELINE) && SLOOP_TIMELINE
-#define RESCUE_TITLE "FABLETON USB RESCUE"
+#define RESCUE_TITLE "PAW USB RESCUE"
 #else
 #define RESCUE_TITLE "SLOOP USB RESCUE"
 #endif

@@ -1,3 +1,5 @@
+> This is SLOOP 2.8.5's build guide, by isod89 and SLOOP's contributors, kept as it was. The toolchain is the same for PAW; its own commands are in [PAW's README](README.md#build-and-test).
+
 # Building SLOOP
 
 The build makes three files in `build/`:

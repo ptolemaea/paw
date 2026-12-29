@@ -514,7 +514,7 @@ static void trk_note_on(track_t *t, uint32_t note, uint32_t vel)
  * start cancels it, a track's all-off (STOP) clears them */
 #define STQ 16u
 static struct { uint8_t on, trk, note, vel; uint32_t left; } stq[STQ];
-static void strum_cancel(const track_t *t, uint32_t note, int all)
+UI_SMALL static void strum_cancel(const track_t *t, uint32_t note, int all)
 {
     uint32_t i;
     for (i = 0; i < STQ; i++)

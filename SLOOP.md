@@ -1,3 +1,5 @@
+> This is SLOOP 2.8.5's manual, by isod89 and SLOOP's contributors, kept as it was. PAW is built on SLOOP and works differently where songs are made: see [PAW's README](README.md).
+
 <p align="center"><img src="assets/logo/sloop-logo.png" alt="SLOOP" width="480"></p>
 
 # SLOOP 2.8.5

@@ -1,6 +1,6 @@
 /* ---- the Theme studio (firmware themes.c, editor_tl.c THEMES): it replaces SLOOP's Theme page, reads its theme lines, and works
    without an FM-1 */
-const ST = { t: TH2.copy(TH2_GALLERY[0].t), from: "SLOOP", scr: "song", grp: "dark", past: [], next: [], base: null, tune: { hue: 0, sat: 0, depth: 0 }, slots: null, shown: 0, dev: null, live: false, sent: "", tm: 0, mine: [], seed: 1 };
+const ST = { t: TH2.copy(TH2_GALLERY[0].t), from: "PAW", scr: "song", grp: "dark", past: [], next: [], base: null, tune: { hue: 0, sat: 0, depth: 0 }, slots: null, shown: 0, dev: null, live: false, sent: "", tm: 0, mine: [], seed: 1 };
 const STC = [["bg", "Background"], ["c4", "Text"], ["hi", "Accent"], ["c2", "Labels"], ["trk0", "Track 1"], ["trk1", "Track 2"], ["trk2", "Track 3"], ["trk3", "Drums"], ["play", "Play head"], ["rec", "Recording"], ["cur", "Cursor"], ["grid", "Grid lines"]];
 const stGet = (t, k) => (k[0] === "c" && k.length === 2 ? t.c[+k[1]] : k.startsWith("trk") ? t.trk[+k[3]] : t[k]);
 const stPut = (t, k, v) => { if (k[0] === "c" && k.length === 2) t.c[+k[1]] = v; else if (k.startsWith("trk")) t.trk[+k[3]] = v; else t[k] = v; };
@@ -143,12 +143,13 @@ function stRender() {
 /* this editor in the theme's colours */
 function stSkin() {
   const on = $("tsskin").checked, r = document.documentElement.style, T = TH2.full(ST.t), t = T.c[4], m = (f) => THEME.hex(TH2.mix(T.bg, t, f));
-  const V = { "--bg": THEME.hex(T.bg), "--s1": m(0.045), "--s2": m(0.11), "--s3": m(0.24), "--line": m(0.15), "--dim": THEME.hex(TH2.reach(TH2.mix(T.bg, t, 0.5), T.bg, 4.5)), "--fg2": m(0.8), "--fg": THEME.hex(t), "--red": THEME.hex(TH2.reach(T.rec, T.bg, 3.5)), "--t1": THEME.hex(T.trk[0]), "--t2": THEME.hex(T.trk[1]), "--t3": THEME.hex(T.trk[2]), "--t4": THEME.hex(T.trk[3]) };
+  const V = { "--bg": THEME.hex(T.bg), "--s1": m(0.045), "--s2": m(0.11), "--s3": m(0.24), "--line": m(0.15), "--dim": THEME.hex(TH2.reach(TH2.mix(T.bg, t, 0.5), T.bg, 4.5)), "--fg2": m(0.8), "--fg": THEME.hex(t), "--red": THEME.hex(TH2.reach(T.rec, T.bg, 3.5)), "--t1": THEME.hex(T.trk[0]), "--t2": THEME.hex(T.trk[1]), "--t3": THEME.hex(T.trk[2]), "--t4": THEME.hex(T.trk[3]),
+    "--on": Math.min(...T.trk.map((c) => TH2.contrast(c, [255, 255, 255]))) > Math.min(...T.trk.map((c) => TH2.contrast(c, [0, 0, 0]))) ? "#fff" : "#000" };   /* text on a track's colour */
   for (const k of Object.keys(V)) if (on) r.setProperty(k, V[k]); else r.removeProperty(k);
-  document.body.classList.toggle("skin", on); document.body.classList.toggle("skinlight", on && THEME.light(T.bg));
-  r.setProperty("color-scheme", on && THEME.light(T.bg) ? "light" : "dark");
-  T.trk.forEach((c, k) => { TLC[k] = on ? THEME.hex(c) : ["#287cff", "#1ecc70", "#ffc618", "#ff621a"][k]; });
-  tlMore(T.trk).forEach((c, k) => { TLC[4 + k] = on ? THEME.hex(c) : TLADD[k]; });   /* tracks 5 to 8 */
+  document.body.classList.toggle("skin", on); document.body.classList.toggle("skindark", on && !THEME.light(T.bg));
+  r.setProperty("color-scheme", on && !THEME.light(T.bg) ? "dark" : "light");
+  T.trk.forEach((c, k) => { TLC[k] = on ? THEME.hex(c) : TLBASE[k]; });
+  tlMore(T.trk).forEach((c, k) => { TLC[4 + k] = on ? THEME.hex(c) : TLBASE[4 + k]; });   /* tracks 5 to 8 */
   stStore.set("skin", on);
 }
 
@@ -170,7 +171,7 @@ async function stReadSlots() {
 }
 function stSlots() {
   const ok = tlOk(), box = $("tsslots");
-  $("tsdev").textContent = ok ? "Eight places on the FM-1. HOME held, COLOR walks through them." : dev && dev.info ? "This FM-1 runs SLOOP. Install Fableton to keep themes on it." : "Connect the FM-1 to keep up to eight themes on it. You can make and share themes without it.";
+  $("tsdev").textContent = ok ? "Eight places on the FM-1. HOME held, COLOR walks through them." : dev && dev.info ? "This FM-1 runs SLOOP. Install PAW to keep themes on it." : "Connect the FM-1 to keep up to eight themes on it. You can make and share themes without it.";
   $("tslive").disabled = !ok;
   if (!ok || !ST.slots) { box.replaceChildren(); return; }
   box.replaceChildren(...ST.slots.map((s, k) => {
@@ -235,7 +236,7 @@ $("tscode").addEventListener("focus", () => $("tscode").select());
 $("tscode").addEventListener("input", () => { const t = TH2.fromCode($("tscode").value); if (t) { stSet(t); stSay("Theme read."); } });
 $("tsfile").addEventListener("click", () => downloadBytes(`${ST.t.name || "THEME"}.slooptheme`, new TextEncoder().encode(TH2.code(ST.t) + "\n")));
 $("tsload").addEventListener("click", () => $("tsloadf").click());
-$("tsloadf").addEventListener("change", async () => { const f = $("tsloadf").files[0]; $("tsloadf").value = ""; const t = f && TH2.fromCode(await f.text()); if (t) stSet(t); else stSay("That file holds no SLOOP theme."); });
+$("tsloadf").addEventListener("change", async () => { const f = $("tsloadf").files[0]; $("tsloadf").value = ""; const t = f && TH2.fromCode(await f.text()); if (t) stSet(t); else stSay("That file holds no theme."); });
 async function stPicture(f) {
   try {
     const b = await createImageBitmap(f), k = 96 / Math.max(b.width, b.height), c = document.createElement("canvas");

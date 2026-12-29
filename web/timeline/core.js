@@ -1,4 +1,4 @@
-/* ---- FABLETON (firmware protocol v13 on: editor_tl.c): the codec of a bar, songs, MIDI, themes. No page in here: the
+/* ---- PAW (firmware protocol v13 on: editor_tl.c): the codec of a bar, songs, MIDI, themes. No page in here: the
    tests run it in Node (web/timeline/test_core.mjs) */
 const TLP = { TL: 78, THEMES: 79, BARS: 200, SPB: 16, META: 2560, XOFF: 2560 + 32768, XMETA: 2304,
   MARKS: ["", "INTRO", "VERSE", "PRE", "CHORUS", "BRIDGE", "BREAK", "BUILD", "DROP", "SOLO", "OUTRO"] };
@@ -307,6 +307,7 @@ const TH2 = {
 };
 /* ready-made themes: [name, group, bg, text, [4 tracks], extra] */
 const TH2_GALLERY = [
+  ["PAW", "dark", "#000000", "#ffdeec", ["#ff2484", "#ffa3cb", "#c4488c", "#c85cff"], { hi: "#ff2484", play: "#ffffff", grid: "#1a1a1e", mono: 1 }],
   ["SLOOP", "dark", "#000000", "#e2e2e2", ["#287cff", "#1ecc70", "#ffc618", "#ff621a"], { hi: "#ffffff", grid: "#1a1a1e" }],
   ["MIDNIGHT", "dark", "#0a0e1a", "#d6def5", ["#6ea8fe", "#63e6be", "#ffd43b", "#ff8787"], { play: "#ffffff" }],
   ["EMBER", "dark", "#140a07", "#ffe3d3", ["#ff6b35", "#ffb627", "#e8505b", "#c77dff"], { play: "#ffd166" }],

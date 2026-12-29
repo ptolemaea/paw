@@ -1,3 +1,5 @@
+> This is a note on SLOOP's second core, by andrerezemini, kept as it was. PAW is built on SLOOP and works differently where songs are made: see [PAW's README](README.md).
+
 # SLOOP on both cores: the `dualcore` branch of sloop-lab
 
 A thin fork of [SLOOP](https://github.com/isod89/sloop-fm1) (isod89) that makes the M-VAVE FM-1's second

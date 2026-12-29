@@ -567,7 +567,7 @@ UI_SMALL static void proj_app_trk(uint32_t k, const proj_trk_t *s, uint32_t rsv)
 /* a project's tracks (and its globals, all: a load; or only the drum level / reverb / delay: a song
  * section) into the working one, every value back inside its range. The audio ISR must not run
  * meanwhile (the song sections: called from it; a load: IRQ off) */
-static void proj_apply(const project_t *p, int all)
+UI_SMALL static void proj_apply(const project_t *p, int all)
 {
     uint32_t i, k;
     for (i = 0; i < PROJ_NG; i++)
@@ -796,6 +796,14 @@ UI_SMALL static void autosave_resume(void)              /* power-on: the project
 }
 
 #endif
+/* the settings read back: persist_fill's other half */
+UI_SMALL static void palette_from(void)
+{
+#if SLOOP_TIMELINE
+    if (settings.palette == 4u && !vis_style)
+        settings.palette = PAL_PAW;
+#endif
+}
 /* settings + learned panel table: one flash object. The flash copy wins at
  * boot (the .noinit copies are garbage after a power-off). */
 typedef struct {
@@ -863,6 +871,7 @@ UI_SMALL static void persist_boot(void)                    /* before settings_in
                 lights_from_word(p.lights);
             else
                 p.lights = 0;
+            palette_from();
 #if FELUCCA_ARRANGER
             if (p.magic == PERSIST_MAGIC && arr_valid(&p.arrangement, 15u))
                 arrangement = p.arrangement;
@@ -1042,7 +1051,12 @@ UI_SMALL static void persist_fill(persist_t *p)              /* the settings as 
 {
     memset(p, 0, sizeof *p);
     p->magic = PERSIST_MAGIC;
+#if SLOOP_TIMELINE                                       /* PAW's own palette is kept as MONO, which SLOOP knows too; MONO itself says */
+    vis_style = settings.palette == 4u;                /* so here (the visualiser is gone). So an FM-1 that comes from SLOOP */
+    p->palette = settings.palette > 4u ? 4u : settings.palette;   /* with SLOOP's default gets PAW's */
+#else
     p->palette = settings.palette;
+#endif
     p->lowcut = settings.lowcut;
     p->zoom = settings.zoom;
     p->panel = panel;
@@ -1119,6 +1133,7 @@ UI_SMALL static uint32_t settings_restore(const void *raw, uint32_t n)
     arrangement = p.arrangement;
 #endif
     lights_from_word(p.lights);
+    palette_from();
     song.g[G_SYNC] = (int16_t)lights_sync;
     song.g[G_MIDI] = (int16_t)lights_mout;
     song.g[G_ROUTE] = (int16_t)lights_min;
