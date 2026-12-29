@@ -4,8 +4,8 @@
 needs neither the font nor this):   tools/gen_splash.py Manrope-Medium.ttf Manrope-Medium.ttf [preview.png]
    tools/gen_splash.py --svg Manrope-Medium.ttf assets/logo/fableton-logo.svg      the same mark as a drawing
 Black, white text, the o a ring with a pink pair of notes in it, the maker's name pink (assets/logo/fableton-logo.svg is the same mark). Font: Manrope (SIL Open Font License 1.1, github.com/sharanda/manrope).
-A byte: the low four bits a colour (0 black, 1..7 black to white, 8..14 black to pink), the high four its run - 1; colour 15:
-(high + 1) x 16 black pixels."""
+A byte: the low four bits a colour (0 black, 1..7 black to white, 8..13 black to pink), the high four its run - 1; colour 14:
+as many pixels as the row above has them (black over the first row of a half), 15: (high + 1) x 16 of those."""
 import math
 import sys
 from pathlib import Path
@@ -77,35 +77,41 @@ def main(med, reg, preview=None):
     small = [i.resize((W, H), Image.BOX) for i in ink]
     px = []
     for k, p in zip(small[0].tobytes(), small[1].tobytes()):
-        a, b = round(k * 7 / 255), round(p * 7 / 255)
+        a, b = round(k * 7 / 255), round(p * 6 / 255)
         px.append(7 + b if b else a)
-    out, i = [], 0
-    while i < len(px):
-        n = i
-        while n < len(px) and px[n] == px[i]:
+    up = [0 if i % (W * 120) < W else px[i - W] for i in range(len(px))]
+    end = len(px)
+    cost = [0] * (end + 1)                                  # the shortest way from i to the end: bytes, what to do there
+    how = [None] * end
+    for i in range(end - 1, -1, -1):
+        best = (1 << 30, 0, 0)
+        n = 0
+        while n < 16 and i + n < end and px[i + n] == px[i]:
             n += 1
-        n -= i
-        c = px[i]
-        i += n
-        while n:
-            if c == 0 and n >= 16:
-                k = min(16, n // 16)
-                out.append((k - 1) << 4 | 15)
-                n -= 16 * k
-            else:
-                k = min(16, n)
-                out.append((k - 1) << 4 | c)
-                n -= k
-    while out and (out[-1] & 15) in (0, 15):
-        out.pop()                                       # (black to the end)
+        best = min(best, (1 + cost[i + n], n, (n - 1) << 4 | px[i]))
+        n = 0
+        while n < 256 and i + n < end and px[i + n] == up[i + n]:
+            n += 1
+        if n:
+            m = min(n, 16)
+            best = min(best, (1 + cost[i + m], m, (m - 1) << 4 | 14))
+        if n >= 16:
+            best = min(best, (1 + cost[i + (n & ~15)], n & ~15, ((n >> 4) - 1) << 4 | 15))
+        cost[i], how[i] = best[0], best[1:]
+    out, i = [], 0
+    while i < end:
+        out.append(how[i][1])
+        i += how[i][0]
+    while out and (out[-1] & 15) in (14, 15) and not any(px[-W * 8:]):
+        out.pop()                                       # (nothing new to the end: the decoder goes on copying)
     pal = [(round(255 * k / 7),) * 3 for k in range(8)] + \
-          [tuple(round(c * k / 7) for c in PINK) for k in range(1, 8)]
+          [tuple(round(c * k / 6) for c in PINK) for k in range(1, 7)]
     if preview:
         im = Image.new("RGB", (W, H))
         im.putdata([pal[p] for p in px])
         im.resize((W * 3, H * 3), Image.NEAREST).save(preview)
     h = ["/* SPDX-License-Identifier: GPL-3.0-only */", "/* made by tools/gen_splash.py: Fableton's boot screen, 240 x 240 (the letters: Manrope, SIL OFL 1.1) */",
-         "static const uint16_t FB_SPLASH_PAL[15] = {" + ", ".join("RGB(%d, %d, %d)" % p for p in pal) + "};",
+         "static const uint16_t FB_SPLASH_PAL[14] = {" + ", ".join("RGB(%d, %d, %d)" % p for p in pal) + "};",
          "static const uint8_t FB_SPLASH_RLE[%d] = {" % len(out)]
     h += ["    " + "".join(f"{b}," for b in out[k:k + 40]) for k in range(0, len(out), 40)]
     (Path(__file__).resolve().parent.parent / "firmware" / "src" / "fableton_splash.h").write_text("\n".join(h) + "\n};\n")

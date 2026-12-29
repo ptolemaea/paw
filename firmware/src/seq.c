@@ -239,6 +239,12 @@ static uint32_t kb_map(const track_t *t, uint32_t k)
 {
     if (is_drum(t))
         return LANE_NOTE[lane_of_key(k)];
+#if SLOOP_TIMELINE
+    if (chop_of(t)) {                               /* a break (chop.c): the white keys its slices, the black ones the pads */
+        int32_t w = punch_key(k);
+        return w < 0 ? KB_SILENT : CHOP_N0 + (uint32_t)w + (chop_pads & 3u) * 16u;
+    }
+#endif
     if (ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE && drum_set() >= 0 &&   /* (the engine it switches to) */
         (uint32_t)t->p[P_E0] % SMP_NSETS == (uint32_t)drum_set())   /* GM KIT: lowest key = kick (C2), no scale */
         return (uint32_t)clamp(36 + 12 * song.octave + (int32_t)k, 0, 127);
@@ -2035,8 +2041,8 @@ static int roll_has(const track_t *t, uint32_t note)
 {
     uint32_t r;
     for (r = 0; r < NROLL; r++)
-        if (roll[r].on && roll[r].trk == trk_index(t) && roll[r].note == note)
-            return 1;
+        if (roll[r].on && roll[r].trk == trk_index(t) && (roll[r].note == note || (SLOOP_TIMELINE && chop_of(t))))
+            return 1;                               /* (a break rolls: the rest of it waits) */
     return 0;
 }
 
@@ -2223,6 +2229,31 @@ static void midi_fx(uint32_t note, int on)
     }
 }
 
+#if SLOOP_TIMELINE
+/* a break's pads, the black keys (chop.c) */
+static void chop_pad(uint32_t k, track_t *t)
+{
+    static const uint8_t PX[5] = {PX_STOP, PX_GATE, PX_LPF, PX_ECHO, PX_CRUSH};
+    uint32_t b = (uint32_t)punch_fx_of_key(k) - 16u;
+    if (b > 10u)
+        return;
+    chop_said = (uint8_t)(b + 1u);
+    if (b < 3u) {
+        song.g[G_ROLL] = (int16_t)b;
+        kb_kind[k] = KS_ROLL;
+        roll_start(k, t, chop_last, LV_NORM);
+    } else if (b < 6u) {
+        kb_kind[k] = KS_MOD;
+        chop_trk = (uint8_t)trk_index(t);
+        chop_pads |= (uint8_t)(1u << (b - 3u));
+    } else {
+        kb_kind[k] = KS_FX;
+        punch.req = (int8_t)PX[b - 6u];
+        punch.keybit = 1u << k;
+    }
+}
+#endif
+
 static void key_down(uint32_t k)
 {
     uint32_t layer = layer_now(), sel = song.sel % NTRK, i, mc;
@@ -2307,6 +2338,23 @@ static void key_down(uint32_t k)
     }
     {
         uint32_t n = kb_map(t, k);
+#if SLOOP_TIMELINE
+        if (chop_of(t)) {
+            if (n == KB_SILENT) {
+                if (layer == LY_PLAY)
+                    chop_pad(k, t);
+                return;
+            }
+            for (i = 0; i < NROLL; i++)               /* a ROLL pad held: it goes on with this slice */
+                if (roll[i].on && roll[i].trk == sel && punch_key(roll[i].key) < 0) {
+                    if (roll[i].off)
+                        trk_note_off(t, roll[i].note);
+                    roll[i].off = 0;
+                    roll[i].note = (uint8_t)n;
+                    return;
+                }
+        }
+#endif
         if (n == KB_SILENT) {
             if (t->p[P_CHORD] && layer == LY_PLAY && chord_mod_of_key(k)) {   /* CHORD+: a modifier key */
                 kb_kind[k] = KS_MOD;
@@ -2365,6 +2413,12 @@ static void key_up(uint32_t k)
         lk_push(kb_nt[k][0], k, 0);
         return;
     case KS_MOD:                                    /* a CHORD+ modifier let go: the chords held change back */
+#if SLOOP_TIMELINE
+        if (chop_pads) {
+            chop_pads &= (uint8_t)~(1u << (((uint32_t)punch_fx_of_key(k) - 19u) & 7u));
+            return;
+        }
+#endif
         chord_revoice(kb_trk[k]);
         return;
     case KS_ERASE:
@@ -2441,7 +2495,8 @@ static void keyboard_block(void)
      * erasing) */
     if (!(layer_buttons() & ly_bit[LY_ROLL]))         /* ARP up (and not locked): the rolls end (the keys stay silent) */
         for (r = 0; r < NROLL; r++)
-            if (roll[r].on && roll[r].key < 27u)        /* (2.7: not the LIVE page's, key 0x80 + note: its pad ends them) */
+            if (roll[r].on && roll[r].key < 27u && !(SLOOP_TIMELINE && chop_of(&trk[roll[r].trk % NTRK])))   /* (a break's: with their pad) */
+                                                        /* (2.7: not the LIVE page's, key 0x80 + note: its pad ends them) */
                 roll_end(r);
     if (!ch)
         return;

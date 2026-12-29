@@ -405,6 +405,10 @@ class Builder:
             i = next((j for j, (n, _, _) in enumerate(named) if n == setname), None)
             if i is not None:
                 L.append(preset(i, self.kinds.get(setname, "wave"), *rest))
+        L.append("#if SLOOP_TIMELINE                          /* a break in USR1..USR3 (chop.c) */")
+        for i in range(3):
+            L.append(f'    {{"BREAK {i + 1}", {{SMP_NSETS + {i}, 0, 0, 0, 127, 0, 0, 0}}, {{0, 127, 127, 100}}, 0, 0, FX(0, 0, 0, 0), .x = {{P_VOICE + 1, V_MONO}}}},')
+        L.append("#endif")
         L.append("};")
         names = ", ".join(f'"{n}"' for n, _, _ in named)
         L.append("#define SMP_SET_NAMES_INIT " + names)

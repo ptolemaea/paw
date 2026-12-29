@@ -18,10 +18,14 @@ UI_SMALL static void sloop_splash(void)
                 c = FB_SPLASH_RLE[i] & 15u;
                 n = (uint32_t)(FB_SPLASH_RLE[i++] >> 4) + 1u;
                 if (c == 15u)
-                    c = 0, n *= 16u;
+                    n *= 16u;
             }
             if (n)
-                n--, cv_px[k] = swap16(FB_SPLASH_PAL[c]);
+                n--;
+            if (c < 14u)
+                cv_px[k] = swap16(FB_SPLASH_PAL[c]);
+            else if (k >= 240u)
+                cv_px[k] = cv_px[k - 240u];
         }
         cv_blit(0, y);
     }

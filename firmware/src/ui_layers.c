@@ -362,6 +362,13 @@ UI_SMALL static void layer_key(uint32_t layer, uint32_t k, uint32_t down)
         step_down((uint32_t)w);
         return;
     case LY_SCALE: {                                    /* the key of the song: every synth part */
+#if SLOOP_TIMELINE
+        if (chop_of(TSEL)) {                            /* a break: the clip chopped anew (chop.c) */
+            if (w >= 0)
+                chop_make((uint32_t)w);
+            return;
+        }
+#endif
         uint32_t i, root = (53u + k) % 12u;
         for (i = 0; i < NPART; i++)
             trk[i].p[P_ROOT] = (int16_t)root;
@@ -562,6 +569,12 @@ UI_SMALL static void layer_knobs(uint32_t layer)
             }
             break;
         case LY_SCALE:
+#if SLOOP_TIMELINE
+            if (chop_of(t)) {
+                chop_knob(k, s);
+                break;
+            }
+#endif
             if (k == 0u) {
                 if (!is_drum(t))
                     t->p[P_CHORD] = (int16_t)clamp(t->p[P_CHORD] + s, 0, 5);
@@ -621,6 +634,7 @@ typedef struct {
 
 #if SLOOP_TIMELINE
 static void tl_layer_tiles(tile_t *tl_t, char *sub, const char **lab, char (*v)[10], int32_t *ratio);
+static void chop_tiles(tile_t *q, char *sub, const char **lab, char (*v)[10], int32_t *ratio);
 #endif
 UI_SMALL static void tiles_draw(const tile_t *tl, uint32_t *cache)
 {
@@ -953,6 +967,12 @@ UI_SMALL static void layer_screen_draw(void)
     case LY_SCALE: {                                    /* the white keys' notes / chords; the root lit */
         uint32_t root = (uint32_t)trk[0].p[P_ROOT] % 12u, mask = SCALE_MASK[clamp(trk[0].p[P_SCALE], 0, NSCALES - 1)];
         col = TE_COL[1];
+#if SLOOP_TIMELINE
+        if (chop_of(t)) {
+            chop_tiles(tl, sub, lab, v, ratio);
+            break;
+        }
+#endif
         str_cpy(sub, "key: ", sizeof sub);
         str_cpy(sub + 5, N_NOTE[root], 4);
         str_cpy(sub + str_len(sub), " ", 2);
@@ -1080,7 +1100,7 @@ UI_SMALL static void layer_screen_draw(void)
         break;
     }
     layer_sub_shown = sub;
-    layer_title(LAYER_NAME[layer % LY_COUNT], sub, col, &head);
+    layer_title(SLOOP_TIMELINE && layer == LY_SCALE && chop_of(t) ? "chop" : LAYER_NAME[layer % LY_COUNT], sub, col, &head);
     if (layer == LY_FX)
         punch_tiles_draw(tl, &tiles);
     else

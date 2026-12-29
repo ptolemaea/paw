@@ -1,0 +1,42 @@
+    <!-- FABLETON: breaks -->
+    <section class="panel" id="p-breaks" data-tab="breaks" hidden>
+      <div class="card">
+        <h2>Pick a break</h2>
+        <p class="bar" id="bkpick"><span class="seg" id="bklib"></span> <button id="bkopen">open your own</button><input id="bkfile" type="file" accept="audio/*,.wav,.mp3,.flac,.aif,.aiff,.ogg,.m4a" hidden></p>
+        <p class="dim" id="bkhint">Your own: any drum loop, in any format your browser plays. You can also drop it here.</p>
+        <canvas id="bkcv" height="150" role="img" aria-label="The break, cut into 16 slices"></canvas>
+        <p class="bar"><button id="bkplay" class="pri">play</button>
+          <label>bars <select id="bkbars"><option>1</option><option selected>2</option><option>4</option></select></label>
+          <label>bpm <input type="number" id="bkbpm" min="40" max="300" step="0.01"></label>
+          <label>starts at <input type="number" id="bkat" min="0" step="0.001"> s</label>
+          <label><input type="checkbox" id="bksnap" checked> cut on the hits</label></p>
+        <p class="dim">Click a slice to hear it. Drag a line to move a cut.</p>
+      </div>
+      <div class="card" id="bkold" hidden><h2>Chopping needs Fableton 1.3</h2><p>The FM-1 connected here runs an older version. Install the new one on it, then connect again. Your song and your themes stay.</p></div>
+      <div class="card" id="bksend">
+        <h2>Put it on the FM-1</h2>
+        <div class="lirow"><span>Keep it as</span><span class="bar" id="bkslots"></span></div>
+        <div class="lirow"><label for="bktrk">Play it on track</label><span><select id="bktrk"></select></span></div>
+        <div class="lirow"><label for="bktempo">Tempo</label><span><select id="bktempo"><option value="song">the song takes the break's tempo</option><option value="break">the break takes the song's tempo, its pitch moves with it</option><option value="none">leave both as they are</option></select></span></div>
+        <p class="bar"><button id="bkgo" class="pri">send</button> <progress id="bkprog" max="1" value="0" hidden></progress> <span id="bksay" role="status"></span></p>
+        <p class="dim">Four bars of it are laid on the track at the cursor, if there is no clip there yet. It replaces the samples in that USR slot.</p>
+      </div>
+      <div class="card" id="bkchop">
+        <h2>Chop it</h2>
+        <p class="dim" id="bkwhere"></p>
+        <div id="bkvar"></div>
+        <div class="lirow"><label for="bkc">Chop</label><span><input type="range" id="bkc" min="0" max="100" value="50"> <output></output></span></div>
+        <div class="lirow"><label for="bkr">Rolls</label><span><input type="range" id="bkr" min="0" max="100" value="25"> <output></output></span></div>
+        <div class="lirow"><label for="bkx">Reverse</label><span><input type="range" id="bkx" min="0" max="100" value="20"> <output></output></span></div>
+      </div>
+      <div class="card">
+        <h2>On the FM-1</h2>
+        <div class="lirow"><span>White keys</span><span>the 16 slices</span></div>
+        <div class="lirow"><span>Black keys, held</span><span>roll 1/8, 1/16, 1/32 · reverse, half speed, shuffle · stop, gate, low, echo, crush</span></div>
+        <div class="lirow"><span>SEL held, then a white key</span><span>chops the clip under the cursor: 1 is the break as it is, 2 to 16 each their own way</span></div>
+        <div class="lirow"><span>SEL held, the knobs</span><span>how much chop, rolls and reverse, and which break</span></div>
+        <div class="lirow"><span>PRESETS</span><span>BREAK 1, 2 and 3, last in the list</span></div>
+        <p class="dim">Rolls, reverse and half speed are recorded with REC. Stop, gate, low, echo and crush act on the whole mix and are not.</p>
+      </div>
+      <p class="dim">Built-in breaks by Dmitriy "Cyberworm" Vasilyev, <a href="http://www.rhythm-lab.com" target="_blank" rel="noopener">rhythm-lab.com</a>, who offers them royalty free. The idea of these keys and pads is <a href="https://github.com/profikid/fm1-break-choppah" target="_blank" rel="noopener">CHOPPAH</a>'s, by Laurens Profittlich.</p>
+    </section>

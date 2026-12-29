@@ -25,7 +25,8 @@ static void rx_take(void)
 static void ota_idle(void) { rx_take(); }
 static void fl_inval(uint32_t off, uint32_t n) { (void)off; (void)n; }
 static int fl_erase4k_quiet(uint32_t off, uint32_t *took) { *took = 0; return st_erase(off); }
-static int fl_write(uint32_t off, const uint8_t *s, uint32_t n) { return st_prog(off, s, n); }
+static int fl_write(uint32_t off, const uint8_t *s, uint32_t n)   /* a page at a time, as fm1_flash.h */
+{ int rc = 0; while (n && !rc) { uint32_t k = 256u - (off & 255u); k = k < n ? k : n; rc = st_prog(off, s, k); off += k, s += k, n -= k; } return rc; }
 #include "../firmware/src/editor.c"
 static int rd(uint8_t *p, uint32_t n) { while (n) { ssize_t k = read(0, p, n); if (k <= 0) return 0; p += k; n -= (uint32_t)k; } return 1; }
 static uint32_t now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (uint32_t)(t.tv_sec * 1000 + t.tv_nsec / 1000000); }

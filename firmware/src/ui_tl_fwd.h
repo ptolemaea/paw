@@ -13,3 +13,6 @@ static void tl_save_now(void);                      /* tl_store.c */
 static void open_family(uint32_t fam);
 static uint32_t tl_bar_no(uint32_t step);
 static uint8_t tl_follow;
+static void chop_make(uint32_t v);                  /* chop.c */
+static void chop_knob(uint32_t k, int32_t s);
+static void chop_say(void);

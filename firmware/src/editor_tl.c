@@ -16,7 +16,8 @@
  *  15 write one: words v -> rc      16 its bytes: off (3 x 7), pack7 -> rc      17 done: the two CRCs (5 x 7 each) -> rc
  *  18 a track more, selected       19 an added one out: t       20 MUTE (0) / SOLO (1) turned over: t, which       (v15; a track
  *     over the wire is its number less one: 3 the drums, 4..7 the added ones; the state's last byte says which there are)
- * 4..12 and 18..20 answer with the state. rc: 0 ok, 1 malformed, 2 refused, 3 stop first, 4 flash, 5 samples in USR4
+ *  21 the clip under the cursor chopped (v16, chop.c): the way 0..15, how much CHOP, ROLLS, REVERSE (0..100)
+ * 4..12 and 18..21 answer with the state. rc: 0 ok, 1 malformed, 2 refused, 3 stop first, 4 flash, 5 samples in USR4
  * THEMES = 79: 0 the bank -> n, the place shown + 1, then n x (used, name)   1 k -> k, used, pack7 (56 bytes)
  *   2 k, pack7: kept (none: removed) -> rc    3 pack7: shown now, kept nowhere -> rc    4 what was shown before 3
  *   5 k: shown (16 + k), or a built-in palette (0..4) -> rc
@@ -329,6 +330,13 @@ UI_SMALL static void ed_tl(const uint8_t *a, uint32_t na)
     case 20:
         if (na > 2u && ED_TK(a[1]))
             ed_mute(TW(a[1]), a[2] & 1u);
+        break;
+    case 21:
+        if (na > 4u && a[1] < 16u && chop_of(TSEL)) {
+            for (i = 0; i < 3u; i++)
+                chop_k[i] = a[2u + i] > 100u ? 100u : a[2u + i];
+            chop_make(a[1]);
+        }
         break;
     default:
         break;

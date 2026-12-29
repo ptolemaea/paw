@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Put Fableton's pages (web/timeline/) into the editor: web/editor.html is SLOOP 2.8.5's, patched in place once.
    python3 web/build_timeline.py        (again after a change in web/timeline/)"""
+import base64
 import re
 from pathlib import Path
 W = Path(__file__).resolve().parent
@@ -70,11 +71,23 @@ if "tlBarIds" not in s:                              # 1.2, Fableton: its name; 
     s = one('setProperty("--trk", TCOL[(dev.sel || 0) % 4]);\n  renderPreview', 'setProperty("--trk", tlBarCol(dev.sel || 0));\n  renderPreview')
     s = one("    LV.target = dev.sel ?? 0;", "    LV.target = dev.sel < 4 ? dev.sel : 0;               /* (this page has tracks 1 to 4) */")
     s = one("  d.mix = m;\n  if (m.sel", "  d.mix = m;\n  if (tlHas8()) await tlReadMix();\n  if (m.sel")
+if 'data-tab="breaks"' not in s:                     # 1.3: the Breaks page
+    one = lambda a, b: s.replace(a, b, 1) if s.count(a) == 1 else (_ for _ in ()).throw(SystemExit("not once: " + a[:60]))
+    s = one('      <button role="tab" data-tab="samples"', '      <button role="tab" data-tab="breaks" data-t="tabBreaks" data-ic="symbol_drum"></button>\n      <button role="tab" data-tab="samples"')
+    s = one('"song", "library", "samples",', '"song", "library", "breaks", "samples",')
+    s = one('tlShow(); liShow(); ', 'tlShow(); liShow(); brShow(); ')
+    s = one('tabTimeline: "Timeline",', 'tabTimeline: "Timeline", tabBreaks: "Breaks",')
+    s = one('tabTimeline: "タイムライン",', 'tabTimeline: "タイムライン", tabBreaks: "ブレイク",')
+    s = one("async function smpUpload(k, prog, ask = true, d = smpDraft[k]) {", "async function smpUpload(k, prog, ask = true, d = smpDraft[k], made = null) {")
+    s = one("  try { built = buildSlot(d.name,", "  try { built = made || buildSlot(d.name,")
 s = block("CSS", r("style.css"), s, "</style>", False)
 s = block("MARKUP", r("markup.html"), s, "    <!-- 2.7: LIVE, the FM-1 under the hands", False)
 s = block("THEME", r("theme.html"), s, "    <footer>Fableton", False)
+s = block("BREAKS", r("breaks.html"), s, '    <section class="panel" id="p-samples"', False)
 s = block("LIGHTS", r("lights.html"), s, "<!--TL-THEME-BEGIN-->", False)
-s = block("CORE", r("core.js"), s, "/*PROTO-END*/", False)
-s = block("PAGE", r("page.js") + r("studio.js") + r("lights.js"), s, "/* (SLOOP TIMELINE: the Theme studio is in web/timeline/studio.js) */")
+lib = [("TAPE", "tape", 140, 2), ("OLDSKOOL", "oldskool", 159.56, 2), ("JUNGLE", "jungle", 175, 2)]
+lib = "const BRK_LIB = [\n" + "".join(f'  {{ name: "{n}", bpm: {b}, bars: {k}, data: "{base64.b64encode((P / "breaks" / (f_ + ".flac")).read_bytes()).decode()}" }},\n' for n, f_, b, k in lib) + "];"
+s = block("CORE", r("core.js").replace("/*BRK-LIB*/", lib), s, "/*PROTO-END*/", False)
+s = block("PAGE", r("page.js") + r("studio.js") + r("lights.js") + r("breaks.js"), s, "/* (SLOOP TIMELINE: the Theme studio is in web/timeline/studio.js) */")
 f.write_text(s, encoding="utf-8")
 print("web/editor.html:", len(s), "bytes")

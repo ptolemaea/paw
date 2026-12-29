@@ -629,3 +629,5 @@ UI_SMALL static void tl_layer_tiles(tile_t *tl_t, char *sub, const char **lab, c
     ratio[2] = song.g[G_SWING] * 10;
     ratio[3] = (song.g[G_BPM] - GP[G_BPM].min) * 1000 / (GP[G_BPM].max - GP[G_BPM].min);
 }
+#define CHOP_UI
+#include "chop.c"

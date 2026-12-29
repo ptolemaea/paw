@@ -4,7 +4,7 @@
  * every element remembers what it last drew and is redrawn only on change. */
 #ifndef FELUCCA_VERSION
 #if SLOOP_TIMELINE
-#define FELUCCA_VERSION "FABLETON 1.2"  /* SLOOP TIMELINE until 1.1; built on SLOOP 2.8.5 */
+#define FELUCCA_VERSION "FABLETON 1.3"  /* SLOOP TIMELINE until 1.1; built on SLOOP 2.8.5 */
 #else
 #define FELUCCA_VERSION "SLOOP 2.8.5"  /* the beat machine firmware for the FM-1 (based on Felucca) */
 #endif
@@ -808,6 +808,9 @@ static const struct { uint8_t kind, e; const char *name; } BANK[] = {
     {BK_FX, ENGI_NOISE, "VINYL"}, {BK_FX, ENGI_NOISE, "HISS"}, {BK_FX, ENGI_NOISE, "RISER"},
     {BK_FX, ENGI_NOISE, "NZ SNARE"}, {BK_FX, ENGI_NOISE, "BITCRUSH"}, {BK_FX, ENGI_NOISE, "RADIO"},
     {BK_FX, 3, "CHIP NOISE"},
+#if SLOOP_TIMELINE
+    {BK_FX, ENGI_SAMPLE, "BREAK 1"}, {BK_FX, ENGI_SAMPLE, "BREAK 2"}, {BK_FX, ENGI_SAMPLE, "BREAK 3"},
+#endif
 #if FELUCCA_SLICE
     {BK_FX, ENGI_SLICE, "BREAK 16"}, {BK_FX, ENGI_SLICE, "CHOP 8"}, {BK_FX, ENGI_SLICE, "REVERSE"},
     {BK_FX, ENGI_SLICE, "USR SLICE"},

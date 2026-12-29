@@ -71,6 +71,10 @@ static void slc_user_scan(uint32_t k, int valid);   /* eng_slice.c: SLICE's slic
 #endif
 static uint32_t smp_user_gen;                       /* + 1 per slot scan (GRAIN: its seek index follows uploads) */
 
+#if SLOOP_TIMELINE
+#include "chop.c"
+#endif
+
 /* (re)read slot k from flash: valid header -> zones usable; call after boot and after an upload
  * (main loop: SLICE scans the slot's audio here) */
 /* a zone of a slot header usable (inside the slot's data, well formed) */
@@ -97,6 +101,12 @@ static void smp_user_scan(uint32_t k)
             return;                                 /* zone outside the data or malformed: slot unusable */
         zs[i].off += base;
     }
+#if SLOOP_TIMELINE                                       /* a break? its slices backwards in the data's second half (chop.c) */
+    usr_brk[k] = h->rsv == 1u || h->rsv == 2u || h->rsv == 4u ? h->rsv : 0u;
+    for (i = 0; i < h->nz; i++)
+        if (h->zone[i].off + (h->zone[i].n + 1u) / 2u > h->data_len / 2u)
+            usr_brk[k] = 0;
+#endif
     fm1_irq_off();
     for (i = 0; i < h->nz; i++)
         usr_zone[k][i] = zs[i];
@@ -111,11 +121,21 @@ static inline const smp_zone_t *smp_zone(uint32_t zi)
     return zi < 0x8000u ? &SMP_ZONES[zi] : &usr_zone[(zi >> 5) & 3u][zi & 31u];
 }
 
-/* voice: ph[0] position (samples), ph[1] fraction Q16, s[0] predictor, s[1] step
+/* the pitch (1/16 semitone) zone z sounds at its own speed: a break's slice at its note, the slow ones an octave above */
+static inline int32_t smp_root(const smp_zone_t *z, const voice_t *v)
+{
+#if SLOOP_TIMELINE
+    if (v->s[4] & 0x400)
+        return v->note * 16 + ((v->s[4] & 0x800) ? 192 : 0);
+#endif
+    return z->root16;
+}
+
+/* voice: ph[2] what is added to the zone's data offset, ph[0] position (samples), ph[1] fraction Q16, s[0] predictor, s[1] step
  * index, s[2] previous sample, s[3] current sample, s[4] zone, s[5] (UNISON) output samples before it starts */
 static inline int32_t sample_next(const smp_zone_t *z, voice_t *v, int loop)
 {
-    uint32_t pos = v->ph[0], b = SMP_DATA[z->off + (pos >> 1)];
+    uint32_t pos = v->ph[0], b = SMP_DATA[z->off + v->ph[2] + (pos >> 1)];
     uint32_t code = (pos & 1u) ? (b >> 4) : (b & 15u);
     int32_t step = IMA_STEP[(uint32_t)v->s[1] <= 88u ? v->s[1] : 88], vd = step >> 3;
     if (code & 4u)
@@ -139,6 +159,7 @@ static inline int32_t sample_next(const smp_zone_t *z, voice_t *v, int loop)
 static void sample_note_on(track_t *t, voice_t *v)
 {
     uint32_t si = (uint32_t)t->p[P_E0] % SMP_NALL, i, zi = 0xFFFFu;
+    v->ph[2] = 0;
     if (si < SMP_NSETS) {
         const smp_set_t *set = &SMP_SETS[si];
         for (i = 0; i < set->nz; i++)
@@ -147,6 +168,11 @@ static void sample_note_on(track_t *t, voice_t *v)
         v->s[4] = (int32_t)(zi == 0xFFFFu ? set->z0 : zi);
     } else {                                        /* user slot: silent if empty */
         uint32_t k = si - SMP_NSETS;
+#if SLOOP_TIMELINE
+        if (usr_brk[k])
+            zi = chop_zone(t, v, k);
+        else
+#endif
         for (i = 0; i < usr_nz[k]; i++)
             if (v->note >= usr_zone[k][i].lo && v->note <= usr_zone[k][i].hi)
                 zi = 0x8000u | k << 5 | i;
@@ -170,7 +196,7 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     const int16_t *p = t->p;
     const smp_zone_t *z = smp_zone((uint32_t)v->s[4]);
     uint32_t i, frac = v->ph[1];
-    int32_t d16 = clamp(m->pitch16 + p[P_E1] * 16 - z->root16, -1536, 1536);
+    int32_t d16 = clamp(m->pitch16 + p[P_E1] * 16 - smp_root(z, v), -1536, 1536);
     uint32_t r = pow2_q16(d16), stepq = (r >> 8) * (z->rate >> 8);   /* Q16 samples per output */
     uint32_t lim = (pow2_q16(576) >> 8) * (z->rate >> 8);   /* the decode load bounded: 3 octaves up, or SMP_STEP_MAX
                                                          * source samples an output sample if that is more (a 16 kHz
@@ -235,7 +261,7 @@ static void sample_spread(track_t *t, voice_t *v, uint32_t r)
 {
     const int16_t *p = t->p;
     const smp_zone_t *z = smp_zone((uint32_t)v->s[4]);
-    int32_t d16 = clamp(v->pitch16 + p[P_E1] * 16 - z->root16, -1536, 1536);
+    int32_t d16 = clamp(v->pitch16 + p[P_E1] * 16 - smp_root(z, v), -1536, 1536);
     uint32_t stepq = (pow2_q16(d16) >> 8) * (z->rate >> 8);   /* Q16 source samples an output sample */
     uint32_t b = pitch_inc((uint32_t)clamp(v->pitch16 + p[P_E1] * 16, 0, 2047));   /* the pitch it sounds (TUNE) */
     uint32_t d, q;                                    /* (32-bit divides: two a voice, per note) */

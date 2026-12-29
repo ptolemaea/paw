@@ -337,3 +337,59 @@ const TH2_GALLERY = [
     cur: u(x.hi || text0), grid: x.grid ? u(x.grid) : TH2.mix(bg, text, 0.13), clip: x.clip || 0, lines: 2, notes: 1 };
   return { name, group, mono: !!x.mono, t: x.mono ? THEME.fix(T) : TH2.fix(T) };
 });
+/* ---- a break (firmware chop.c): a loop cut into 16 slices, and the USR slot that holds it: each slice a zone, then all of
+ * them backwards in the second half of the data; the header's byte 7 its bars */
+const BRK = {
+  N: 16,
+  guess(sec) {                                              /* a loop of whole bars: how many, how fast */
+    for (const bars of [2, 1, 4]) { const bpm = bars * 240 / sec; if (bpm >= 85 && bpm <= 190) return { bars, bpm }; }
+    let b = 4, bpm = 960 / sec;                             /* (longer: its first two bars, the whole a power of two) */
+    while (bpm < 85) { b *= 2; bpm *= 2; }
+    return bpm <= 190 ? { bars: 2, bpm } : { bars: 1, bpm: Math.min(300, 240 / sec) };
+  },
+  /* 16 cuts from at, over len samples; nov: each moved to the hit next to it (within a third of a slice) */
+  cut(x, nov, at, len) {
+    at = Math.max(0, Math.min(at, Math.max(0, x.length - 3200)));
+    len = Math.max(3200, Math.min(len, x.length - at));
+    const marks = [], w = len / 16;
+    for (let j = 0; j < 16; j++) {
+      let p = Math.round(at + j * w);
+      if (j && nov) p = Math.max(Math.round(at + (j - 0.3) * w), Math.min(Math.round(at + (j + 0.3) * w), chopSnap(x, nov, p, Math.min(0.03, w * 0.3 / SMP.RATE))));
+      marks.push(p);
+    }
+    return { marks, end: at + len };
+  },
+  /* n samples of x from a on, at `step` samples of x each, the ends faded, gain k */
+  take(x, a, b, step, k) {
+    const n = Math.max(8, Math.floor((b - a) / step)), s = new Int16Array(n), av = Math.max(1, Math.round(step)), fo = Math.min(88, n >> 2);
+    for (let i = 0; i < n; i++) {
+      const p = a + i * step, q = Math.floor(p), f = p - q; let v = 0;
+      for (let j = 0; j < av; j++) v += (x[q + j] || 0) * (1 - f) + (x[q + j + 1] || 0) * f;
+      s[i] = Math.max(-32768, Math.min(32767, Math.round(v / av * k * Math.min(1, (i + 1) / 16, (n - i) / fo))));
+    }
+    return s;
+  },
+  /* longer: how much longer it lasts than it was recorded (its pitch falls by as much) */
+  slot(name, x, marks, end, bars, longer = 1) {
+    const span = (i) => [marks[i], i < marks.length - 1 ? marks[i + 1] : end], total = (end - marks[0]) * longer;
+    const rate = Math.min(SMP.RATE, Math.floor(SMP.RATE * (SMP.MAX_DATA - 64) / total)), step = SMP.RATE / rate / longer;
+    let pk = 1e-6;
+    for (let i = marks[0]; i < end; i++) pk = Math.max(pk, Math.abs(x[i] || 0));
+    const pcm = marks.map((_, i) => BRK.take(x, ...span(i), step, 30000 / pk)), half = pcm.reduce((a, s) => a + ((s.length + 1) >> 1), 0);
+    if (half * 2 > SMP.MAX_DATA) throw new Error("too long for a slot");
+    const data = new Uint8Array(half * 2), hdr = new Uint8Array(SMP.HDR_LEN), v = new DataView(hdr.buffer);
+    v.setUint32(0, 0x504D5346, true); v.setUint16(4, 1, true); hdr[6] = pcm.length; hdr[7] = bars;
+    for (let i = 0; i < 8; i++) hdr[8 + i] = i < name.length ? name.charCodeAt(i) & 127 : 0;
+    let o = 0;
+    pcm.forEach((s, j) => {
+      data.set(imaEncode(s).data, o); data.set(imaEncode(s.slice().reverse()).data, half + o);
+      const b = 32 + j * 28;
+      [o, s.length, 0, s.length - 1, Math.round(rate / 44100 * 65536)].forEach((q, i) => v.setUint32(b + 4 * i, q, true));
+      v.setInt16(b + 20, (60 + j) * 16, true); hdr[b + 25] = hdr[b + 26] = 60 + j;
+      o += (s.length + 1) >> 1;
+    });
+    v.setUint32(16, data.length, true); v.setUint32(20, crc32(data), true);
+    return { hdr, data, rate, pcm };
+  },
+};
+/*BRK-LIB*/

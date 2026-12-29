@@ -1078,6 +1078,7 @@ UI_SMALL static void ui_draw(void)
     ui.frame++;
 #if SLOOP_TIMELINE
     tl_service();                                       /* the ring and the song (timeline.c) */
+    chop_say();
 #endif
     pads_tick();
     if (rec_go) {                                       /* the take started: say so */
