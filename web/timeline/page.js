@@ -6,7 +6,8 @@ const TLBASE = [...TLPK, ...tlMore(TLPK)].map(THEME.hex), TLC = [...TLBASE];
 /* a track is known by its number less one: 0..2 synths, 3 the drums, 4..7 the added ones; TS.tr lists those there are, row by row */
 const tlRow = (t) => TS.tr.indexOf(t);
 const TS = { st: null, cells: null, marks: [], blocks: new Map(), epoch: -1, gen: -1, sel: null, z: 34, busy: false, timer: 0, drag: null, over: null, sess: 1, nsel: null, dirty: true, follow: true, bars: null, dev: null, copyA: null, mix: null, tr: [0, 1, 2, 3], mixAt: 0 };
-const tlrq = (args, o) => rq([TLP.TL, args], { timeout: 700, retries: 2, ...o });
+const tlAsk = (args, o) => rq([TLP.TL, args], { timeout: 700, retries: 2, ...o });
+const tlrq = tlAsk;
 const thrq = (args, o) => rq([TLP.THEMES, args], { timeout: 700, retries: 2, ...o });
 const v14 = (v) => v14enc(v);
 function tlState(a) {
@@ -464,7 +465,8 @@ function tlNoteDel() { if (!TS.nt || !TS.nsel) return; TS.nt.notes = TS.nt.notes
 
 /* ---- songs as files, MIDI */
 const TLRC = { 2: "That is not a song this FM-1 can play.", 3: "Stop the song first.", 4: "The FM-1 could not write its memory.", 5: "The FM-1 has samples in USR4, where the song goes. Press SAVE twice on the FM-1 to replace them (back them up first on the Backup page)." };
-const tlProg = (f) => { $("tlprog").hidden = f == null; if (f != null) $("tlprog").value = f; };
+const tlShown = (f) => { $("tlprog").hidden = f == null; if (f != null) $("tlprog").value = f; };
+const tlProg = tlShown;
 async function tlImage() {
   let a = await tlrq([13], { timeout: 6000, retries: 0 });
   if (a[1]) throw new Error(TLRC[a[1]] || "The song could not be saved.");
@@ -487,7 +489,7 @@ async function tlImage() {
   }
   return { img: Uint8Array.from(out), more: x.length ? Uint8Array.from(x) : null };
 }
-async function tlSend(img, more) {
+async function tlSend(img, more, tlrq = tlAsk, tlProg = tlShown) {   /* (also into the engine of Export as: export.js) */
   const words = (img.length - TLP.META) / 4;
   if (img.length < TLP.META || !Number.isInteger(words) || words > 8191) throw new Error(TLRC[2]);
   if (more && more.length !== TLP.XMETA) throw new Error(TLRC[2]);

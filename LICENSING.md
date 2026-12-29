@@ -10,6 +10,10 @@ Material PAW adds:
 | --- | --- | --- |
 | Three break loops (TAPE, OLDSKOOL, JUNGLE) by Dmitriy "Cyberworm" Vasilyev, <http://www.rhythm-lab.com> | offered by him royalty free; not under the GPL | `web/timeline/breaks/`, details in `CREDITS.txt` there |
 | Manrope by the Manrope Project Authors, <https://github.com/sharanda/manrope>: the letters of the logo and the boot screen, as drawings; the font itself is not in this tree | SIL OFL 1.1 | `assets/logo/`, `firmware/src/paw_splash.h` |
+| LAME, the MP3 encoder of Export as, <https://lame.sourceforge.io> | LGPL-2.0-or-later | `web/timeline/export/enc/mp3.wasm`, details in `CREDITS.txt` there |
+| libvorbis and libogg by the Xiph.Org Foundation, the OGG encoder, <https://xiph.org> | BSD, 3 clauses | `web/timeline/export/enc/ogg.wasm`, as above |
+| wasm-media-encoders by arseneyr, both of them for the browser, <https://github.com/arseneyr/wasm-media-encoders> | MIT | `web/timeline/export/enc/`, as above |
+| The firmware for the browser, made from `firmware/` and `tests/` by `build.sh` there; it holds the C library wasi-libc (MIT, with parts under Apache-2.0 with LLVM exceptions) | `GPL-3.0-only` as a whole | `web/timeline/export/engine.wasm` |
 | CHOPPAH by Laurens Profittlich, <https://github.com/profikid/fm1-break-choppah>: the idea of slices on the white keys and pads on the black ones; no code copied | MPL-2.0 (CHOPPAH) | credit only |
 
 "SLOOP", "Felucca", "M-VAVE" and "FM-1" are names of their respective owners. PAW is not affiliated with, endorsed by or supported by any of them.

@@ -108,3 +108,9 @@
   .lirow .bar { margin: 0; }
   #lilvl { width: 220px; vertical-align: middle; }
   @media (max-width: 700px) { .lirow { grid-template-columns: minmax(0, 1fr); } #likeys button span { display: none; } }
+  #expbtns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+  #expbtns button { display: grid; gap: 4px; align-content: start; text-align: left; padding: 12px; text-transform: none; height: auto; white-space: normal; }
+  #expbtns b { font-size: 20px; font-weight: 400; color: var(--trk); } #expbtns span { color: var(--dim); }
+  #expbtns button:hover:not(:disabled) b, #expbtns button:hover:not(:disabled) span { color: inherit; }
+  #expprog { width: 100%; }
+  @media (max-width: 700px) { #expbtns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -1,0 +1,8 @@
+mp3.wasm, ogg.wasm, encoder.min.js: wasm-media-encoders 0.7.0 by arseneyr, https://github.com/arseneyr/wasm-media-encoders
+(npm package wasm-media-encoders-0.7.0, unchanged), MIT: LICENSE-wasm-media-encoders.txt. Its source builds these two files.
+
+mp3.wasm holds LAME, https://lame.sourceforge.io, GNU Library General Public License, version 2 or later:
+LICENSE-LAME-LGPL-2.0.txt.
+ogg.wasm holds libvorbis and libogg, Copyright (c) 2002-2020 Xiph.org Foundation, https://xiph.org, BSD (3 clauses):
+LICENSE-vorbis-ogg-BSD.txt.
+The companion page has all three in it (web/build_timeline.py). Each .wasm file can be replaced by another build.

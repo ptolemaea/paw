@@ -2,9 +2,9 @@
 
 # PAW 1.3, a portable audio workstation
 
-Song-writing firmware for the M-VAVE FM-1, by [ptolemaea](https://github.com/ptolemaea). The whole song lies on one timeline of up to eight tracks. Move, stretch and copy clips with the knobs, record straight on, chop breaks, and finish the song in the web companion or take it to a DAW as MIDI. Free and open source, GPL-3.0.
+Song-writing firmware for the M-VAVE FM-1, by [ptolemaea](https://github.com/ptolemaea). The whole song lies on one timeline of up to eight tracks. Move, stretch and copy clips with the knobs, record straight on, chop breaks, and finish the song in the web companion. Export it as WAV, MP3, OGG or MIDI. Free and open source, GPL-3.0.
 
-<p align="center"><img src="assets/screens/paw.png" alt="PAW: the timeline on the FM-1 and in the browser, a break cut into slices, the themes, and what comes from SLOOP" width="720"></p>
+<p align="center"><img src="assets/screens/paw.png" alt="PAW: the timeline on the FM-1 and in the browser, Export as, a break cut into slices, the themes, and what comes from SLOOP" width="720"></p>
 
 **Status: beta.** It builds, and passes its tests on a computer (below). It has not been run on a physical FM-1. Install at your own risk, and save a backup first.
 
@@ -31,6 +31,7 @@ PAW is a fork of [SLOOP 2.8.5](https://github.com/isod89/sloop-fm1) by isod89, a
 | Drum loops | chopped in the editor, a piece per key | 16 slices with rolls, reverse and automatic chops |
 | Themes | 5 palettes and one of your own | black and pink, 26 to start from, eight kept on the FM-1 |
 | Lights | three levels | every button and key, eight levels |
+| Audio file | recorded over USB on a computer | the whole song as WAV, MP3 or OGG, rendered by the companion |
 | MIDI file | a track's loop | the whole song |
 
 Left out of PAW: the sections, the quick chain, the free take, a length and division for each track, and the fourth sample slot (the song is kept there).
@@ -80,13 +81,21 @@ On a track that plays one:
 
 A chop is made of ordinary notes (C4 to D#5 the slices, 16 higher backwards, 32 higher at half speed), so clips, undo, the note editors, song files and the MIDI export work as for any track. Rolls, reverse and half speed are recorded with REC; SHUFFLE is only heard. STOP to CRUSH are the punch-in effects: they act on the whole mix and are not recorded.
 
+## Exporting a song
+
+The companion's Timeline page has **Export as**: WAV (44.1 kHz, 16 bit), MP3 (320 kbps), OGG (Vorbis) and MIDI. The audio is the whole song in one file, from bar 1 until the last sound has died away, at most 12 seconds after the end. A loop that is on is left out.
+
+Nothing is recorded. The companion holds the FM-1's own code, compiled for the browser. It copies the song, the banks and the samples from the FM-1, has that code play them, and writes the result to the file. In the tests a song of one minute takes about a second once it is copied; copying a song with samples takes longer. The level is that of the FM-1 with MASTER all the way up.
+
+What runs freely on an FM-1 (the LFOs, the chorus) starts from the same place in every export, so the same song always gives the same file. On the FM-1 it depends on when you press PLAY.
+
 ## The lights
 
 The companion's Lights page sets all of them, and shows the FM-1's lights as they are at that moment: which buttons and keys glow, and how brightly (8 levels); how bright a lit one is; what PLAY does while the song plays; notes and drum hits on the keys; the marks on keys 1, 5, 9 and 13; all dark after 1 to 30 minutes untouched. The FM-1 keeps them by itself once it is stopped. MENU > LIGHTS on the FM-1 has the brightness, the keys and the notes. The FM-1 has one light per key and button, without colours.
 
 ## Versions
 
-**1.3:** PAW, the new name, logo and boot screen. The companion and the installer in pink and white. Up to eight tracks. Break chopping and the Breaks page. A black and pink theme as the default, and HOT PINK, a white and pink one. A song, a song file, a backup or a theme made with SLOOP TIMELINE 1.0 or 1.1 opens as it was. (1.1 opens a song of 1.3 too, with its first four tracks.)
+**1.3:** PAW, the new name, logo and boot screen. The companion and the installer in pink and white. Up to eight tracks. Break chopping and the Breaks page. Export as WAV, MP3 and OGG. A black and pink theme as the default, and HOT PINK, a white and pink one. A song, a song file, a backup or a theme made with SLOOP TIMELINE 1.0 or 1.1 opens as it was. (1.1 opens a song of 1.3 too, with its first four tracks.)
 
 **1.1:** the Lights page. A backup made with the companion now also holds the song, the themes and the lights, and can be restored (those made with 1.0 were refused; they open now, but hold no song).
 
@@ -95,7 +104,7 @@ The companion's Lights page sets all of them, and shows the FM-1's lights as the
 - 200 bars on up to eight tracks, 4/4, a 1/16 grid. One sound per track for the whole song.
 - A USR slot can hold a break (its header says so); SLOOP plays its slices one per key, forwards.
 - Gone: sections A to D, the quick chain, SONG REC, the free take, pattern LEN and DIV per track, the full-screen visualiser.
-- One song on the FM-1. The companion saves and opens the others as files, and exports the whole song as MIDI.
+- One song on the FM-1. The companion saves and opens the others as files, and exports the whole song as audio or MIDI.
 - **The song is kept where SLOOP keeps the samples of USR4.** If there are samples there, the FM-1 asks before it replaces them (SAVE twice). USR1 to USR3 are as they were.
 - A song of SLOOP 2.8.5 found on the FM-1 is laid out on the timeline once. SLOOP's own projects are only read, never written, so they are still there if you go back.
 
@@ -105,6 +114,8 @@ The companion's Lights page sets all of them, and shows the FM-1's lights as the
     python3 web/build_timeline.py          # web/timeline/* into web/editor.html
     python3 web/make_paw.py build/felucca.fwsc OUT     # the installer and the companion as single files
     sh tests/run_timeline.sh               # engine, UI with a simulated flash, companion in Chromium against the firmware code
+
+The sound engine of Export as is in the tree as `web/timeline/export/engine.wasm`. After a change in the firmware, make it again: `sh web/timeline/export/build.sh` (it needs `pip install ziglang==0.17.1`), then `python3 web/build_timeline.py`.
 
 New files: `firmware/src/timeline.c` (engine), `ui_timeline.c`, `tl_store.c`, `chop.c` (breaks), `themes.c`, `editor_tl.c` (protocol, documented at its top), `web/timeline/`. Everything else is behind `SLOOP_TIMELINE`.
 
@@ -116,6 +127,7 @@ PAW is by [ptolemaea](https://github.com/ptolemaea), built on [SLOOP 2.8.5](http
 
 - The three built-in breaks: Dmitriy "Cyberworm" Vasilyev, [rhythm-lab.com](http://www.rhythm-lab.com), who offers them royalty free. They are his versions of the Amen break.
 - The idea of the break keys and pads: [CHOPPAH](https://github.com/profikid/fm1-break-choppah) by Laurens Profittlich. The code here is PAW's own.
+- MP3 and OGG: [LAME](https://lame.sourceforge.io), and [libvorbis and libogg](https://xiph.org) by the Xiph.Org Foundation, in the form of [wasm-media-encoders](https://github.com/arseneyr/wasm-media-encoders) by arseneyr.
 - The letters of the logo and the boot screen: [Manrope](https://github.com/sharanda/manrope) by the Manrope Project Authors (SIL OFL 1.1), drawn by `tools/gen_splash.py`.
 
 Licences of the code, sounds and fonts: [LICENSING.md](LICENSING.md). M-VAVE and FM-1 are trademarks of their respective owners. PAW is not affiliated with M-VAVE.

@@ -3,6 +3,7 @@
 """Put PAW's pages (web/timeline/) into the editor: web/editor.html is SLOOP 2.8.5's, patched in place once.
    python3 web/build_timeline.py        (again after a change in web/timeline/)"""
 import base64
+import gzip
 import re
 from pathlib import Path
 W = Path(__file__).resolve().parent
@@ -114,6 +115,10 @@ s = block("LIGHTS", r("lights.html"), s, "<!--TL-THEME-BEGIN-->", False)
 lib = [("TAPE", "tape", 140, 2), ("OLDSKOOL", "oldskool", 159.56, 2), ("JUNGLE", "jungle", 175, 2)]
 lib = "const BRK_LIB = [\n" + "".join(f'  {{ name: "{n}", bpm: {b}, bars: {k}, data: "{base64.b64encode((P / "breaks" / (f_ + ".flac")).read_bytes()).decode()}" }},\n' for n, f_, b, k in lib) + "];"
 s = block("CORE", r("core.js").replace("/*BRK-LIB*/", lib), s, "/*PROTO-END*/", False)
-s = block("PAGE", r("page.js") + r("studio.js") + r("lights.js") + r("breaks.js"), s, "/* (SLOOP TIMELINE: the Theme studio is in web/timeline/studio.js) */")
+s = block("PAGE", r("page.js") + r("studio.js") + r("lights.js") + r("breaks.js") + "(() => {\n" + r("export/enc/encoder.min.js").strip() + "\n})();\n" + r("export/export.js"), s, "/* (SLOOP TIMELINE: the Theme studio is in web/timeline/studio.js) */")
+z64 = lambda n: base64.b64encode(gzip.compress((P / "export" / n).read_bytes(), 9, mtime=0)).decode()   # (unpacked when first used)
+s = block("EXPORT", "<!-- Export as: the FM-1's code (GPL-3.0-only), LAME (LGPL-2.0-or-later) and libvorbis / libogg (BSD), see LICENSING.md -->\n" +
+          "\n".join(f'<script type="application/wasm" id="{i}">{z64(n)}</script>' for i, n in (("x-engine", "engine.wasm"), ("x-mp3", "enc/mp3.wasm"), ("x-ogg", "enc/ogg.wasm"))),
+          s, "<script>", False)
 f.write_text(s, encoding="utf-8")
 print("web/editor.html:", len(s), "bytes")

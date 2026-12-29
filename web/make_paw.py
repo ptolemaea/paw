@@ -71,7 +71,7 @@ def main(pkg, out):
     <div class="tile" style="--c: var(--blue)"><b>8</b><span>tracks at most, 200 bars</span></div>
     <div class="tile" style="--c: var(--green)"><b>rec</b><span>record straight on, no loop to close</span></div>
     <div class="tile" style="--c: var(--yellow)"><b>26</b><span>themes, and your own on the fm-1</span></div>
-    <div class="tile" style="--c: var(--orange)"><b>midi</b><span>the whole song out to a daw</span></div>
+    <div class="tile" style="--c: var(--orange)"><b>wav</b><span>mp3, ogg or midi: the whole song as a file</span></div>
   </div>
 ''', h, flags=re.S)
     assert n == 1

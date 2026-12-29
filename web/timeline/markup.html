@@ -29,9 +29,21 @@
       <div class="card" style="margin-top:16px">
         <h2>Song file</h2>
         <p class="dim">The FM-1 holds one song and saves it by itself when it is stopped. Keep the others here as files: sounds, mix, sections and every note.</p>
-        <p class="bar"><button id="tlsave" class="pri">save song to file</button> <button id="tlopen">open song file</button> <button id="tlmidi">export MIDI for a DAW</button> <button id="tlkeep">save on the FM-1</button>
+        <p class="bar"><button id="tlsave" class="pri">save song to file</button> <button id="tlopen">open song file</button> <button id="tlkeep">save on the FM-1</button>
           <input id="tlfile" type="file" accept=".paw,.fableton,.slooptimeline,application/json" hidden> <span class="dim" id="tlmem"></span></p>
         <progress id="tlprog" max="1" value="0" hidden></progress>
+      </div>
+      <div class="card" id="tlexp">
+        <h2>Export as</h2>
+        <p class="dim">The whole song as one file, from bar 1 until the last sound has died away. It is rendered here by the FM-1's own sound engine, faster than it plays, so nothing has to be recorded.</p>
+        <div id="expbtns">
+          <button id="expwav"><b>WAV</b><span>full quality, 16 bit</span></button>
+          <button id="expmp3"><b>MP3</b><span>320 kbps, plays everywhere</span></button>
+          <button id="expogg"><b>OGG</b><span>Vorbis, small and clean</span></button>
+          <button id="tlmidi"><b>MIDI</b><span>the notes only, for a DAW</span></button>
+        </div>
+        <p class="bar"><span id="expsay" role="status"></span> <button id="expstop" hidden>stop</button></p>
+        <progress id="expprog" max="1" value="0" hidden></progress>
       </div>
       <div class="card" id="tldevkeys">
         <h2>On the FM-1 itself</h2>
