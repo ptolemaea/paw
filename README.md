@@ -46,7 +46,7 @@ The companion's Lights page sets all of them, and shows the FM-1's lights as the
 
 ## Versions
 
-**1.2:** Fableton, the new name and boot screen. Up to eight tracks. A song, a song file, a backup or a theme made with SLOOP TIMELINE 1.0 or 1.1 opens as it was. (1.1 opens a song of 1.2 too, with its first four tracks.)
+**1.2:** Fableton, the new name and boot screen. Up to eight tracks. HOT PINK, a white and pink theme. A song, a song file, a backup or a theme made with SLOOP TIMELINE 1.0 or 1.1 opens as it was. (1.1 opens a song of 1.2 too, with its first four tracks.)
 
 **1.1:** the Lights page. A backup made with the companion now also holds the song, the themes and the lights, and can be restored (those made with 1.0 were refused; they open now, but hold no song).
 

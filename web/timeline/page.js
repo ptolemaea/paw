@@ -160,7 +160,7 @@ function tlPaint() {
   TS.marks.forEach((m, i) => {
     const nx = TS.marks[i + 1], wd = Math.min(((nx ? nx.bar : TLP.BARS) - m.bar) * Z - 2, g.measureText(TLP.MARKS[m.name]).width + 14);
     g.fillStyle = TLC[m.name & 3]; g.fillRect(X(m.bar), 0, wd, 20);
-    g.save(); g.beginPath(); g.rect(X(m.bar), 0, wd, 20); g.clip(); g.fillStyle = "#000"; g.fillText(TLP.MARKS[m.name], X(m.bar) + 7, 2); g.restore();
+    g.save(); g.beginPath(); g.rect(X(m.bar), 0, wd, 20); g.clip(); g.fillStyle = TH2.lum(THEME.unhex(TLC[m.name & 3])) > 0.179 ? "#000" : "#fff"; g.fillText(TLP.MARKS[m.name], X(m.bar) + 7, 2); g.restore();
     g.fillStyle = TLC[m.name & 3]; g.fillRect(Math.round(X(m.bar)), 20, 1, h - 20);
   });
   /* the clips */

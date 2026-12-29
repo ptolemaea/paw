@@ -71,7 +71,10 @@
   @media (max-width: 980px) { .ts { grid-template-columns: 1fr; } .tsview { position: static; } #tscv { max-width: 300px; } .tsslots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #tlwrap { grid-template-columns: 104px minmax(0, 1fr); } #tlheads .hd input { display: none; } #tlheads .hd { padding-left: 10px; } }
   body.skin .tabs .navh { color: var(--dim); }
-  body.skinlight .side svg, body.skinlight .brand svg { filter: invert(1) hue-rotate(180deg); }
+  body.skinlight .side svg { filter: invert(1) hue-rotate(180deg); }
+  body.skin .brand svg { filter: none; }
+  body.skin .brand svg > path { fill: var(--fg); }
+  body.skin .brand svg > circle { stroke: var(--fg); }
   .tlkeys.two { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); } .tlkeys.two kbd { flex: none; } .tlkeys span { text-align: right; }
   @media (max-width: 980px) { .tlkeys.two { grid-template-columns: 1fr; } }
   /* the lights */

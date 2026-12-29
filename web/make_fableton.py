@@ -58,7 +58,7 @@ def main(pkg, out):
     h, n = re.subn(r'<div class="tiles">.*?\n  </div>\n', '''<div class="tiles">
     <div class="tile" style="--c: var(--blue)"><b>8</b><span>tracks at most, 200 bars</span></div>
     <div class="tile" style="--c: var(--green)"><b>rec</b><span>record straight on, no loop to close</span></div>
-    <div class="tile" style="--c: var(--yellow)"><b>24</b><span>themes, and your own on the fm-1</span></div>
+    <div class="tile" style="--c: var(--yellow)"><b>25</b><span>themes, and your own on the fm-1</span></div>
     <div class="tile" style="--c: var(--orange)"><b>midi</b><span>the whole song out to a daw</span></div>
   </div>
 ''', h, flags=re.S)

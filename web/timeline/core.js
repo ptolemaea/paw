@@ -320,6 +320,7 @@ const TH2_GALLERY = [
   ["LINEN", "light", "#f3ede2", "#2b241b", ["#a8553a", "#5c7f4f", "#b58a2a", "#3f6f8f"], { clip: 1 }],
   ["MINT", "light", "#e6f5ee", "#12312a", ["#0f8f72", "#d1603d", "#4767c9", "#a8790c"], { clip: 1 }],
   ["BLUSH", "light", "#fdeef0", "#3a1820", ["#d6456b", "#7a5ccf", "#c97a16", "#23857f"], { clip: 1 }],
+  ["HOT PINK", "light", "#ffffff", "#2a0a19", ["#ff2484", "#7d1247", "#c85c93", "#a81fb0"], { hi: "#d9106a", play: "#2a0a19", grid: "#fbdce9", mono: 1 }],
   ["SKY", "light", "#e8f2fb", "#10263c", ["#1f74c9", "#c2542d", "#2f8f5b", "#8a55c8"], { clip: 1 }],
   ["NEON", "color", "#06010f", "#f4eaff", ["#ff2bd6", "#00f0ff", "#f9f002", "#7bff3a"], { play: "#ffffff", clip: 2, grid: "#26103f" }],
   ["PHOSPHOR", "color", "#000a03", "#9dffb0", ["#33ff66", "#16c94c", "#a8ffbe", "#6be38a"], { mono: 1, grid: "#06300f" }],
