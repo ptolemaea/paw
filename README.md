@@ -10,7 +10,7 @@ Song-writing firmware for the M-VAVE FM-1, by [ptolemaea](https://github.com/pto
 
 ## Install
 
-1. Take `PAW Installer.html` and `PAW Companion.html` from the [releases](../../releases), and open them in Chrome or Edge. There is nothing to host.
+1. Download [PAW-1.3.zip](../../raw/main/download/PAW-1.3.zip) and unzip it. Open `PAW Installer.html` and `PAW Companion.html` in Chrome or Edge. There is nothing to host.
 2. Save a backup of your FM-1 with the companion (Backup page). It works with the SLOOP you have now.
 3. Connect the FM-1 by USB and press install. To go back, install [SLOOP](https://github.com/isod89/sloop-fm1) again.
 
