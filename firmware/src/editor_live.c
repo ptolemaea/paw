@@ -107,12 +107,17 @@ UI_SMALL static void ed_live(const uint8_t *a, uint32_t na)
             if (na >= 4u && ED_TK(a[1])) {
                 int32_t d = a[3] & 1u ? 1 : -1;
                 ui.step_sess = 0;
+#if SLOOP_TIMELINE                                      /* the clip under the cursor */
+                if (!song.rec && (a[2] == 0u || a[2] == 2u))
+                    (void)tl_clip_op(TW(a[1]), a[2] ? TO_TRANS : TO_SHIFT, d);
+#else
                 if (a[2] == 0u)
                     pattern_rotate(&trk[TW(a[1])], d);
                 else if (a[2] == 1u && !SLOOP_TIMELINE)
                     pattern_length(&trk[TW(a[1])], d);
                 else if (a[2] == 2u)
                     pattern_transpose(&trk[TW(a[1])], d);
+#endif
                 ui.step_sess = 0;
                 sync_reload = 1;
             }

@@ -1590,9 +1590,17 @@ static uint32_t er_notes[4];                  /* synth: notes held (bit per MIDI
 static volatile uint8_t er_flash;             /* something was erased (the UI flashes) */
 
 static int er_has(uint32_t note) { return (er_notes[(note >> 5) & 3u] >> (note & 31u)) & 1u; }
+#if SLOOP_TIMELINE
+static int tl_dr(const track_t *t);
+static uint32_t tl_er_n[4];
+static uint16_t tl_er_l;
+static volatile uint8_t tl_er;
+#else
+#define tl_dr is_drum
+#endif
 UI_SMALL static void erase_step(track_t *t, uint32_t idx)
 {
-    if (is_drum(t)) {
+    if (tl_dr(t)) {
         dstep_t *s = &t->dstep[idx];
         uint32_t l, m = dstep_mask(s) & er_lanes;
         for (l = 0; m; l++, m >>= 1)
@@ -1632,10 +1640,19 @@ static void erase_now(track_t *t)             /* a key just went down */
     undo_mark(t, undo_erase_sess);
     if (song.playing && t->seq_abs != SEQ_NONE) {
         erase_step(t, t->seq_idx % len);
+#if SLOOP_TIMELINE
+    } else {                                    /* stopped: out of the clip under the cursor (tl_service) */
+        for (i = 0; i < 4u; i++)
+            tl_er_n[i] |= er_notes[i];
+        tl_er_l |= er_lanes;
+        tl_er = 1;
+    }
+#else
     } else {
         for (i = 0; i < len; i++)
             erase_step(t, i);
     }
+#endif
 }
 static int erasing(const track_t *t) { return trk_index(t) == er_trk && (er_lanes || er_notes[0] || er_notes[1] || er_notes[2] || er_notes[3]); }
 

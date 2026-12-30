@@ -62,6 +62,7 @@ UI_SMALL static void layer_undo_mark(track_t *t)
         ui.step_sess = (undo_sess += 4u) | 3u;
     undo_mark(t, ui.step_sess);
 }
+#if !SLOOP_TIMELINE                                     /* (PAW: the clip under the cursor, timeline.c tl_clip_op) */
 UI_SMALL static void pattern_rotate(track_t *t, int32_t d)       /* every step one later (d > 0) / earlier */
 {
     uint32_t len = trk_len(t), i;
@@ -112,6 +113,7 @@ UI_SMALL static void pattern_transpose(track_t *t, int32_t d)    /* every note a
             t->step[i].note[j] = (uint8_t)clamp(t->step[i].note[j] + (d > 0 ? 1 : -1), 0, 127);
     fm1_irq_on();
 }
+#endif
 
 /* ------------------------------------------------------------- SEQ --- */
 /* a step key (white key w) of the SEQ layer, Elektron style: an empty step is set at once (drums: the
@@ -538,12 +540,19 @@ UI_SMALL static void layer_knobs(uint32_t layer)
                 t->p[P_TFLT] = (int16_t)clamp(t->p[P_TFLT] + accel(EN_K4, s, 127), -64, 63);
             break;
         case LY_ERASE:
+#if SLOOP_TIMELINE
+            if (song.rec)
+                ui_message("STOP REC FIRST");
+            else if (k != 1u && k < 3u && !tl_clip_op(song.sel, k ? TO_TRANS : TO_SHIFT, s))
+                ui_message("NO CLIP HERE");
+#else
             if (k == 0u)
                 pattern_rotate(t, s);
             else if (k == 1u && !SLOOP_TIMELINE)
                 pattern_length(t, s);
             else if (k == 2u)
                 pattern_transpose(t, s);
+#endif
             break;
         case LY_ROLL:
             if (k == 0u)
@@ -814,7 +823,7 @@ UI_SMALL static void layer_screen_draw(void)
         uint32_t held = fm1_in.notes;
         int mute = layer == LY_ERASE && is_drum(t) && er_mute;   /* (2.6) EDIT + a black key: the mutes */
         col = layer == LY_ERASE ? TE_RED : col;
-        str_cpy(sub, mute ? "mute: key = sound" : layer == LY_ERASE ? (song.playing ? "as it plays" : "every step") : "hold + key", sizeof sub);
+        str_cpy(sub, mute ? "mute: key = sound" : layer == LY_ERASE ? (song.playing ? "as it plays" : SLOOP_TIMELINE ? "this clip" : "every step") : "hold + key", sizeof sub);
         for (i = 0; i < 16u; i++) {
             uint32_t k = key_of_white(i), down = (held >> k) & 1u, present = 0, j;
             if (is_drum(t)) {
@@ -850,9 +859,10 @@ UI_SMALL static void layer_screen_draw(void)
         if (layer == LY_ERASE && is_drum(t) && !mute && !undo.valid)
             str_cpy(sub, "black key: mute", sizeof sub);
         if (layer == LY_ERASE) {
-            lab[0] = "shift", lab[1] = "length", lab[2] = is_drum(t) ? "" : "transp";
+            lab[0] = "shift", lab[1] = SLOOP_TIMELINE ? "" : "length", lab[2] = is_drum(t) ? "" : "transp";
             str_cpy(v[0], "<  >", 8);
-            fmt_int(v[1], t->p[P_SLEN]);
+            if (!SLOOP_TIMELINE)
+                fmt_int(v[1], t->p[P_SLEN]);
             str_cpy(v[2], is_drum(t) ? "" : "-  +", 8);
             if (!mute)
                 str_cpy(sub, undo.valid ? (undo.undone ? "oct+ redo" : "oct- undo") : sub, sizeof sub);
@@ -906,10 +916,10 @@ UI_SMALL static void layer_screen_draw(void)
             char p[4] = {'1', '/', '1', 0};
             p[0] = (char)('1' + page);
             p[2] = (char)('0' + (len + STEP_PG - 1u) / STEP_PG);
-            str_cpy(sub, "page ", sizeof sub);
-            str_cpy(sub + 5, p, 4);
+            str_cpy(sub, SLOOP_TIMELINE && is_drum(t) ? "" : "page ", sizeof sub);
+            str_cpy(sub + str_len(sub), p, 4);
             if (is_drum(t))
-                str_cpy(sub + 8, "  oct: page", sizeof sub - 8u);   /* (2.7.1: the black keys are the sounds) */
+                str_cpy(sub + str_len(sub), "  oct: page", sizeof sub - 8u);   /* (2.7.1: the black keys are the sounds) */
         } else if (is_drum(t)) {
             str_cpy(sub, "black keys: sound", sizeof sub);
         }
@@ -960,13 +970,16 @@ UI_SMALL static void layer_screen_draw(void)
                 str_cpy(sub + str_len(sub), "--", 3);
             }
         } else {
-            lab[1] = "div", lab[2] = "swing", lab[3] = "steps";
-            str_cpy(v[1], N_SDIV[t->p[P_SDIV] % NDIV_STEP], 8);
+            lab[2] = "swing";
             swing_str(v[2], t->p[P_SSWING]);
+            ratio[2] = t->p[P_SSWING] * 10;
+#if !SLOOP_TIMELINE                                     /* (the song is in 1/16, its bars the timeline's) */
+            lab[1] = "div", lab[3] = "steps";
+            str_cpy(v[1], N_SDIV[t->p[P_SDIV] % NDIV_STEP], 8);
             fmt_int(v[3], t->p[P_SLEN]);
             ratio[1] = t->p[P_SDIV] * 1000 / (NDIV_STEP - 1);
-            ratio[2] = t->p[P_SSWING] * 10;
             ratio[3] = (t->p[P_SLEN] - 1) * 1000 / 63;
+#endif
         }
         break;
     }

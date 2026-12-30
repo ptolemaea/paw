@@ -5,6 +5,33 @@
  * every note once, on its step, in time; nothing left sounding; the same again after a save and a power-off.
  *   tracks_test [songs [from [verbose]]]   (tests/run_timeline.sh) */
 #include "timeline_ui.h"
+#define SN 4000u
+static void ima(const int16_t *x, uint32_t n, uint8_t *o)
+{
+    int32_t pr = 0, ix = 0; uint32_t i;
+    for (i = 0; i < n; i++) {
+        int32_t st = IMA_STEP[ix], d = x[i] - pr, c = 0, vd = st >> 3;
+        if (d < 0) c = 8, d = -d;
+        if (d >= st) c |= 4, d -= st, vd += st;
+        if (d >= st >> 1) c |= 2, d -= st >> 1, vd += st >> 1;
+        if (d >= st >> 2) c |= 1, vd += st >> 2;
+        pr = clamp(pr + (c & 8 ? -vd : vd), -32768, 32767); ix = clamp(ix + IMA_IDX[c & 7], 0, 88);
+        if (i & 1u) o[i >> 1] |= (uint8_t)(c << 4); else o[i >> 1] = (uint8_t)c;
+    }
+}
+static void break_in(uint32_t k, uint32_t bars, uint32_t nz)   /* slice j: a tone of its own, dying away */
+{
+    static int16_t x[SN], y[SN]; uint32_t i, j; uint8_t *p = flash + SMP_USER_OFF(k), *d = p + SMP_USER_DATA;
+    smp_user_hdr_t h; memset(&h, 0, sizeof h); memset(p, 0xFF, SMP_USER_SIZE);
+    h.magic = SMP_USER_MAGIC; h.version = 1; h.nz = (uint8_t)nz; h.rsv = (uint8_t)bars; memcpy(h.name, "TEST", 4); h.data_len = nz * SN;
+    for (j = 0; j < nz; j++) {
+        for (i = 0; i < SN; i++) x[i] = (int16_t)(20000.0 * exp(-(double)i / 900.0) * sin(i * 0.02 * (j + 2)));
+        for (i = 0; i < SN; i++) y[i] = x[SN - 1 - i];
+        ima(x, SN, d + j * SN / 2); ima(y, SN, d + (nz + j) * SN / 2);
+        h.zone[j] = (smp_zone_t){j * SN / 2, SN, 0, SN - 1, 32768, (int16_t)((60 + j) * 16), 0, 0, (uint8_t)(60 + j), (uint8_t)(60 + j), 0};
+    }
+    h.crc = st_crc32(d, h.data_len); memcpy(p, &h, sizeof h); smp_user_scan(k);
+}
 static uint32_t rs = 1; static uint32_t R(uint32_t n) { rs = rs * 1103515245u + 12345u; return (rs >> 16) % n; }
 static int verbose, bad;
 #define BAD(...) do { bad++; if (verbose || bad < 4) { printf("      "); printf(__VA_ARGS__); printf("\n"); } } while (0)
@@ -62,8 +89,8 @@ int main(int argc, char **argv)
 {
     uint32_t run, runs = argc > 1 ? (uint32_t)atoi(argv[1]) : 24, from = argc > 2 ? (uint32_t)atoi(argv[2]) : 0, fails_ = 0, notes = 0; outdir = "build/host"; verbose = argc > 3;
     for (run = from; run < from + runs; run++) {
-        uint32_t i, t, nt, la, ln, late, ed, tn = 0; double sec; bad = 0; rs = run * 7919u + 11u;
-        memset(flash, 0xFF, sizeof flash); power_on(); frames(3); song.g[G_BPM] = (int16_t)(70 + R(110)); song.g[G_MIDI] = 1; song.g[G_SWING] = (int16_t)(R(3) ? 0 : R(70)); rec_quant_off = !R(3); usb.config = 1;
+        uint32_t i, t, nt, la, ln, late, ed, tn = 0, how, hows = 0; double sec; bad = 0; rs = run * 7919u + 11u;
+        memset(flash, 0xFF, sizeof flash); break_in(0, 2, 16); break_in(1, 1, 8); power_on(); frames(3); song.g[G_BPM] = (int16_t)(70 + R(110)); song.g[G_MIDI] = 1; song.g[G_SWING] = (int16_t)(R(3) ? 0 : R(70)); rec_quant_off = !R(3); usb.config = 1;
         { int32_t w = R(3) ? 2 : (int32_t)R(8), h; while ((h = (int32_t)tl_sig(tl.add)) != w) tl_sig_turn(w > h ? 1 : -1); } frames(3); u16s = 60.0 / song.g[G_BPM] / 4 * FS;
         nt = 4 + (R(2) ? R(5) : 0); while (trk_count() < nt) arrange(14);
         ln = 1 + R(8); la = R(4) * 4; if (!bank_ready) bank_resolve();
@@ -71,9 +98,14 @@ int main(int argc, char **argv)
             t = trk_at(i); while (song.sel != t) turn(EN_ALGO, trk_pos(t) > trk_pos(song.sel) ? 1 : -1);
             if (t != TRK_DRUM) { turn(EN_PRESET, (int32_t)R(9) - 4); frames(20); }
             tl_loop_set((int32_t)la, (int32_t)ln, 1); tl_cursor((int32_t)la); frames(3);
+            how = R(3) ? 0 : 1 + R(5); if (t == TRK_DRUM && how != 3) how = 0; hows |= 1u << how;       /* the arp, a chord a key, the roll (ARP held), a break chopped, a break played */
+            if (how == 1) { TSEL->p[P_AMODE] = (int16_t)(1 + R(4)); TSEL->p[P_ARATE] = (int16_t)R(5); } if (how == 2) TSEL->p[P_CHORD] = (int16_t)(1 + R(5)); if (how == 3) song.g[G_ROLL] = (int16_t)R(5);
+            if (how >= 4) { uint32_t q; for (q = 0; q < NBANK && !str_eq(BANK[q].name, R(2) ? "BREAK 1" : "BREAK 2"); q++) ; set_engine(ENGI_SAMPLE); if (q < NBANK && bank_pi[q] != 0xFF) apply_preset(bank_pi[q]); frames(30); }
+            if (how == 4 && chop_of(TSEL)) { press(B_SCL); frames(20); key(key_of_white(R(16))); release(B_SCL); frames(3); continue; }
+            if (how == 3) { fm1_in.buttons |= BT(B_ARP); edges_btn |= BT(B_ARP); frames(30); }
             if (R(2)) { tap(B_REC); frames(2); take(1 + R(3), ln, t == TRK_DRUM ? 0 : R(3)); if (R(2)) { tap(B_REC); bars_go(0.7); } if (song.playing) tap(B_PLAY); if (rec_wait) tap(B_REC); }   /* armed, the first note starts it */
             else { tap(B_PLAY); bars_go(R(100) / 60.0); tap(B_REC); take(1 + R(2), ln, t == TRK_DRUM ? 0 : R(3)); tap(B_REC); frames(3); if (song.playing) tap(B_PLAY); }
-            frames(8);
+            if (how == 3) release(B_ARP); if (how == 1) TSEL->p[P_AMODE] = 0; if (how == 2) TSEL->p[P_CHORD] = 0; frames(8);
         }
         for (ed = 10 + R(30); ed; ed--) {          /* arranged */
             uint32_t w; while (song.sel != trk_at((w = R(nt)) % trk_count())) turn(EN_ALGO, trk_pos(trk_at(w % trk_count())) > trk_pos(song.sel) ? 1 : -1);
@@ -87,7 +119,7 @@ int main(int argc, char **argv)
         sec = play(&got, &late); compare(&want, &got, "played"); if (late > 60) BAD("a step %u samples off its place", late);
         { double e = tl_end * tl_spb * u16s / FS; if (fabs(sec - e) > 0.02) BAD("%.2f s long, not %.2f", sec, e); }
         { static tl_song_t was; was = tl; tl_save_now(); frames(3); power_on(); frames(5); usb.config = 1; song.g[G_MIDI] = 1; if (memcmp(tl.mk, was.mk, sizeof was.mk) || tl.add != was.add) BAD("saved: sections or tracks changed"); sheet(&got); compare(&want, &got, "saved"); play(&got, &late); compare(&want, &got, "saved, played"); }
-        printf("track %2u: %u/%u, %3d BPM, swing %2d, quantize %s, %u tracks, %3u bars, %4u notes, %5.1f s  %s\n", run, TL_SIGS[tl_sig(tl.add)][0], TL_SIGS[tl_sig(tl.add)][1], song.g[G_BPM], song.g[G_SWING], rec_quant_off ? "off" : "on ", trk_count(), tl_end, tn, sec, bad ? "FAIL" : "ok"); fails_ += bad != 0;
+        printf("track %2u: %u/%u, %3d BPM, swing %2d, quantize %s, %u tracks, %3u bars, %4u notes, %5.1f s%s%s%s%s  %s\n", run, TL_SIGS[tl_sig(tl.add)][0], TL_SIGS[tl_sig(tl.add)][1], song.g[G_BPM], song.g[G_SWING], rec_quant_off ? "off" : "on ", trk_count(), tl_end, tn, sec, hows & 2 ? ", arp" : "", hows & 4 ? ", chords" : "", hows & 8 ? ", roll" : "", hows & 48 ? ", break" : "", bad ? "FAIL" : "ok"); fails_ += bad != 0;
     }
     printf("test tracks: %s, %u songs, %u notes\n", fails_ ? "FAILED" : "all ok", runs, notes);
     return fails_ != 0;
