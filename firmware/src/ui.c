@@ -377,6 +377,7 @@ UI_SMALL static void note_force_set(step_t *st, uint32_t k, uint32_t f)
     st->lvl = (uint8_t)((st->lvl & ~(3u << sh)) | (uint32_t)F_LVL[f > 3u ? 3u : f] << sh);
     st->flags = (uint8_t)((st->flags & ~SF_ACCENT) | (f == 4u ? SF_ACCENT : 0u));
 }
+#if !SLOOP_TIMELINE                                     /* (seq.c has it) */
 static uint8_t drop2(uint32_t v, uint32_t k)            /* a 2-bit field per note: note k's taken out */
 {
     return (uint8_t)((v & ((1u << (2u * k)) - 1u)) | ((v >> (2u * k + 2u)) << (2u * k)));
@@ -393,6 +394,7 @@ UI_SMALL static void note_del_one(step_t *st, uint32_t k)   /* note k out of a c
     st->flags = (uint8_t)((st->flags & ~SF_CONT_ALL) | c * SF_CONT0);
     st->n--;
 }
+#endif
 UI_SMALL static void note_del(track_t *t, uint32_t i, uint32_t k)   /* one note of a chord; the last one: the step */
 {
     step_t *st = &t->step[i];
@@ -413,6 +415,10 @@ UI_SMALL static void note_del(track_t *t, uint32_t i, uint32_t k)   /* one note 
             return;
         }
     }
+#if SLOOP_TIMELINE
+    (void)j, (void)c;
+    note_del_one(st, k);
+#else
     for (j = k; j + 1u < st->n; j++)
         st->note[j] = st->note[j + 1u];
     st->lvl = drop2(st->lvl, k);
@@ -421,6 +427,7 @@ UI_SMALL static void note_del(track_t *t, uint32_t i, uint32_t k)   /* one note 
     c = (c & ((1u << k) - 1u)) | ((c >> (k + 1u)) << k);
     st->flags = (uint8_t)((st->flags & ~SF_CONT_ALL) | c * SF_CONT0);
     st->n--;
+#endif
 }
 UI_SMALL static int step_free(const track_t *t, uint32_t i)   /* nothing there: no note, no TIE */
 {

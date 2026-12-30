@@ -142,8 +142,9 @@ UI_SMALL static uint32_t tl_encode(const track_t *t, uint32_t base, uint8_t *o)
     return codes || nl ? n : 0u;
 }
 static uint32_t tl_codes(const uint8_t *b) { return b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24; }
-/* the notes of step i of a packed bar for the screens: lo / hi pitch or lane, 0 = nothing starts there; *b walks on */
-static uint32_t tl_peek(const uint8_t **b, int drum, uint32_t *lo, uint32_t *hi)
+/* the notes sounding in a step of a packed bar, for the screens: o[] pitches or lanes, + 128 the ones that start there (not
+ * the ones held into it); returns how many; *b walks on */
+UI_SMALL static uint32_t tl_peek(const uint8_t **b, int drum, uint8_t *o)
 {
     const uint8_t *p = *b;
     uint32_t m = p[0] | (uint32_t)p[1] << 8, k, n = 0, v[10];
@@ -155,25 +156,12 @@ static uint32_t tl_peek(const uint8_t **b, int drum, uint32_t *lo, uint32_t *hi)
     }
     *b = p;
     if (drum) {
-        uint32_t on = v[0] | v[1] << 8;
         for (k = 0; k < 16u; k++)
-            if ((on >> k) & 1u) {
-                if (!n++)
-                    *lo = k;
-                *hi = k;
-            }
-        return n;
-    }
-    if (v[5] != ST_NOTE || !v[4])
-        return 0;
-    for (k = 0; k < v[4] && k < 4u; k++) {
-        if ((v[6] & SF_CONT(k)))
-            continue;
-        if (!n || v[k] < *lo)
-            *lo = v[k];
-        if (!n || v[k] > *hi)
-            *hi = v[k];
-        n++;
+            if (((v[0] | v[1] << 8) >> k) & 1u)
+                o[n++] = (uint8_t)(k | 128u);
+    } else if (v[5] == ST_NOTE) {
+        for (; n < v[4] && n < 4u; n++)
+            o[n] = (uint8_t)((v[n] & 127u) | (v[6] & SF_CONT(n) ? 0u : 128u));
     }
     return n;
 }
@@ -403,6 +391,13 @@ UI_SMALL static void tl_goto(uint32_t b)                 /* (ISR, on a bar line)
         trk[i].seq_abs = s0 * TL_SPB - 1u;      /* (its first step is next; 0 - 1 is SEQ_NONE: the same) */
 }
 static int tl_loaded(void) { return tl_win[0] != TL_NONE || tl_win[1] != TL_NONE; }
+/* step j of the ring starts a bar that does not follow the one before it in the ring: the loop goes round there. No note is
+ * held over it into the map: in the song another bar comes before that one */
+UI_SMALL static int tl_seam(uint32_t j)
+{
+    uint32_t k = j / TL_SPB;
+    return !(j % TL_SPB) && tl_win[k % tl_r] != tl_win[(k + tl_r - 1u) % tl_r] + 1u;
+}
 /* audio ISR, once a block while playing, before the steps: the bar lines and the bars ahead */
 UI_SMALL static void tl_block(void)
 {
@@ -577,6 +572,9 @@ UI_SMALL static void tl_takes(void)             /* the takes: a clip from their 
                 tl_tk[t].hi = (uint16_t)p;
             continue;
         }
+        fm1_irq_off();
+        rec_tidy(&trk[t]);
+        fm1_irq_on();
         tl_tk[t].on = 0;                        /* over: silent bars it added at the end go, its marks too */
         for (b = tl_tk[t].hi; b > tl_tk[t].last && b < TL_BARS; b--)
             if ((tl.c[t][b] & TLC_TK) && !(tl.c[t][b] & TLC_H))

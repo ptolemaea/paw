@@ -456,6 +456,7 @@ static struct { uint8_t valid, undone; uint32_t sess; } undo;
 static uint32_t undo_sess = 1;
 static void undo_mark(const track_t *t, uint32_t sess);
 static volatile uint32_t tl_take;
+static int tl_seam(uint32_t j);
 #define UNDO_REC(t) ((void)(t), (tl_take << 2) | 1u)
 #else
 static struct {
@@ -480,6 +481,9 @@ UI_SMALL static void undo_mark(const track_t *t, uint32_t sess)
     undo.undone = 0;
 }
 #define UNDO_REC(t) (((t)->pass << 2) | 1u)      /* a recording pass of track t */
+#endif
+#if !SLOOP_TIMELINE
+#define tl_seam(j) 0
 #endif
 static uint32_t undo_erase_sess;
 
@@ -561,6 +565,8 @@ UI_SMALL static uint32_t chain_notes(const track_t *t, uint32_t idx, uint8_t *ou
     uint32_t len = trk_len(t), k;
     for (k = 1; k < len; k++) {
         const step_t *s = &t->step[(idx + len - k) % len];
+        if (tl_seam((idx + len - k + 1u) % len))
+            return 0;
         if (s->time == ST_TIE)
             continue;
         if (s->time == ST_NOTE && s->n && s->n <= 4u) {
@@ -579,7 +585,7 @@ UI_SMALL static void chain_end(track_t *t, uint32_t j, const uint8_t *keep, uint
 {
     step_t *s = &t->step[j % NSTEP];
     uint32_t i;
-    if (s->time != ST_TIE || !n)
+    if (s->time != ST_TIE || !n || tl_seam(j % NSTEP))
         return;
     memset(s, 0, sizeof *s);
     for (i = 0; i < n && i < 4u; i++) {
@@ -665,11 +671,32 @@ UI_SMALL static uint32_t span_len(const track_t *t, uint32_t i, const uint8_t *s
     }
     return n;
 }
+#if SLOOP_TIMELINE
+static uint8_t drop2(uint32_t v, uint32_t k)            /* a 2-bit field per note: note k's taken out */
+{
+    return (uint8_t)((v & ((1u << (2u * k)) - 1u)) | ((v >> (2u * k + 2u)) << (2u * k)));
+}
+UI_SMALL static void note_del_one(step_t *st, uint32_t k)   /* note k out of a chord's step */
+{
+    uint32_t j, c;
+    for (j = k; j + 1u < st->n; j++)
+        st->note[j] = st->note[j + 1u];
+    st->lvl = drop2(st->lvl, k);
+    st->rat = drop2(st->rat, k);
+    c = (st->flags & SF_CONT_ALL) / SF_CONT0;
+    c = (c & ((1u << k) - 1u)) | ((c >> (k + 1u)) << k);
+    st->flags = (uint8_t)((st->flags & ~SF_CONT_ALL) | c * SF_CONT0);
+    st->n--;
+}
+#endif
 UI_SMALL static void span_drop(step_t *st, const uint8_t *s, uint32_t ns)   /* s's notes going on in st: out */
 {
     uint32_t k = 0;
     while (k < st->n) {
         if ((st->flags & SF_CONT(k)) && span_in(s, ns, st->note[k])) {
+#if SLOOP_TIMELINE
+            note_del_one(st, k);
+#else
             uint32_t j, c;
             for (j = k; j + 1u < st->n; j++)
                 st->note[j] = st->note[j + 1u];
@@ -679,6 +706,7 @@ UI_SMALL static void span_drop(step_t *st, const uint8_t *s, uint32_t ns)   /* s
             c = (c & ((1u << k) - 1u)) | ((c >> (k + 1u)) << k);
             st->flags = (uint8_t)((st->flags & ~SF_CONT_ALL) | c * SF_CONT0);
             st->n--;
+#endif
         } else {
             k++;
         }
@@ -857,6 +885,8 @@ UI_SMALL static void rec_note(track_t *t, uint32_t note, uint32_t vel, uint32_t 
     uint8_t ch[4], keep[4];
     uint32_t nc = 0, nk = 0, merged = 0;
     undo_mark(t, UNDO_REC(t));
+    if (idx != t->rh_start && tl_seam(idx))         /* (played just before the loop goes round: what is held ends there) */
+        t->rh_n = 0;
     if (t->p[P_VOICE] == V_POLY && !rat && hold && t->rh_n && st->time != ST_TIE && !(st->time == ST_NOTE && st->n) &&
         idx == ((t->rh_ties || t->rh_rs ? t->rh_last : t->rh_start) + 1u) % len) {
         nc = t->rh_n;                               /* (2.7.1) the step the hold goes on into, not tied yet: as a TIE */
@@ -1002,6 +1032,10 @@ UI_SMALL static void rec_hold(track_t *t, uint32_t idx, uint32_t len, uint32_t a
     }
     if (idx == t->rh_start)
         return;                                     /* (recorded ahead into the step now starting) */
+    if (tl_seam(idx)) {
+        t->rh_n = 0;                                /* (the loop goes round) */
+        return;
+    }
     s = &t->step[idx];
     if (t->rh_end && (s->time == ST_TIE || s->time == ST_REST || !s->n || step_pure_cont(s))) {
         hold_restart(t, idx, len, abs);             /* (2.7.1) one let go: from here the others only */
@@ -1099,6 +1133,36 @@ UI_SMALL static void rec_release(track_t *t, uint32_t note)
     }
 }
 
+#if SLOOP_TIMELINE
+/* a take over long notes can cut one in the middle: what is left of it after the cut goes on from nothing, and would start
+ * there as a note nobody played. Those go (after a bar that is not the one before in the song: nobody knows, they stay) */
+UI_SMALL static void rec_tidy(track_t *t)
+{
+    uint32_t i, k, n, m = 0, known = 0, len = trk_len(t);
+    uint8_t on[4], cut[4];
+    if (is_drum(t) || t->rh_n)
+        return;
+    for (i = 0; i < 2u * len; i++) {
+        step_t *s = &t->step[i % len];
+        if (tl_seam(i % len))
+            known = 0;
+        if (s->time == ST_TIE) {
+            if (known && !m)
+                s->time = ST_REST;
+            continue;
+        }
+        if (sp_on(s)) {
+            for (k = n = 0; k < s->n && k < 4u; k++)
+                if (known && (s->flags & SF_CONT(k)) && !span_in(on, m, s->note[k]))
+                    cut[n++] = s->note[k];
+            span_drop(s, cut, n);
+        }
+        memcpy(on, s->note, 4);
+        m = sp_on(s) ? s->n : 0u;
+        known = 1;
+    }
+}
+#endif
 /* LIVE recording, no click needed (REC: ui_input.c rec_toggle).
  *  playing: REC records the selected track at once (song.rec), quantised, overdub.
  *  stopped: REC arms (rec_wait). The first note played on the selected track:
@@ -1993,6 +2057,10 @@ UI_SMALL static void input_off_now(track_t *t, uint32_t note)
     if (ft_on && t == &trk[ft_trk % NTRK])
         ft_note_off(note);
     rec_release(t, note);
+#if SLOOP_TIMELINE
+    if ((song.rec >> trk_index(t)) & 1u)
+        rec_tidy(t);
+#endif
     arp_remove(t, note);                            /* both: the note may have started in the */
     live_set(t, note, 0);
     if (!(song.playing && seq_has(t, note)))        /* other mode (ARP switched while held). (2.8.3) The pattern plays */

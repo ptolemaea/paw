@@ -151,66 +151,69 @@ UI_SMALL static void tl_ruler(void)
     cv_blit(0, TL_RY);
 }
 typedef struct { uint8_t lo, hi; } tl_rng_t;
-/* what a packed bar holds as marks: x a step, y its pitch in the lane's range */
+/* what a packed bar holds as marks: x a step, y its pitch in the lane's range. hd: the notes sounding, how many first; they
+ * go on into the next bar's ties */
 UI_SMALL static void tl_bar_notes(uint32_t t, uint32_t b, uint32_t h, int32_t x0, int32_t y, uint32_t span, const tl_rng_t *r, uint16_t c,
-                                  uint8_t *held)
+                                  uint8_t *hd)
 {
     const uint8_t *p = tl_data(h);
-    uint32_t codes = tl_codes(p), i, lo = 0, hi = 0, drum = t == TRK_DRUM, rg = (uint32_t)(r->hi - r->lo) + 1u;
-    int32_t hgt = TL_LH - 5 - TL_TOP;
+    uint32_t codes = tl_codes(p), i, j, drum = t == TRK_DRUM, rg = (uint32_t)(r->hi - r->lo) + 1u;
+    int32_t hgt = TL_LH - 7 - TL_TOP;
     p += 5;
-    for (i = 0; i < 16u; i++) {
-        uint32_t k = (codes >> (2u * i)) & 3u;
-        int32_t x = tl_x((int32_t)(b * 16u + i), span) - x0, w = tl_x((int32_t)(b * 16u + i) + 1, span) - x0 - x, yy, y2;
-        if (w < 1)
-            w = 1;
-        if (k == 2u) {
-            uint32_t n = tl_peek(&p, (int)drum, &lo, &hi);
-            if (!n) {
-                *held = 0;
-                continue;
-            }
-            *held = !drum;
-        } else if (k == 0u || !*held) {
-            *held = 0;
-            continue;
-        }
-        if (lo < r->lo) lo = r->lo;
-        if (hi > r->hi) hi = r->hi;
-        yy = y + hgt - 2 - (int32_t)((lo - r->lo) * (uint32_t)(hgt - 2) / rg);
-        y2 = y + hgt - 2 - (int32_t)((hi - r->lo) * (uint32_t)(hgt - 2) / rg);
-        if (k == 2u && w > 2 && !drum && span <= 8u) {   /* (a note's start is seen: a gap before the next) */
-            cv_rect(x + 1, yy, w - 1, 2, c);
-            if (y2 != yy)
-                cv_rect(x + 1, y2, w - 1, 2, c);
-        } else {
-            cv_rect(x, yy, drum && w > 3 ? w - 1 : w, 2, c);
-            if (y2 != yy)
-                cv_rect(x, y2, drum && w > 3 ? w - 1 : w, 2, c);
+    for (i = 0; i < 16u; i++, codes >>= 2) {
+        int32_t x = tl_x((int32_t)(b * 16u + i), span) - x0, w = tl_x((int32_t)(b * 16u + i) + 1, span) - x0 - x;
+        if (codes & 2u)
+            hd[0] = (uint8_t)tl_peek(&p, (int)drum, hd + 1);
+        else if (drum || !(codes & 1u))
+            hd[0] = 0;
+        for (j = 1; j <= hd[0]; j++) {
+            uint32_t n = hd[j] & 127u, gap = hd[j] > 127u && w > 2 && !drum && span <= 8u;   /* (a note's start is seen: a gap) */
+            hd[j] = (uint8_t)n;
+            n = (uint32_t)clamp((int32_t)n, r->lo, r->hi) - r->lo;
+            cv_rect(x + (int32_t)gap, y + hgt - (int32_t)(n * (uint32_t)hgt / rg), drum && w > 3 ? w - 1 : w < 1 ? 1 : w - (int32_t)gap, 2, c);
         }
     }
 }
+/* the notes held into bar b of a clip from the bars before it */
+UI_SMALL static void tl_carry(uint32_t t, uint32_t b, uint32_t span, uint8_t *hd)
+{
+    static const tl_rng_t any = {0, 127};
+    uint32_t h;
+    hd[0] = 0;
+    while (t != TRK_DRUM && b && (tl.c[t][b] & (TLC_IN | TLC_ST)) == TLC_IN && tl_h_ok(h = tl.c[t][--b] & TLC_H))
+        if (tl_codes(tl_data(h)) != 0x55555555u) {      /* (a bar of ties: the one before it knows) */
+            tl_bar_notes(t, b, h, 0x4000, 0, span, &any, 0, hd);   /* (drawn out of sight) */
+            return;
+        }
+}
 UI_SMALL static void tl_range(uint32_t t, uint32_t span, tl_rng_t *r)   /* the pitches the lane shows */
 {
-    uint32_t b, i, lo = 127, hi = 0;
+    uint32_t b, i, j, lo = 127, hi = 0;
+    uint8_t hd[17];
     if (t == TRK_DRUM) {
         r->lo = 0;
         r->hi = 15;
         return;
     }
+    tl_carry(t, tl_view, span, hd);
     for (b = tl_view; b < tl_view + span && b < TL_BARS; b++) {
-        uint32_t h = tl.c[t][b] & TLC_H, codes, l = 0, u = 0;
+        uint32_t h = tl.c[t][b] & TLC_H, codes;
         const uint8_t *p;
         if (!tl_h_ok(h))
             continue;
         p = tl_data(h);
         codes = tl_codes(p);
         p += 5;
-        for (i = 0; i < 16u; i++)
-            if (((codes >> (2u * i)) & 3u) == 2u && tl_peek(&p, 0, &l, &u)) {
-                if (l < lo) lo = l;
-                if (u > hi) hi = u;
+        for (i = 0; i < 16u; i++, codes >>= 2) {
+            if (codes & 2u)
+                hd[0] = (uint8_t)tl_peek(&p, 0, hd + 1);
+            for (j = 1; j <= hd[0]; j++) {
+                uint32_t n = hd[j] & 127u;
+                if (n < lo) lo = n;
+                if (n > hi) hi = n;
             }
+            hd[0] = 0;
+        }
     }
     if (hi < lo)
         lo = hi = 60;
@@ -231,7 +234,8 @@ UI_SMALL static void tl_lanes(int32_t x0, int32_t w, const tl_rng_t *rg, int32_t
         int32_t y = (int32_t)row * TL_LH;
         uint32_t sel = (t = trk_at(row)) == song.sel, off = (uint32_t)trk_silent(&trk[t]), arm = ((song.rec >> t) & 1u) || (rec_wait && sel);
         uint16_t col = off ? TE_G3 : TE_COL[TC(t)], mid = off ? TE_G2 : TE_MID[TC(t)], dim = off ? TE_G1 : TE_DIM[TC(t)];
-        uint8_t held = 0;
+        uint8_t held[17], first = 1;
+        held[0] = 0;
         if (sel && thx.lines != 3u)
             cv_rect(TLX - x0, y, TLW, TL_LH - 1, !pal_bg && pal_hi == PAW_TRK[0] ? RGB(24, 8, 16) : te_gray(RGB(14, 14, 17)));   /* (pink on black: a pink shade) */
         if (thx.lines)                              /* the grid */
@@ -247,8 +251,7 @@ UI_SMALL static void tl_lanes(int32_t x0, int32_t w, const tl_rng_t *rg, int32_t
             uint16_t top = mine ? C_WHITE : col, body = sel ? mid : dim, ink = sel ? C_BLACK : col;
             uint32_t last = b + 1u >= TL_BARS || (tl.c[t][b + 1u] & (TLC_IN | TLC_ST)) != TLC_IN;
             if (!(c & TLC_IN) || e <= 0 || x >= w) {
-                if (!(c & TLC_IN))
-                    held = 0;
+                held[0] = 0;
                 continue;
             }
             if (((song.rec >> t) & 1u) && (c & TLC_TK))
@@ -258,7 +261,10 @@ UI_SMALL static void tl_lanes(int32_t x0, int32_t w, const tl_rng_t *rg, int32_t
             if (thx.clip == 2u)                     /* OUTLINE: only the frame */
                 body = C_BLACK, ink = col;
             if (c & TLC_ST)
-                a++, held = 0;                      /* (a gap between two clips) */
+                a++, held[0] = 0;                   /* (a gap between two clips) */
+            else if (first)
+                tl_carry(t, b, span, held);
+            first = 0;
             cv_rect(a, y + 1, e - a, TL_LH - 3, body);
             if (thx.clip == 2u) {
                 cv_rect(a, y + TL_LH - 3, e - a, 1, col);
@@ -269,9 +275,9 @@ UI_SMALL static void tl_lanes(int32_t x0, int32_t w, const tl_rng_t *rg, int32_t
             }
             cv_rect(a, y + 1, e - a, TL_TOP, top);  /* its title bar */
             if (h && thx.notes && tl_h_ok(h))
-                tl_bar_notes(t, b, h, x0, y + 2 + TL_TOP, span, &rg[t], ink, &held);
+                tl_bar_notes(t, b, h, x0, y + 2 + TL_TOP, span, &rg[t], ink, held);
             else
-                held = 0;
+                held[0] = 0;
         }
         if (sel && !song.playing) {                 /* the cursor */
             cv_rect(cx, y, cw < 3 ? 3 : cw, 1, thx.cur);
