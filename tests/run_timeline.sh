@@ -23,4 +23,12 @@ node web/timeline/test_core.mjs
 node web/timeline/test_e2e.mjs $O
 node web/timeline/test_breaks.mjs $O
 node web/timeline/test_export.mjs $O
+# the tester (web/timeline/tester/), its ten checks against the firmware's code with notes and sound: about four minutes. TESTER=1 sh tests/run_timeline.sh
+if [ -n "$TESTER" ]; then
+  R="-O2 -w -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -Ibuild/gen -Ifirmware/src -Ifirmware/hal"
+  $CC $R -o $O/tester_songs tests/tester_songs.c -lm; $O/tester_songs web/timeline/tester
+  $CC $R -o $O/tl_host_rt tests/tl_host.c -lm
+  python3 web/build_tester.py $O/tester.html
+  E1=4 E4=1 node web/timeline/tester/test_tester.mjs $O/tester.html $O/tl_host_rt $O/tester
+fi
 echo "ALL PAW TESTS PASSED"

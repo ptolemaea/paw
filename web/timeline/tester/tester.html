@@ -1,0 +1,97 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only
+     Copyright (C) 2026 ptolemaea (PAW). The protocol code is SLOOP's (isod89) and Felucca's (Leo Kuroshita, Hügelton Instruments) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAW tester</title>
+<style>
+  :root { --bg: #fff; --fg: #2a0a19; --dim: #8f4a6b; --tile: #fff0f6; --line: #fad2e2; --pink: #e0116b; --red: #c8102e; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 "Helvetica Neue", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 72px; }
+  .logo svg { display: block; width: 168px; height: auto; margin-bottom: 40px; }
+  h1 { font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -.025em; margin: 0 0 12px; }
+  h2 { font-size: 22px; font-weight: 600; letter-spacing: -.015em; margin: 48px 0 12px; }
+  p { margin: 0 0 14px; max-width: 62ch; }
+  .dim { color: var(--dim); }
+  button { font-family: inherit; font-size: 15px; line-height: 1.2; font-weight: 600; color: var(--fg); background: var(--tile); border: 0; padding: 12px 18px; min-height: 44px; cursor: pointer; }
+  button:hover { background: var(--line); }
+  button.main { background: var(--pink); color: #fff; }
+  button.main:hover { background: #bd0c59; }
+  button:disabled { background: var(--tile); color: #c79bb0; cursor: default; }
+  button:focus-visible, select:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+  select { font: inherit; color: var(--fg); background: var(--tile); border: 0; padding: 0 12px; min-height: 44px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  #say { margin: 16px 0 0; min-height: 1.5em; }
+  #say.bad { color: var(--red); }
+  #setup label { display: flex; gap: 10px; align-items: center; }
+  ol { list-style: none; margin: 24px 0 0; padding: 0; border-top: 1px solid var(--line); }
+  li { border-bottom: 1px solid var(--line); padding: 16px 0; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 2px 8px; }
+  li .no { color: var(--dim); font-variant-numeric: tabular-nums; padding-top: 1px; }
+  li h3 { font-size: 17px; line-height: 1.4; font-weight: 600; margin: 0; }
+  li .what { color: var(--dim); margin: 0; }
+  li .got { grid-column: 2 / 4; margin: 8px 0 0; }
+  li .got:empty { display: none; }
+  li .got p { margin: 0 0 4px; }
+  li .end { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  li .st { font-weight: 600; white-space: nowrap; }
+  li button.one { padding: 6px 12px; min-height: 36px; font-size: 14px; }
+  li[data-st=run] { background: linear-gradient(90deg, var(--tile), var(--tile)) no-repeat; box-shadow: -16px 0 0 var(--tile), 16px 0 0 var(--tile); }
+  li[data-st=pass] .st { color: var(--pink); }
+  li[data-st=fail] .st { color: var(--red); }
+  li[data-st=skip] .st, li[data-st=none] .st { color: var(--dim); font-weight: 400; }
+  .ask { grid-column: 2 / 4; margin: 12px 0 4px; background: #fff; border: 2px solid var(--pink); padding: 18px 18px 20px; }
+  .ask p { font-size: 18px; line-height: 1.45; }
+  .ask img { display: block; width: 240px; height: 240px; margin: 4px 0 16px; image-rendering: pixelated; background: #000; }
+  .ask .live { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .ask .row + .dim { margin: 12px 0 0; font-size: 16px; }
+  progress { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border: 0; background: var(--line); display: block; margin: 10px 0 0; }
+  progress::-webkit-progress-bar { background: var(--line); }
+  progress::-webkit-progress-value { background: var(--pink); }
+  progress::-moz-progress-bar { background: var(--pink); }
+  pre { white-space: pre-wrap; background: var(--tile); padding: 16px; font: 13px/1.55 ui-monospace, Menlo, Consolas, monospace; margin: 0 0 14px; }
+  footer { margin-top: 56px; color: var(--dim); font-size: 14px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 520px) { h1 { font-size: 28px; } li { grid-template-columns: 26px minmax(0, 1fr); } li .end { grid-column: 2; flex-direction: row; align-items: center; margin-top: 8px; } li .got, .ask { grid-column: 1 / 3; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo"><!--LOGO--></div>
+  <h1>Test PAW 1.4 on your FM-1</h1>
+  <p>Plug the FM-1 into this computer with its USB cable and close the companion and any music app. The tester plays and records on the FM-1, measures what comes back, and asks you only about what it can't see.</p>
+  <p>Your song is saved to a file first and put back on the FM-1 when the test ends.</p>
+  <div class="row"><button class="main" id="connect">Connect the FM-1</button></div>
+  <p id="say" role="status"></p>
+  <section id="lost" hidden>
+    <p>A test was cut short last time, and your song isn't back on the FM-1 yet. This browser still has it.</p>
+    <div class="row"><button class="main" id="lostback">Put my song back</button><button id="lostkeep">Keep what is on the FM-1 now</button></div>
+  </section>
+  <section id="setup" hidden>
+    <h2>Before you start</h2>
+    <p id="earsay">The FM-1 also sends its sound over USB. If you let the tester listen, it finds clicks and dropouts by itself. Chrome calls this the microphone, but the tester only records the FM-1.</p>
+    <div class="row"><button id="ear">Listen over USB</button></div>
+    <p></p>
+    <div class="row"><button class="main" id="all">Run all ten checks</button><button id="stop" hidden>Stop</button>
+      <label>Check 9 plays for <select id="mins"><option value="5">5 minutes</option><option value="1">1 minute</option></select></label></div>
+  </section>
+  <ol id="list" hidden></ol>
+  <section id="end" hidden>
+    <h2 id="endhead"></h2>
+    <p id="endsay"></p>
+    <p>Copy the report and paste it to Claude if anything shows a problem.</p>
+    <pre id="report"></pre>
+    <div class="row"><button class="main" id="copy">Copy the report</button><button id="save">Save it as a file</button></div>
+  </section>
+  <footer>PAW by ptolemaea, built on SLOOP 2.8.5 by isod89, which is based on Felucca by Leo Kuroshita. Free software, GPL-3.0.</footer>
+</main>
+<!--ENGINE-->
+<script>
+"use strict";
+/*LIB*/
+/*TESTER*/
+</script>
+</body>
+</html>
