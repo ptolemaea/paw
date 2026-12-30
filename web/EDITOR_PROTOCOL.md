@@ -496,6 +496,13 @@ INFO answers protocol 14. Command 80 (LEDS), described at the top of `firmware/s
   `BK_PUT` of a preset bank, answers rc 3 while the song plays (as the panel refuses to save then): a
   flash erase silences the audio for about 50 ms.
 
+## v17: time signatures (PAW 1.4)
+
+`TL` op 22, a row of `timeline.c TL_SIGS` (0 2/4, 1 3/4, 2 4/4, 3 5/4, 4 5/8, 5 6/8, 6 7/8, 7 9/8), sets the song's; refused
+while recording. The state's last byte and the song have it in bits 4 to 6 of `add`, as (row - 2) & 7: 0 is 4/4. A packed bar
+with something on its steps 16 to 19 has 128 added to its fifth byte (the locks) and one byte more after it: the codes of those
+four steps. `P_SLEN` and `P_SDIV` are read only.
+
 ## v16: breaks (PAW 1.3)
 
 - `TL` op 21, way 0 to 15, then how much CHOP, ROLLS and REVERSE (0 to 100 each): the clip under the cursor chopped, when the selected track plays a break. Way 0 is the break as it is. It answers with the state.
