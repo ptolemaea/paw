@@ -1,6 +1,6 @@
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo/paw-logo-dark.svg"><img src="assets/logo/paw-logo-light.svg" alt="PAW" width="300"></picture></p>
 
-# PAW 1.3.2, a portable audio workstation
+# PAW 1.4, a portable audio workstation
 
 Song-writing firmware for the M-VAVE FM-1, by [ptolemaea](https://github.com/ptolemaea). The whole song lies on one timeline of up to eight tracks. Move, stretch and copy clips with the knobs, record straight on, chop breaks, and finish the song in the web companion. Export it as WAV, MP3, OGG or MIDI. Free and open source, GPL-3.0.
 
@@ -10,7 +10,7 @@ Song-writing firmware for the M-VAVE FM-1, by [ptolemaea](https://github.com/pto
 
 ## Install
 
-1. Download [PAW-1.3.2.zip](../../raw/main/download/PAW-1.3.2.zip) and unzip it. Open `PAW Installer.html` and `PAW Companion.html` in Chrome or Edge. There is nothing to host. New to it? Read the [user guide](download/PAW-User-Guide.pdf).
+1. Download [PAW-1.4.zip](../../raw/main/download/PAW-1.4.zip) and unzip it. Open `PAW Installer.html` and `PAW Companion.html` in Chrome or Edge. There is nothing to host. New to it? Read the [user guide](download/PAW-User-Guide.pdf).
 2. Save a backup of your FM-1 with the companion (Backup page). It works with the SLOOP you have now.
 3. Connect the FM-1 by USB and press install. To go back, install [SLOOP](https://github.com/isod89/sloop-fm1) again.
 
@@ -47,8 +47,9 @@ Left out of PAW: the sections, the quick chain, the free take, a length and divi
 | REC | arms; the first note (or PLAY) starts the take, which goes straight on. REC again ends it (the song plays on), PLAY stops. Pressed while the song plays: records from there |
 | SEQ | the notes of the clip under the cursor: piano roll or drum grid. HOME goes back |
 | HOME | the mixer and back; while playing, back to the play head. Held: the menu |
-| SAVE | tap: save the song. Held: ARRANGE, one edit per white key, named on the screen: COPY PASTE DUPE DELETE, SPLIT MARK < MARK MARK >, LOOP REPEAT INSERT REMOVE, UNDO REDO, +TRACK -TRACK; the knobs are LOOP AT, BARS, SWING, BPM |
+| SAVE | tap: save the song. Held: ARRANGE, one edit per white key, named on the screen: COPY PASTE DUPE DELETE, SPLIT MARK < MARK MARK >, LOOP REPEAT INSERT REMOVE, UNDO REDO, +TRACK -TRACK; the knobs are LOOP AT, BARS, TIME (the time signature), BPM |
 | EDIT + OCT- / OCT+ | undo / redo (6 steps) |
+| EDIT held | the clip under the cursor: KNOB 1 shifts its notes by a step, KNOB 3 transposes it; stopped, a key takes that note out |
 | MENU > COLOR | the built-in palettes (PAW, black and pink, is the default), then your themes |
 
 ## More tracks
@@ -95,6 +96,17 @@ The companion's Lights page sets all of them, and shows the FM-1's lights as the
 
 ## Versions
 
+**1.4:** time signatures, from 2/4 to 9/8 (one for the song): SAVE held and KNOB 3 on the FM-1, or the companion's Timeline page. Fixed:
+
+- Recording over a loop could leave notes nobody played: a key held past the loop's end ran on into its first bar, and a new take over a long note could leave the note's tail behind.
+- A held note that crosses a bar line was drawn at the bottom of the track in the next bar.
+- Quick notes came back about half as long as they were played (GATE is now 75 % for new tracks and for tracks without notes; a track that has notes keeps its own, SEQ > GROOVE > GATE).
+- EDIT held (shift, transpose, erase a note) changed the four bars around the cursor, other clips too. It changes the clip under the cursor only.
+- A knob turned on one track and at once on another took back the first change.
+- A clip that starts in the middle of a held note no longer plays the note's tail. A note overdubbed next to the same note on a one-note sound is struck again.
+
+A song of 1.3 opens as it was. A song in 5/4 or 9/8 needs 1.4; in the other signatures 1.3 plays it as 4/4.
+
 **1.3.2:** on the FM-1 the tempo is set in one place only, SAVE held and KNOB 4 (BPM), next to the loop. SELECT, the GLO page and the tap tempo key no longer change it. An empty song shows an empty timeline, without the hint. Songs, themes and backups are the same as in 1.3.
 
 **1.3:** PAW, the new name, logo and boot screen. The companion and the installer in pink and white. Up to eight tracks. Break chopping and the Breaks page. Export as WAV, MP3 and OGG. A black and pink theme as the default, and HOT PINK, a white and pink one. A song, a song file, a backup or a theme made with SLOOP TIMELINE 1.0 or 1.1 opens as it was. (1.1 opens a song of 1.3 too, with its first four tracks.)
@@ -104,7 +116,7 @@ The companion's Lights page sets all of them, and shows the FM-1's lights as the
 ## The differences in detail
 
 - The tempo: ARRANGE's KNOB 4 only (SAVE held). In SLOOP it is also SELECT, GLO > BPM and the tap tempo key. MIDI clock and the companion still set it.
-- 200 bars on up to eight tracks, 4/4, a 1/16 grid. One sound per track for the whole song.
+- 200 bars on up to eight tracks, one time signature for the song (2/4, 3/4, 4/4, 5/4, 5/8, 6/8, 7/8 or 9/8), a 1/16 grid. One sound per track for the whole song.
 - A USR slot can hold a break (its header says so); SLOOP plays its slices one per key, forwards.
 - Gone: sections A to D, the quick chain, SONG REC, the free take, pattern LEN and DIV per track, the full-screen visualiser.
 - One song on the FM-1. The companion saves and opens the others as files, and exports the whole song as audio or MIDI.

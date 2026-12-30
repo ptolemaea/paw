@@ -144,7 +144,7 @@ int main(void)
         for (i = 0; i < 60; i++) { song.sel = R(NTRK); tl_cur = R(60); tl_service(); rnd_bar(TSEL, (tl_cur & 3) * 16); tl_service(); }
         for (op = 0; op < 6000 && ok; op++) {
             static tl_song_t before; uint32_t o = R(12), a, e, t; int32_t s; int did = 0;
-            song.sel = R(NTRK); tl_cur = R(90); tl_service(); t = song.sel; before = tl; fm1_ms += 2000;
+            song.sel = R(NTRK); tl_cur = R(90); tl_service(); tl_sync(); /* (tails of notes from before a clip: gone, as when it plays) */ t = song.sel; before = tl; fm1_ms += 2000;
             if (o == 0 && tl_clip(&tl, t, tl_cur, &a, &e)) { s = (int32_t)R(30) - 15; did = tl_knob(TO_MOVE, s); s = clamp(s, -(int)a, (int)(TL_BARS - e)); for (n = 0; n < e - a; n++) ok &= (tl.c[t][(int)a + s + (int)n] & TLC_H) == (before.c[t][a + n] & TLC_H); }
             else if (o == 1 && tl_clip(&tl, t, tl_cur, &a, &e)) { s = (int32_t)R(20) - 10; did = tl_knob(TO_LEN, s); s = clamp(s, 1 - (int)(e - a), (int)(TL_BARS - e)); for (n = 0; (int)n < (int)(e - a) + s; n++) ok &= (tl.c[t][a + n] & TLC_H) == (before.c[t][a + n % (e - a)] & TLC_H); { uint32_t a2, e2; ok &= tl_clip(&tl, t, a, &a2, &e2) && a2 == a && e2 == (uint32_t)((int)e + s); } }
             else if (o == 2) did = tl_knob(TO_COPY, (int)R(4));
@@ -158,7 +158,7 @@ int main(void)
             else if (o == 10) { rnd_bar(TSEL, (tl_cur & 3) * 16); undo_mark(TSEL, undo_sess += 4); tl_service(); }
             else if (o == 11) { if (undo_swap(0)) { if (R(2)) undo_swap(1); } }
             cnt[o] += (uint32_t)did;
-            if (did && ok) { static tl_song_t af; af = tl; ok = undo_swap(0) && !memcmp(&tl.c, &before.c, sizeof tl.c); if (ok) ok = undo_swap(1) && !memcmp(&tl, &af, sizeof tl); }
+            if (did && ok) { static tl_song_t af; tl_sync(); af = tl; ok = undo_swap(0) && !memcmp(&tl.c, &before.c, sizeof tl.c); if (ok) ok = undo_swap(1) && !memcmp(&tl, &af, sizeof tl); }
             for (t = 0; t < NTRK && ok; t++) for (n = 0; n < TL_BARS; n++) {   /* every map: a clip starts with its start, blocks exist */
                 uint16_t c = tl.c[t][n]; ok &= !(c & TLC_H) || ((c & TLC_IN) && tl_h_ok(c & TLC_H));
                 ok &= !((c & TLC_IN) && !(c & TLC_ST) && (!n || !used_of(tl.c[t][n - 1]))); ok &= !(!(c & TLC_IN) && c); }

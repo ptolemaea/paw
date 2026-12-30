@@ -771,7 +771,8 @@ UI_SMALL static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes b
         if (cmd == ED_SET && na >= 4u) {
             if (a[0] == 1 && a[1] == G_ENGSEL) {          /* engine change: the safe path */
                 set_engine((uint32_t)clamp(ed_rv(a + 2), 0, NENGINES - 1));
-            } else if (d->max > d->min) {
+            } else if (d->max > d->min && !(SLOOP_TIMELINE && !a[0] && (a[1] == P_SLEN || a[1] == P_SDIV))) {   /* (PAW: the
+                                                       * steps are the ring's of the timeline: read only) */
                 *vp = (int16_t)clamp(ed_rv(a + 2), d->min, d->max);
             }
             ui.force = 1;

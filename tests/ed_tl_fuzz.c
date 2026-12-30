@@ -38,7 +38,7 @@ static void ask(const uint8_t *b, uint32_t n)
 }
 static uint32_t p7(const uint8_t *s, uint32_t n, uint8_t *o) { uint32_t i, k = 0; for (i = 0; i < n; i += 7) { uint32_t j, m = 0, at = k++; for (j = 0; j < 7 && i + j < n; j++) { m |= (uint32_t)(s[i + j] >> 7) << j; o[k++] = s[i + j] & 127; } o[at] = (uint8_t)m; } return k; }
 static uint32_t v14w(uint8_t *o, int32_t v) { v += 8192; o[0] = v & 127, o[1] = (v >> 7) & 127; return 2; }
-static int whole(void) { uint32_t q, z; if (!(tl_blocks_ok(tl_heap, tl_top) && tl_cells_ok(tl.c[0], NTRK * TL_BARS) && trk_has(song.sel) && tl.lp_n && tl.lp_a + tl.lp_n <= TL_BARS && tl_cur < TL_BARS && trk_len(&trk[0]) == tl_r * tl_spb && tl_r * tl_spb <= NSTEP)) return 0; for (q = 3; q < NPART; q++) if (!trk_has(q)) for (z = 0; z < TL_BARS; z++) if (tl.c[q][z]) return 0; for (q = 0; q < TL_MK; q++) if (tl.mk[q].name > TL_MKNAMES || tl.mk[q].bar >= TL_BARS) return 0; return 1; }
+static int whole(void) { uint32_t q, z; if (!(tl_blocks_ok(tl_heap, tl_top) && tl_cells_ok(tl.c[0], NTRK * TL_BARS) && trk_has(song.sel) && tl.lp_n && tl.lp_a + tl.lp_n <= TL_BARS && tl_cur < TL_BARS && trk_len(&trk[0]) == tl_r * tl_spb && tl_r * tl_spb <= NSTEP)) return 0; for (q = 0; q < NTRK; q++) if (trk_len(&trk[q]) != tl_r * tl_spb || trk[q].p[P_SDIV] != 2) return 0; for (q = 3; q < NPART; q++) if (!trk_has(q)) for (z = 0; z < TL_BARS; z++) if (tl.c[q][z]) return 0; for (q = 0; q < TL_MK; q++) if (tl.mk[q].name > TL_MKNAMES || tl.mk[q].bar >= TL_BARS) return 0; return 1; }
 int main(int argc, char **argv)
 {
     uint32_t n, N = argc > 1 ? (uint32_t)atoi(argv[1]) : 60000; int ok = 1; x ^= (argc > 2 ? (uint32_t)atoi(argv[2]) : 0) * 2654435761u; outdir = "build/host";
@@ -52,6 +52,7 @@ int main(int argc, char **argv)
                 case 8: q += v14w(q, (int32_t)R(220) - 5); *q++ = (uint8_t)R(14); break; case 10: q += v14w(q, (int32_t)R(210)); break; case 11: *q++ = (uint8_t)R(8); q += v14w(q, (int32_t)R(205)); q += v14w(q, (int32_t)R(20)); break; case 12: *q++ = (uint8_t)R(8); q += v14w(q, (int32_t)R(40)); *q++ = (uint8_t)R(8); q += v14w(q, (int32_t)R(210) - 5); *q++ = (uint8_t)R(2); break; case 2: q += v14w(q, (int32_t)R(700)); break; default: k = R(8); while (k--) *q++ = (uint8_t)R(128); }
             else { k = R(12); while (k--) *q++ = (uint8_t)R(128); } }
         else if (r < 88) { *q++ = (uint8_t)(79 + R(2)); k = R(70); while (k--) *q++ = (uint8_t)R(128); }
+        else if (r < 90) { *q++ = 3; *q++ = (uint8_t)R(2); *q++ = (uint8_t)R(P_COUNT); q += v14w(q, (int32_t)R(300) - 40); }   /* any parameter */
         else if (r < 92) { k = R(560); while (k--) *q++ = (uint8_t)R(128); }
         else { if (R(2)) fm1_in.notes ^= 1u << R(27); else if (R(3) == 0) transport_req = song.playing ? 2 : 1; else if (R(2)) tap(B_REC); else encs[R(7)] += (int32_t)R(5) - 2; frame(); if (!R(30)) fm1_in.notes = 0; continue; }
         *q++ = 0xF7; ask(b, (uint32_t)(q - b)); if (!(n % 7)) frame(); if (!(n % 20)) { if (ui.menu) ui.menu = 0; ok = whole(); if (!ok) printf("ask %u: the song is not whole\n", n); }

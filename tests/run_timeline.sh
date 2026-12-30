@@ -13,6 +13,7 @@ $CC $S -o $O/chop_test tests/chop_test.c -lm; $O/chop_test $O
 $CC -O2 -w -Ibuild/gen -Ifirmware/src -Ifirmware/hal -o $O/rec_loop_test tests/rec_loop_test.c -lm; $O/rec_loop_test
 $CC $S -o $O/sig_test tests/sig_test.c -lm; $O/sig_test $O
 $CC -O2 -w -Ibuild/gen -Ifirmware/src -Ifirmware/hal -o $O/tracks_test tests/tracks_test.c -lm; $O/tracks_test 60
+$CC $S -fno-sanitize-recover=undefined -fno-sanitize=bounds,object-size -o $O/ed_tl_fuzz tests/ed_tl_fuzz.c -lm; $O/ed_tl_fuzz 30000
 $CC $S -o $O/splash_view tests/splash_view.c -lm; $O/splash_view $O
 $CC -O2 -w -Ibuild/gen -Ifirmware/src -Ifirmware/hal -o $O/tl_split_test tests/tl_split_test.c -lm -lpthread; $O/tl_split_test
 $CC $S -fno-sanitize-recover=undefined -fno-sanitize=bounds,object-size -o $O/tl_host tests/tl_host.c -lm    # (bounds: the samples in the flash are read by their distance from SMP_DATA)
