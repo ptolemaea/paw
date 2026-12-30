@@ -58,8 +58,8 @@ def main(pkg, out):
     h = one(h, "width: 220px; height: auto; }", "width: 210px; height: auto; }")
     h = one(h, '  <div class="strip"><i></i><i></i><i></i><i></i></div>\n', '  <div class="strip"><i></i></div>\n')
     h = one(h, "<title>SLOOP installer</title>", "<title>PAW installer</title>")
-    h = one(h, "<!--BANNER-->", '<p style="border-left:4px solid var(--orange);padding:4px 12px"><b>Beta, never run on a real FM-1 by its maker.</b> '
-            "It passed its tests on a computer only. Save a backup of your FM-1 first: the companion does it with the SLOOP "
+    h = one(h, "<!--BANNER-->", '<p style="border-left:4px solid var(--orange);padding:4px 12px"><b>Beta, run on a real FM-1 by its maker.</b> '
+            "It also passes its tests on a computer. Install at your own risk, and save a backup of your FM-1 first: the companion does it with the SLOOP "
             "or SLOOP TIMELINE you have now, on its Backup (or Song &amp; sections) page. A song made with SLOOP TIMELINE 1.0 or 1.1 "
             "stays on the FM-1 and opens. To go back, install SLOOP again from its own site.</p>")
     h = one(h, "  <h1>Firmware for the M-VAVE FM-1</h1>\n", "")

@@ -6,7 +6,7 @@ Song-writing firmware for the M-VAVE FM-1, by [ptolemaea](https://github.com/pto
 
 <p align="center"><img src="assets/screens/paw.png" alt="PAW: the timeline on the FM-1 and in the browser, Export as, a break cut into slices, the themes, and what comes from SLOOP" width="720"></p>
 
-**Status: beta.** It builds, and passes its tests on a computer (below). It has not been run on a physical FM-1. Install at your own risk, and save a backup first.
+**Status: beta.** ptolemaea has run it on a real FM-1, and it passes its tests on a computer (below). Install at your own risk, and save a backup first.
 
 ## Install
 
