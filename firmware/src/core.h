@@ -448,6 +448,20 @@ static volatile uint8_t ed_master;
 static volatile uint16_t ed_master_k = 0xFFFFu;
 static int32_t thr_rev, thr_dly;
 static inline int32_t send_thr(int32_t s, int32_t g) { return g ? s + (((127 * 258 - s) * g) >> 15) : s; }   /* s 0..32766 */
+#if SLOOP_TIMELINE               /* PAW: a bar of the song's time signature (timeline.c tl_sig_take) */
+static volatile uint8_t tl_spb = 16;      /* its 1/16 steps: 8 .. 20 */
+static volatile uint8_t tl_pg = 16;       /* the steps the note editors show at once: a bar; half of one longer than 16 */
+#define STEP_PG ((uint32_t)tl_pg)
+#define TL_BAR16 ((uint32_t)tl_spb)
+#define TL_BEAT16 ((uint32_t)tl_bt)
+static uint8_t tl_bt = 4;                 /* steps a beat: 4 (x/4), 2 (x/8) */
+static uint32_t step_at(uint32_t page, uint32_t i) { return i < tl_pg ? page * tl_pg + i : 0xFFFFu; }   /* (past the page: no step) */
+#else
+#define STEP_PG 16u
+#define TL_BAR16 16u
+#define TL_BEAT16 4u
+#define step_at(page, i) ((page) * 16u + (i))
+#endif
 #define TSEL (&trk[song.sel])    /* the selected track */
 #define TDRUM (&trk[TRK_DRUM])
 static int is_drum(const track_t *t) { return t == TDRUM; }

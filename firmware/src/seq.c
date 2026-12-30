@@ -457,6 +457,8 @@ static uint32_t undo_sess = 1;
 static void undo_mark(const track_t *t, uint32_t sess);
 static volatile uint32_t tl_take;
 static int tl_seam(uint32_t j);
+static uint32_t tl_pos(void);
+static uint8_t tl_nb;
 #define UNDO_REC(t) ((void)(t), (tl_take << 2) | 1u)
 #else
 static struct {
@@ -2604,11 +2606,20 @@ static uint32_t click_last = SEQ_NONE;          /* the beat it last played */
 static void click_tick(void)
 {
     uint32_t mode = (uint32_t)song.g[G_CLOCK];
+#if SLOOP_TIMELINE                                  /* the beats of the song's time signature */
+    uint32_t p = tl_pos(), b = p / tl_bt;
+    if (!song.playing || b == click_last)
+        return;
+    click_last = b;
+    if (p % tl_spb % tl_bt == 0u && (mode == CLICK_ON || (mode == CLICK_REC && song.rec)))
+        click_on(p % tl_spb == 0u);
+#else
     if (!song.playing || clk_beat == click_last)
         return;
     click_last = clk_beat;
     if (mode == CLICK_ON || (mode == CLICK_REC && song.rec))
         click_on(clk_beat % 4u == 0u);
+#endif
 }
 
 /* -------------------------------------------------------- sequencer --- */
@@ -2755,7 +2766,7 @@ UI_SMALL static void seq_start(void)
 #if SLOOP_TIMELINE
     uint32_t s0 = tl_layout(tl_cur < TL_BARS ? tl_cur : 0u);
     seq_reset_tracks(0);
-    clk_beat = s0 * 4u;                            /* (the ring's quarter the cursor's bar is in) */
+    tl_clock(s0 * tl_spb);                         /* (where the cursor's bar is in the ring) */
     return;
 #elif FELUCCA_ARRANGER
     if (arrangement_enabled && !song.playing) {
@@ -3489,8 +3500,13 @@ static void events_block(uint32_t n)
         } else {
             uint32_t b;
             ci_u += n * (uint32_t)song.g[G_BPM];
+#if SLOOP_TIMELINE
+            b = ci_u / (tl_bt * (BEAT_U / 4u));      /* (one bar of the song's time signature) */
+            if (b >= tl_nb) {
+#else
             b = ci_u / BEAT_U;
             if (b >= 4u) {
+#endif
                 ci_on = 0;
                 seq_start();
                 if (song.playing)
@@ -3524,12 +3540,20 @@ static void events_block(uint32_t n)
         live_block();
     }
 #endif
+#if SLOOP_TIMELINE
+    if (song.playing && (uint32_t)tl_q != fill_last_bar) {
+        fill_last_bar = (uint32_t)tl_q;
+        fill_bar_on = fill_arm;
+        fill_arm = 0;
+    }
+#else
     if (song.playing && !(clk_beat & 3u) && (clk_beat >> 2) != fill_last_bar) {   /* a new bar: the armed fill bar
                                                                                     * (after a section: its bar 0) */
         fill_last_bar = clk_beat >> 2;
         fill_bar_on = fill_arm;
         fill_arm = 0;
     }
+#endif
     fill_now = (uint8_t)(fill_held || fill_bar_on);
     {   /* GLO > SYSTEM > IN changed to or from CH n, or a channel of GLO > MIDI / DRUMS (2.6): what the other routing
          * started is released (its note-offs would go elsewhere now: stuck notes), the pedals and wheels too */

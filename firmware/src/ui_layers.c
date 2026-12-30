@@ -125,7 +125,7 @@ UI_SMALL static int step_is_on(const track_t *t, uint32_t idx)
 UI_SMALL static void step_down(uint32_t w)
 {
     track_t *t = TSEL;
-    uint32_t idx = ui.step_page * 16u + w;
+    uint32_t idx = step_at(ui.step_page, w);
     if (idx >= trk_len(t))
         return;
     if (!SLOOP_TIMELINE && song.playing && arrangement_enabled) {
@@ -157,7 +157,7 @@ UI_SMALL static void step_down(uint32_t w)
 UI_SMALL static void step_up(uint32_t w)
 {
     track_t *t = TSEL;
-    uint32_t idx = ui.step_page * 16u + w;
+    uint32_t idx = step_at(ui.step_page, w);
     if (!((step_pend_off >> w) & 1u))
         return;
     step_pend_off &= (uint16_t)~(1u << w);
@@ -200,7 +200,7 @@ UI_SMALL static void steps_held_edit(uint32_t knob, int32_t s)
     step_pend_off &= (uint16_t)~ui.step_held;            /* (edited: kept when let go) */
     fm1_irq_off();
     for (w = 0; w < 16u; w++) {
-        uint32_t idx = ui.step_page * 16u + w;
+        uint32_t idx = step_at(ui.step_page, w);
         if (!((ui.step_held >> w) & 1u) || idx >= trk_len(t))
             continue;
         if (knob == 3u) {                                 /* NUDGE: the whole step (drums: every lane) */
@@ -275,7 +275,7 @@ UI_SMALL static void steps_held_clear(void)
     step_pend_off &= (uint16_t)~ui.step_held;
     fm1_irq_off();
     for (w = 0; w < 16u; w++) {
-        uint32_t idx = ui.step_page * 16u + w;
+        uint32_t idx = step_at(ui.step_page, w);
         if (!((ui.step_held >> w) & 1u) || idx >= trk_len(t))
             continue;
         n += step_locked(t, idx) || step_fill(t, idx);
@@ -297,7 +297,7 @@ UI_SMALL static void steps_held_fill(void)
     step_pend_off &= (uint16_t)~ui.step_held;
     fm1_irq_off();
     for (w = 0; w < 16u; w++) {
-        uint32_t idx = ui.step_page * 16u + w;
+        uint32_t idx = step_at(ui.step_page, w);
         if (!((ui.step_held >> w) & 1u) || idx >= trk_len(t))
             continue;
         if (first)
@@ -358,7 +358,7 @@ UI_SMALL static void layer_key(uint32_t layer, uint32_t k, uint32_t down)
         }
         if (w < 0) {                                    /* the first four black keys: pages 1..4 (OCT- / OCT+ too) */
             static const int8_t PG[12] = {-1, 0, -1, 1, -1, 2, -1, -1, 3, -1, -1, -1};
-            if (k < 12u && PG[k] >= 0 && (uint32_t)PG[k] * 16u < trk_len(TSEL))
+            if (k < 12u && PG[k] >= 0 && (uint32_t)PG[k] * STEP_PG < trk_len(TSEL))
                 ui.step_page = (uint8_t)PG[k];
             return;
         }
@@ -866,7 +866,7 @@ UI_SMALL static void layer_screen_draw(void)
     case LY_STEP: {                                     /* the 16 steps of the page */
         uint32_t len = trk_len(t), page = ui.step_page;
         for (i = 0; i < 16u; i++) {
-            uint32_t idx = page * 16u + i, on, lv = LV_NORM, rt = 0;
+            uint32_t idx = step_at(page, i), on, lv = LV_NORM, rt = 0;
             if (idx >= len) {
                 tl[i].bg = C_BLACK;
                 continue;
@@ -902,10 +902,10 @@ UI_SMALL static void layer_screen_draw(void)
             if ((ui.step_held >> i) & 1u)
                 tl[i].top = TE_RED;
         }
-        if (len > 16u) {
+        if (len > STEP_PG) {
             char p[4] = {'1', '/', '1', 0};
             p[0] = (char)('1' + page);
-            p[2] = (char)('0' + (len + 15u) / 16u);
+            p[2] = (char)('0' + (len + STEP_PG - 1u) / STEP_PG);
             str_cpy(sub, "page ", sizeof sub);
             str_cpy(sub + 5, p, 4);
             if (is_drum(t))
@@ -924,7 +924,7 @@ UI_SMALL static void layer_screen_draw(void)
             int k;
             for (w = 0; w < 16u && !((ui.step_held >> w) & 1u); w++)
                 ;
-            idx = (page * 16u + w) % NSTEP;
+            idx = (page * STEP_PG + w) % NSTEP;
             lab[1] = is_drum(t) ? "level" : "vel", lab[2] = "ratchet", lab[3] = "nudge";
             str_cpy(v[1], "-  +", 8);
             if (!is_drum(t)) {                          /* (2.6) the first held step's velocity */

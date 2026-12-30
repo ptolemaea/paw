@@ -186,7 +186,7 @@ UI_SMALL static void loop_pos(const track_t *t, char *b)
 #endif
     k = str_len(b);
     b[k] = '.';
-    b[k + 1] = (char)('1' + (s % 16u) / 4u);
+    b[k + 1] = (char)('1' + s % TL_BAR16 / TL_BEAT16);
     b[k + 2] = 0;
 }
 
@@ -214,8 +214,11 @@ UI_SMALL static void te_header(const char *title, uint16_t tc, uint32_t *cache, 
     } else {
         cv_text(122, 5, &FONT_S, SLOOP_TIMELINE ? "stop" : arrangement_enabled ? "song" : "loop", TE_G3);
     }
-    for (k = 0; k < 4u; k++)                           /* the four beats of the bar */
-        cv_rect(104 + (int32_t)k * 9, 26, 7, 7, playing && beat % 4u == k ? (k ? C_WHITE : TE_RED) : TE_G2);
+#if SLOOP_TIMELINE
+    beat = tl_pos() % tl_spb / tl_bt;
+#endif
+    for (k = 0; k < (SLOOP_TIMELINE ? TL_BAR16 / TL_BEAT16 : 4u); k++)   /* the beats of the bar */
+        cv_rect(104 + (int32_t)k * 9, 26, 7, 7, playing && beat % (TL_BAR16 / TL_BEAT16) == k ? (k ? C_WHITE : TE_RED) : TE_G2);
     if (song.rec) {
         te_disc(224, 12, 8, TE_RED);
         cv_text(176, 4, &FONT_S, "rec", TE_RED);
@@ -256,7 +259,7 @@ UI_SMALL static void studio_tracks_draw(void)
         uint32_t selected = song.sel == i, len = (uint32_t)clamp(t->p[P_SLEN], 1, 64);
         uint32_t level = i == TRK_DRUM ? song.g[G_DRLVL] : t->p[P_LEVEL];
         uint32_t silent = trk_silent(t) || !level, pos = t->seq_idx % len, rec = (song.rec >> i) & 1u;
-        uint32_t solo = (song.solo >> i) & 1u, bank = song.playing ? pos / 16u : 0u, h;
+        uint32_t solo = (song.solo >> i) & 1u, bank = song.playing ? pos / STEP_PG : 0u, h;
         uint16_t col = TE_COL[TC(i)], dim = TE_DIM[TC(i)];
         if (i == TRK_DRUM) {
             str_cpy(b, DRUM_KIT_NAMES[drum_kit()], sizeof b);
@@ -290,8 +293,8 @@ UI_SMALL static void studio_tracks_draw(void)
             cv_text(204, 1, &FONT_S, "mute", TE_G3);
         }
         for (j = 0; j < 16u; j++) {                    /* the 16 steps in view */
-            uint32_t p = bank * 16u + j, on = 0;
-            if (len <= 16u) {
+            uint32_t p = step_at(bank, j), on = 0;
+            if (len <= STEP_PG) {
                 if (p < len) on = trk_step_on(t, p) ? 2u : 1u;
             } else {                                    /* > 16 and stopped: the whole pattern, folded */
                 uint32_t a = j * len / 16u, z = (j + 1u) * len / 16u, k;
@@ -385,7 +388,7 @@ UI_SMALL static void drum_screen_draw(void)
     static uint32_t head, title_sig, body_sig, footer;
     uint32_t i, j, len = (uint32_t)clamp(TDRUM->p[P_SLEN], 1, 64), kit = drum_kit(), sig, bank;
     if (drum_cursor >= len) drum_cursor = (uint8_t)(len - 1u);
-    bank = drum_cursor / 16u;
+    bank = drum_cursor / STEP_PG;
     {
         char st[16], nm[9];
         const char *style = DRUM_KIT_STYLES[kit];
@@ -434,7 +437,7 @@ UI_SMALL static void drum_screen_draw(void)
                 int32_t y = (int32_t)i * lp + 2;
                 cv_rect(2, y, 6, ch, pad_lit[i] ? C_WHITE : i == drum_lane ? TE_DRUM : TE_G2);
                 for (j = 0; j < 16u; j++) {
-                    uint32_t p = bank * 16u + j;
+                    uint32_t p = step_at(bank, j);
                     const dstep_t *s = &TDRUM->dstep[p < NSTEP ? p : 0];
                     uint16_t c;
                     if (p >= len) continue;
@@ -492,7 +495,7 @@ UI_SMALL static void drum_screen_draw(void)
 #if SLOOP_TIMELINE                                     /* bar.step of the song */
             fmt_int(v[1], (int32_t)tl_bar_no(drum_cursor));
             str_cpy(v[1] + str_len(v[1]), ".", 2);
-            fmt_int(v[1] + str_len(v[1]), drum_cursor % 16u + 1);
+            fmt_int(v[1] + str_len(v[1]), (int32_t)(drum_cursor % TL_BAR16) + 1);
 #else
             fmt_int(v[1], drum_cursor + 1);
 #endif
@@ -549,7 +552,7 @@ UI_SMALL static void grid_key(uint32_t k)
             drum_black_pick((uint32_t)b);
         return;
     }
-    idx = drum_cursor / 16u * 16u + (uint32_t)w;
+    idx = step_at(drum_cursor / STEP_PG, (uint32_t)w);
     if (idx >= len)
         return;
     drum_cursor = (uint8_t)idx;
@@ -671,12 +674,12 @@ UI_SMALL static void drum_screen_input(uint32_t pressed, uint32_t home, uint32_t
         b = k;
 #if SLOOP_TIMELINE
         if ((b == B_OCTDN || b == B_OCTUP) && !drum_page) {   /* GRID: OCT- / OCT+ the bar before / after, all along the song */
-            uint32_t pg = drum_cursor / 16u, pages = trk_len(TDRUM) / 16u, st = drum_cursor % 16u;
+            uint32_t pg = drum_cursor / STEP_PG, pages = trk_len(TDRUM) / STEP_PG, st = drum_cursor % STEP_PG;
             if (b == B_OCTUP)
                 pg = pg + 1u < pages ? pg + 1u : tl_walk(1) || song.playing ? 0u : pg;
             else
                 pg = pg ? pg - 1u : tl_walk(-1) || song.playing ? pages - 1u : 0u;
-            drum_cursor = (uint8_t)(pg * 16u + st);
+            drum_cursor = (uint8_t)(pg * STEP_PG + st);
             tl_track_cursor(drum_cursor);
             ui.force = 1;
             continue;
@@ -937,9 +940,9 @@ UI_SMALL static void rec_screen_draw(void)
         int32_t ratio[4] = {0, 0, 0, 0};
         uint32_t len = (uint32_t)clamp(TSEL->p[P_SLEN], 1, 64);
         str_cpy(v[0], rec_tempo ? "tempo" : "free", sizeof v[0]);
-        if (len % 16u == 0u) {
-            fmt_int(v[1], (int32_t)(len / 16u));
-            str_cpy(v[1] + str_len(v[1]), len == 16u ? " bar" : " bars", 6);
+        if (len % TL_BAR16 == 0u) {
+            fmt_int(v[1], (int32_t)(len / TL_BAR16));
+            str_cpy(v[1] + str_len(v[1]), len == TL_BAR16 ? " bar" : " bars", 6);
         } else {
             fmt_int(v[1], (int32_t)len);
             str_cpy(v[1] + str_len(v[1]), " st", 4);

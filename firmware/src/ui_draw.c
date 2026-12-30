@@ -229,8 +229,8 @@ UI_SMALL static void graph_lfo(const track_t *t, uint16_t c)
 UI_SMALL static void graph_steps(const track_t *t, uint16_t c)
 {
     uint32_t i, len = (uint32_t)t->p[P_SLEN];
-    for (i = 0; i < NSTEP; i++) {                    /* 4 rows of 16 thin bars */
-        int32_t x = 6 + (int32_t)(i % 16u) * 14 + (int32_t)(i % 16u) / 4 * 4, y = 6 + (int32_t)(i / 16u) * 24;
+    for (i = 0; i < NSTEP; i++) {                    /* 4 rows of 16 thin bars (a row a bar, or half of a long one) */
+        int32_t x = 6 + (int32_t)(i % STEP_PG) * 14 + (int32_t)(i % STEP_PG) / 4 * 4, y = 6 + (int32_t)(i / STEP_PG) * (STEP_PG * 4u < len ? 15 : 24);
         const step_t *st = &t->step[i];
         if (i >= len)
             continue;
@@ -257,6 +257,9 @@ UI_SMALL static void graph_roll(const track_t *t, uint16_t c)
     int32_t lo = 127, hi = 0, x0 = 22, w = 240 - 22 - 2, top = 14, bot = H_GRAPH - 4 - (ui.sheet ? 18 : 0), rh, sel_note = last_note, cx;
     const step_t *cs = &t->step[ui.cursor];
     char b[12];
+#if SLOOP_TIMELINE                                       /* half a bar, a bar, two, all of the ring */
+    nv = nv >= 64u ? len : nv * tl_spb / 16u;
+#endif
     if (nv > len)
         nv = len;
     v0 = ui.cursor / nv * nv;
@@ -282,9 +285,9 @@ UI_SMALL static void graph_roll(const track_t *t, uint16_t c)
 #if SLOOP_TIMELINE                                       /* the bar of the song, not the step of the ring */
     str_cpy(b, "BAR ", 12);
     fmt_int(b + 4, (int32_t)tl_bar_no(v0));
-    if (nv > 16u && tl_bar_no(v0 + nv - 16u) > tl_bar_no(v0)) {
+    if (nv > tl_spb && tl_bar_no(v0 + nv - 1u) > tl_bar_no(v0)) {
         str_cpy(b + str_len(b), "-", 2);
-        fmt_int(b + str_len(b), (int32_t)tl_bar_no(v0 + nv - 16u));
+        fmt_int(b + str_len(b), (int32_t)tl_bar_no(v0 + nv - 1u));
     }
 #else
     fmt_int(b, (int32_t)v0 + 1);
@@ -307,8 +310,8 @@ UI_SMALL static void graph_roll(const track_t *t, uint16_t c)
         }
     }
     for (i = 0; i <= nv; i++)                           /* the beats (4 steps), a tick on each step */
-        if (i % 4u == 0u)
-            cv_rect(x0 + (int32_t)i * w / (int32_t)nv, top, 1, bot - top, i % 16u ? C_DIM : C_GRAY);
+        if ((v0 + i) % TL_BAR16 % TL_BEAT16 == 0u)
+            cv_rect(x0 + (int32_t)i * w / (int32_t)nv, top, 1, bot - top, (v0 + i) % TL_BAR16 ? C_DIM : C_GRAY);
         else if (nv <= 32u)
             cv_rect(x0 + (int32_t)i * w / (int32_t)nv, bot + 1, 1, 2, C_DIM);
     for (i = 0; i < len; i++) {                         /* the notes (one starting before the view: its part in it) */
@@ -891,7 +894,7 @@ UI_SMALL static void draw_foot(void)
     str_cpy(s + str_len(s), pn, 16);
     str_cpy(s + str_len(s), ti, sizeof ti);
     {   /* step markers: the playhead only when it is in the shown bank, the cursor only in SEQ */
-        uint32_t ph = song.playing && t->seq_idx / 16u == ui.bank ? t->seq_idx : 0xFFu;
+        uint32_t ph = song.playing && t->seq_idx / STEP_PG == ui.bank ? t->seq_idx : 0xFFu;
         sig = str_hash(0x9E3779B9u, s) + ph * 97u + (song.seq_mode ? ui.cursor : 0xFFu) * 3001u + steps_hash(t) +
               ui.bank * 7u + (uint32_t)t->p[P_SLEN] * 13u;
     }
@@ -902,9 +905,9 @@ UI_SMALL static void draw_foot(void)
     {
         uint32_t i;
         for (i = 0; i < 16u; i++) {                   /* row 1: the cursor's bank as 16 thin bars */
-            uint32_t si = ui.bank * 16u + i;
+            uint32_t si = step_at(ui.bank, i);
             int32_t sx = 6 + (int32_t)i * 14 + (int32_t)(i / 4u) * 4;
-            const step_t *st = &t->step[si];
+            const step_t *st = &t->step[si % NSTEP];
             if (si >= (uint32_t)t->p[P_SLEN])
                 continue;
             if (step_on(st))
@@ -999,9 +1002,9 @@ UI_SMALL static void draw_columns(void)
         char sn[8], sl[8], u[8], ln[8];
         int on = step_on(st);
         uint32_t k = on ? ui.note_k % st->n : 0u;
-        fmt_int(sn, (int32_t)(SLOOP_TIMELINE ? ui.cursor % 16u : ui.cursor) + 1);
+        fmt_int(sn, (int32_t)(SLOOP_TIMELINE ? ui.cursor % TL_BAR16 : ui.cursor) + 1);
         str_cpy(sl, "/", 8);
-        fmt_int(sl + 1, SLOOP_TIMELINE ? 16 : TSEL->p[P_SLEN]);
+        fmt_int(sl + 1, SLOOP_TIMELINE ? (int32_t)TL_BAR16 : TSEL->p[P_SLEN]);
         draw_column(0, "NOTE", sn, sl, VAL(0u), -1, ICON_AUTO);
         u[0] = 0;
         if (on) {

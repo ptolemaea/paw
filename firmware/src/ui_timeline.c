@@ -29,7 +29,7 @@ UI_SMALL static uint32_t tl_span(void)              /* the bars across the scree
 }
 UI_SMALL static int32_t tl_x(int32_t s, uint32_t span)   /* a step of the song -> x on the screen */
 {
-    return TLX + (s - (int32_t)tl_view * 16) * TLW / (int32_t)(span * 16u);
+    return TLX + (s - (int32_t)(tl_view * tl_spb)) * TLW / (int32_t)(span * tl_spb);
 }
 UI_SMALL static void tl_show(uint32_t b, int page)  /* bar b in view: scrolled just enough, or by the page */
 {
@@ -52,7 +52,7 @@ UI_SMALL static void tl_bar_str(char *b, uint32_t bar)
 UI_SMALL static void tl_head(uint32_t *cache)
 {
     char b[16], r[16];
-    uint32_t beat = clk_beat & 3u, playing = song.playing, blink = (fm1_ms / 250u) & 1u, k;
+    uint32_t beat = tl_pos() % tl_spb / tl_bt, playing = song.playing, blink = (fm1_ms / 250u) & 1u, k;
     uint16_t rc = TE_G3;
     if (playing) {
         tl_bar_str(b, tl_bar);
@@ -66,7 +66,7 @@ UI_SMALL static void tl_head(uint32_t *cache)
     b[k + 2u] = 0;
     if (ci_on) {
         str_cpy(r, "COUNT ", sizeof r);
-        fmt_int(r + 6, 4 - (int32_t)ci_beat);
+        fmt_int(r + 6, (int32_t)tl_nb - (int32_t)ci_beat);
         rc = thx.rec;
     } else if (song.rec) {
         str_cpy(r, "RECORDING", sizeof r);
@@ -99,7 +99,7 @@ UI_SMALL static void tl_head(uint32_t *cache)
         te_disc(98, 11, 6, thx.rec);
     else
         te_play_icon(92, 4, (int)playing);
-    for (k = 0; k < 4u; k++)
+    for (k = 0; k < tl_nb; k++)
         cv_rect(92 + (int32_t)k * 5, 24, 4, 4, playing && beat == k ? (k ? C_WHITE : thx.play) : TE_G2);
     fmt_int(b, song.g[G_BPM]);
     str_cpy(b + str_len(b), " BPM", 5);
@@ -113,14 +113,14 @@ UI_SMALL static void tl_ruler(void)
     int32_t free_x = 0;
     cv_begin(240, TL_LY - TL_RY, C_BLACK);
     if (tl.lp_on || ui.layer == LY_SONG) {          /* the loop: a brace under the numbers */
-        int32_t a = tl_x(tl.lp_a * 16, span), e = tl_x((tl.lp_a + tl.lp_n) * 16, span);
+        int32_t a = tl_x(tl.lp_a * tl_spb, span), e = tl_x((tl.lp_a + tl.lp_n) * tl_spb, span);
         if (a < TLX)
             a = TLX;
         if (e > a)
             cv_rect(a, 13, e - a, 3, C_WHITE);
     }
     for (b = tl_view; b < tl_view + span && b < TL_BARS; b++) {
-        int32_t x = tl_x((int32_t)b * 16, span);
+        int32_t x = tl_x((int32_t)b * tl_spb, span);
         uint32_t m = tl_mark_at(b);
         char t[8];
         if (m) {                                    /* a section starts: its name on a flag */
@@ -128,7 +128,7 @@ UI_SMALL static void tl_ruler(void)
             int32_t w, room;
             while (nx < tl_view + span && nx < TL_BARS && !tl_mark_at(nx))
                 nx++;                               /* (up to the next one) */
-            room = (nx < TL_BARS ? tl_x((int32_t)nx * 16, span) : 240) - x - 1;
+            room = (nx < TL_BARS ? tl_x((int32_t)nx * tl_spb, span) : 240) - x - 1;
             str_cpy(t, TL_MKN[m - 1u], sizeof t);
             for (q = str_len(t); q > 1u && text_w(&FONT_S, t) + 4 > room; )
                 t[--q] = 0;
@@ -141,7 +141,7 @@ UI_SMALL static void tl_ruler(void)
         } else if (b % every == 0u) {
             tl_bar_str(t, b);
             uint32_t q, m1 = 0;
-            for (q = b + 1u; q < TL_BARS && tl_x((int32_t)q * 16, span) < x + 4 + text_w(&FONT_S, t); q++)
+            for (q = b + 1u; q < TL_BARS && tl_x((int32_t)q * tl_spb, span) < x + 4 + text_w(&FONT_S, t); q++)
                 m1 |= tl_mark_at(q);                /* (no number under a flag) */
             if (!m1 && x + 2 >= free_x && x + 2 + text_w(&FONT_S, t) <= 240)
                 cv_text(x + 2, -2, &FONT_S, t, TE_G3);
@@ -157,11 +157,13 @@ UI_SMALL static void tl_bar_notes(uint32_t t, uint32_t b, uint32_t h, int32_t x0
                                   uint8_t *hd)
 {
     const uint8_t *p = tl_data(h);
-    uint32_t codes = tl_codes(p), i, j, drum = t == TRK_DRUM, rg = (uint32_t)(r->hi - r->lo) + 1u;
+    const uint8_t *q = p;
+    uint32_t i, j, drum = t == TRK_DRUM, rg = (uint32_t)(r->hi - r->lo) + 1u;
     int32_t hgt = TL_LH - 7 - TL_TOP;
-    p += 5;
-    for (i = 0; i < 16u; i++, codes >>= 2) {
-        int32_t x = tl_x((int32_t)(b * 16u + i), span) - x0, w = tl_x((int32_t)(b * 16u + i) + 1, span) - x0 - x;
+    p = tl_body(p);
+    for (i = 0; i < tl_spb; i++) {
+        int32_t x = tl_x((int32_t)(b * tl_spb + i), span) - x0, w = tl_x((int32_t)(b * tl_spb + i) + 1, span) - x0 - x;
+        uint32_t codes = tl_code(q, i);
         if (codes & 2u)
             hd[0] = (uint8_t)tl_peek(&p, (int)drum, hd + 1);
         else if (drum || !(codes & 1u))
@@ -174,6 +176,13 @@ UI_SMALL static void tl_bar_notes(uint32_t t, uint32_t b, uint32_t h, int32_t x0
         }
     }
 }
+static int tl_ties(const uint8_t *b)            /* a packed bar of ties only */
+{
+    uint32_t i;
+    for (i = 0; i < tl_spb && tl_code(b, i) == 1u; i++)
+        ;
+    return i == tl_spb;
+}
 /* the notes held into bar b of a clip from the bars before it */
 UI_SMALL static void tl_carry(uint32_t t, uint32_t b, uint32_t span, uint8_t *hd)
 {
@@ -181,7 +190,7 @@ UI_SMALL static void tl_carry(uint32_t t, uint32_t b, uint32_t span, uint8_t *hd
     uint32_t h;
     hd[0] = 0;
     while (t != TRK_DRUM && b && (tl.c[t][b] & (TLC_IN | TLC_ST)) == TLC_IN && tl_h_ok(h = tl.c[t][--b] & TLC_H))
-        if (tl_codes(tl_data(h)) != 0x55555555u) {      /* (a bar of ties: the one before it knows) */
+        if (!tl_ties(tl_data(h))) {                     /* (a bar of ties: the one before it knows) */
             tl_bar_notes(t, b, h, 0x4000, 0, span, &any, 0, hd);   /* (drawn out of sight) */
             return;
         }
@@ -197,15 +206,13 @@ UI_SMALL static void tl_range(uint32_t t, uint32_t span, tl_rng_t *r)   /* the p
     }
     tl_carry(t, tl_view, span, hd);
     for (b = tl_view; b < tl_view + span && b < TL_BARS; b++) {
-        uint32_t h = tl.c[t][b] & TLC_H, codes;
-        const uint8_t *p;
+        uint32_t h = tl.c[t][b] & TLC_H;
+        const uint8_t *p, *q;
         if (!tl_h_ok(h))
             continue;
-        p = tl_data(h);
-        codes = tl_codes(p);
-        p += 5;
-        for (i = 0; i < 16u; i++, codes >>= 2) {
-            if (codes & 2u)
+        p = tl_body(q = tl_data(h));
+        for (i = 0; i < tl_spb; i++) {
+            if (tl_code(q, i) == 2u)
                 hd[0] = (uint8_t)tl_peek(&p, 0, hd + 1);
             for (j = 1; j <= hd[0]; j++) {
                 uint32_t n = hd[j] & 127u;
@@ -228,7 +235,7 @@ UI_SMALL static void tl_range(uint32_t t, uint32_t span, tl_rng_t *r)   /* the p
 UI_SMALL static void tl_lanes(int32_t x0, int32_t w, const tl_rng_t *rg, int32_t px)
 {
     uint32_t t, b, span = tl_span(), ca = 0, ce = 0, row, rows = trk_count(), has = (uint32_t)tl_clip(&tl, song.sel, tl_cur, &ca, &ce);
-    int32_t cx = tl_x(tl_cur * 16, span) - x0, cw = tl_x((tl_cur + 1) * 16, span) - x0 - cx;
+    int32_t cx = tl_x(tl_cur * tl_spb, span) - x0, cw = tl_x((tl_cur + 1) * tl_spb, span) - x0 - cx;
     cv_begin((uint32_t)w, TL_LA, C_BLACK);
     for (row = 0; row < rows; row++) {
         int32_t y = (int32_t)row * TL_LH;
@@ -242,12 +249,12 @@ UI_SMALL static void tl_lanes(int32_t x0, int32_t w, const tl_rng_t *rg, int32_t
             for (b = tl_view; b <= tl_view + span; b++) {
                 uint32_t step = span <= 16u ? 1u : span <= 32u ? 4u : 16u;
                 if (b % step == 0u && (thx.lines == 2u || b % 4u == 0u))
-                    cv_rect(tl_x((int32_t)b * 16, span) - x0, y, 1, TL_LH - 1, thx.grid);
+                    cv_rect(tl_x((int32_t)b * tl_spb, span) - x0, y, 1, TL_LH - 1, thx.grid);
             }
         cv_rect(0, y + TL_LH - 1, w, 1, thx.grid);
         for (b = tl_view; b < tl_view + span && b < TL_BARS; b++) {
             uint32_t c = tl.c[t][b], h = c & TLC_H, mine = has && sel && b >= ca && b < ce;
-            int32_t x = tl_x((int32_t)b * 16, span) - x0, e = tl_x((int32_t)b * 16 + 16, span) - x0, a = x;
+            int32_t x = tl_x((int32_t)b * tl_spb, span) - x0, e = tl_x((int32_t)(b + 1u) * tl_spb, span) - x0, a = x;
             uint16_t top = mine ? C_WHITE : col, body = sel ? mid : dim, ink = sel ? C_BLACK : col;
             uint32_t last = b + 1u >= TL_BARS || (tl.c[t][b + 1u] & (TLC_IN | TLC_ST)) != TLC_IN;
             if (!(c & TLC_IN) || e <= 0 || x >= w) {
@@ -349,7 +356,7 @@ UI_SMALL static void tl_screen_draw(void)
     span = tl_span();
     tl_lh = TL_LA / (int32_t)trk_count();
     if (song.playing) {
-        px = tl_x((int32_t)tl_bar * 16 + (int32_t)((clk_beat & 3u) * 4u + clk_pos / (BEAT_U / 4u)), span);
+        px = tl_x((int32_t)(tl_bar * tl_spb + tl_pos() % tl_spb), span);
         if (px < TLX || px > 238)
             px = -1;
     }
@@ -445,7 +452,7 @@ UI_SMALL static uint32_t tl_page_input(uint32_t home)
 /* SEQ: the notes of the bar under the cursor (an empty clip made for them when there is none) */
 UI_SMALL static void tl_open_clip(void)
 {
-    uint32_t s, at = tl_cur & 3u;
+    uint32_t s, at = tl_cur % tl_rm;
     if (song.playing) {                             /* playing: the ring's bars; the cursor's, or the one that plays */
         at = (uint32_t)tl_q % tl_r;
         for (s = 0; s < tl_r; s++)
@@ -456,32 +463,32 @@ UI_SMALL static void tl_open_clip(void)
         tl_service();
     }
     if (is_drum(TSEL)) {
-        drum_cursor = (uint8_t)(at * 16u);
+        drum_cursor = (uint8_t)(at * tl_spb);
         drum_page = 0;
         studio_open(SC_DRUM);
     } else {
         ui.fam_last[FAM_SEQ] = (uint8_t)page_first(FAM_SEQ);
         open_family(FAM_SEQ);
-        cursor_set((int32_t)(at * 16u));
+        cursor_set((int32_t)(at * tl_spb));
     }
 }
 /* a note editor's cursor went past the ring's end (dir 1) or start (-1): stopped, the four bars after / before. 1: gone */
 static int tl_walk(int32_t dir)
 {
-    int32_t g = (int32_t)(tl_cur & ~3u) + 4 * dir;
+    int32_t g = (int32_t)(tl_cur - tl_cur % tl_rm) + tl_rm * dir;
     if (song.playing || g < 0 || g >= (int32_t)TL_BARS)
         return 0;
-    tl_cur = (uint16_t)(dir > 0 ? g : g + 3);
+    tl_cur = (uint16_t)(dir > 0 ? g : g + tl_rm - 1);
     tl_service();
     return 1;
 }
 UI_SMALL static void tl_track_cursor(uint32_t step) /* the editors move the song's cursor with theirs */
 {
-    uint32_t b = tl_win[(step / 16u) & 3u];
+    uint32_t b = tl_win[step / tl_spb % 4u];
     if (!song.playing && b < TL_BARS)
         tl_cur = (uint16_t)b;
 }
-UI_SMALL static uint32_t tl_bar_no(uint32_t step) { uint32_t b = tl_win[(step / 16u) & 3u]; return b < TL_BARS ? b + 1u : 0u; }
+UI_SMALL static uint32_t tl_bar_no(uint32_t step) { uint32_t b = tl_win[step / tl_spb % 4u]; return b < TL_BARS ? b + 1u : 0u; }
 
 /* ------------------------------------------------- SAVE held: ARRANGE --- */
 /*   COPY    PASTE   DUPE    DELETE      the clip under the cursor
@@ -600,10 +607,10 @@ UI_SMALL static void tl_layer_knob(uint32_t k, int32_t s)
     if (k == 3u) {
         song.g[G_BPM] = (int16_t)clamp(song.g[G_BPM] + accel(EN_K4, s, 200), GP[G_BPM].min, GP[G_BPM].max);
         ui.bpm_t = 40;
-    } else if (k == 2u) {
-        song.g[G_SWING] = (int16_t)clamp(song.g[G_SWING] + accel(EN_K3, s, 100), 0, 100);
     } else if (song.rec) {
         ui_message("STOP REC FIRST");
+    } else if (k == 2u) {                           /* the time signature */
+        tl_sig_turn(s > 0 ? 1 : -1);
     } else {
         s = accel(EN_K1 + k, s, 100);
         tl_loop_set(tl.lp_a + (k == 0u ? s : 0), tl.lp_n + (k == 1u ? s : 0), tl.lp_on);
@@ -625,14 +632,14 @@ UI_SMALL static void tl_layer_tiles(tile_t *tl_t, char *sub, const char **lab, c
         tl_t[8].bg = C_WHITE, tl_t[8].fg = C_BLACK, tl_t[8].top = 0;
     str_cpy(sub, "BAR ", 24);
     tl_bar_str(sub + 4, tl_cur);
-    lab[0] = "loop at", lab[1] = "bars", lab[2] = "swing", lab[3] = "bpm";
+    lab[0] = "loop at", lab[1] = "bars", lab[2] = "time", lab[3] = "bpm";
     tl_bar_str(v[0], tl.lp_a);
     fmt_int(v[1], tl.lp_n);
-    fmt_int(v[2], song.g[G_SWING]);
+    tl_sig_str(v[2]);
     fmt_int(v[3], song.g[G_BPM]);
     ratio[0] = tl.lp_a * 1000 / (int32_t)TL_BARS;
     ratio[1] = clamp(tl.lp_n, 0, 32) * 1000 / 32;
-    ratio[2] = song.g[G_SWING] * 10;
+    ratio[2] = (int32_t)tl_sig(tl.add) * 1000 / ((int32_t)TL_NSIG - 1);
     ratio[3] = (song.g[G_BPM] - GP[G_BPM].min) * 1000 / (GP[G_BPM].max - GP[G_BPM].min);
 }
 #define CHOP_UI

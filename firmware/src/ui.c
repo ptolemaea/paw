@@ -304,7 +304,7 @@ UI_SMALL static void cursor_set(int32_t c)
 {
     int32_t len = TSEL->p[P_SLEN] > 0 ? TSEL->p[P_SLEN] : 1;
     ui.cursor = (uint8_t)((c % len + len) % len);
-    ui.bank = (uint8_t)(ui.cursor / 16u);
+    ui.bank = (uint8_t)(ui.cursor / STEP_PG);
     ui.entry_open = 0;
     ui.note_k = 0;
 }

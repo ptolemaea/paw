@@ -18,7 +18,8 @@
  * Who writes what: the map and the heap are written by the main loop only (interrupts off around each change); the
  * audio interrupt reads them, writes the ring, and may add an undo step (undo_mark, when a take starts). */
 #define TL_BARS 200u                     /* 200 bars: 6:40 at 120 BPM */
-#define TL_SPB 16u                       /* steps a bar (1/16) */
+#define TL_SPB 16u                       /* 1/16 steps a bar of 4/4; the song's own bar: tl_spb (core.h) */
+#define TL_SPBX 20u                      /* .. at most (5/4) */
 #define TL_NONE 0xFFFFu
 #define TL_HEAPW 8192u                   /* the heap, in words (32 KiB) */
 #define TL_HND 640u                      /* blocks at most */
@@ -28,15 +29,21 @@
 #define TLC_IN 0x4000u                   /* .. it belongs to a clip */
 #define TLC_TK 0x2000u                   /* .. added by the take that runs (trimmed at its end) */
 #define TLC_H 0x03FFu                    /* .. its block, 0 = silence */
-#define TL_ENC_MAX 300u
+#define TL_ENC_MAX 352u
 typedef struct { uint8_t bar, name; } tl_mark_t;   /* name 0: a free place, else TL_MKN[name - 1] */
 typedef struct {
     uint16_t c[NTRK][TL_BARS];
     tl_mark_t mk[TL_MK];
     uint8_t lp_on, lp_a, lp_n;           /* the loop: on, its first bar, its bars */
-    uint8_t add;                         /* the added tracks: bit k = part 3 + k, track 5 + k (undo has them too) */
+    uint8_t add;                         /* the added tracks: bit k = part 3 + k, track 5 + k (undo has them too); from bit
+                                          * TL_SIG0 on the time signature (TL_SIGS; 0 is 4/4, as every song before 1.4) */
 } tl_song_t;
 #define TL_NADD (NTRK - 4u)
+#define TL_ADD(x) ((x) & ((1u << TL_NADD) - 1u))
+#define TL_SIG0 4u
+#define TL_NSIG 8u
+static const uint8_t TL_SIGS[TL_NSIG][2] = {{2, 4}, {3, 4}, {4, 4}, {5, 4}, {5, 8}, {6, 8}, {7, 8}, {9, 8}};
+static uint32_t tl_sig(uint32_t add) { return (add >> TL_SIG0) + 2u & 7u; }   /* a song's `add` -> its row of TL_SIGS */
 #define TL_MKNAMES 10u
 static const char *const TL_MKN[TL_MKNAMES] = {"INTRO", "VERSE", "PRE", "CHORUS", "BRIDGE", "BREAK", "BUILD", "DROP", "SOLO", "OUTRO"};
 
@@ -86,12 +93,14 @@ static const uint8_t *tl_data(uint32_t h) { return (const uint8_t *)&tl_heap[tl_
 static int tl_h_ok(uint32_t h) { return h && h < TL_HND && tl_off[h] != 0xFFFFu; }
 
 /* ------------------------------------------------------- a bar, packed --- */
-/* 16 x 2 bits: 0 a rest, 1 a tie, 2 a step that follows; the number of locks; then each step: 16 bits (which of its
- * 10 bytes are not 0, bit 10 a nudge, bit 11 a condition), those bytes; then the locks, 4 bytes each */
+/* 16 x 2 bits: 0 a rest, 1 a tie, 2 a step that follows; the number of locks (+ 128: one byte more, the 2 bits of steps 16 to
+ * 19); then each step: 16 bits (which of its 10 bytes are not 0, bit 10 a nudge, bit 11 a condition), those bytes; then the
+ * locks, 4 bytes each */
 UI_SMALL static uint32_t tl_encode(const track_t *t, uint32_t base, uint8_t *o)
 {
-    uint32_t i, k, codes = 0, n = 5, nl = 0, drum = (uint32_t)is_drum(t);
-    for (i = 0; i < TL_SPB; i++) {
+    uint32_t i, k, n = 5, nl = 0, drum = (uint32_t)is_drum(t), spb = tl_spb, any = 0;
+    uint8_t cd[5] = {0, 0, 0, 0, 0};
+    for (i = 0; i < spb; i++) {
         const uint8_t *s = (const uint8_t *)&t->step[base + i];
         uint32_t f = step_fill(t, base + i), m = 0, at = n;
         if (f == 3u)
@@ -105,11 +114,12 @@ UI_SMALL static uint32_t tl_encode(const track_t *t, uint32_t base, uint8_t *o)
             m |= 1u << 11;
         if (drum ? !m : (m == 1u << 5 && s[5] == ST_REST))
             continue;
+        any = 1;
         if (!drum && m == 1u << 5 && s[5] == ST_TIE) {
-            codes |= 1u << (2u * i);
+            cd[i >> 2] |= (uint8_t)(1u << (2u * (i & 3u)));
             continue;
         }
-        codes |= 2u << (2u * i);
+        cd[i >> 2] |= (uint8_t)(2u << (2u * (i & 3u)));
         n += 2u;
         o[at] = (uint8_t)m;
         o[at + 1u] = (uint8_t)(m >> 8);
@@ -121,27 +131,37 @@ UI_SMALL static uint32_t tl_encode(const track_t *t, uint32_t base, uint8_t *o)
         if (f)
             o[n++] = (uint8_t)f;
     }
-    for (k = 0; k < NLOCK; k++)
-        nl += t->lock[k].step >= base && t->lock[k].step < base + TL_SPB;
-    if (nl) {
-        uint32_t left = nl > TL_SPB ? TL_SPB : nl;
-        nl = left;
-        for (i = base; i < base + TL_SPB && left; i++)
-            for (k = 0; k < NLOCK && left; k++)
-                if (t->lock[k].step == i) {
-                    o[n++] = (uint8_t)(i - base);
-                    o[n++] = t->lock[k].param;
-                    o[n++] = (uint8_t)t->lock[k].val;
-                    o[n++] = (uint8_t)((uint16_t)t->lock[k].val >> 8);
-                    left--;
-                }
-    }
-    for (k = 0; k < 4u; k++)
-        o[k] = (uint8_t)(codes >> (8u * k));
+    for (i = base; i < base + spb; i++)
+        for (k = 0; k < NLOCK && nl < TL_SPB; k++)
+            if (t->lock[k].step == i) {
+                o[n++] = (uint8_t)(i - base);
+                o[n++] = t->lock[k].param;
+                o[n++] = (uint8_t)t->lock[k].val;
+                o[n++] = (uint8_t)((uint16_t)t->lock[k].val >> 8);
+                nl++;
+            }
+    memcpy(o, cd, 4);
     o[4] = (uint8_t)nl;
-    return codes || nl ? n : 0u;
+    if (cd[4]) {
+        for (i = n++; i > 5u; i--)
+            o[i] = o[i - 1u];
+        o[5] = cd[4];
+        o[4] |= 128u;
+    }
+    return any || nl ? n : 0u;
 }
-static uint32_t tl_codes(const uint8_t *b) { return b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24; }
+static uint32_t tl_code(const uint8_t *b, uint32_t i)      /* step i of a packed bar: 0 a rest, 1 a tie, 2 a step that follows */
+{
+    return ((i < 16u ? b[i >> 2] : b[4] & 128u ? b[5] : 0u) >> (2u * (i & 3u))) & 3u;
+}
+static const uint8_t *tl_body(const uint8_t *b) { return b + 5u + (b[4] >> 7); }   /* its steps */
+static uint32_t tl_skip(const uint8_t *p)                  /* the bytes of the packed step at p */
+{
+    uint32_t m = p[0] | (uint32_t)p[1] << 8, n = 2;
+    for (m &= 0xFFFu; m; m >>= 1)
+        n += m & 1u;
+    return n;
+}
 /* the notes sounding in a step of a packed bar, for the screens: o[] pitches or lanes, + 128 the ones that start there (not
  * the ones held into it); returns how many; *b walks on */
 UI_SMALL static uint32_t tl_peek(const uint8_t **b, int drum, uint8_t *o)
@@ -165,25 +185,29 @@ UI_SMALL static uint32_t tl_peek(const uint8_t **b, int drum, uint8_t *o)
     }
     return n;
 }
-UI_SMALL static void tl_decode(track_t *t, uint32_t base, uint32_t h)   /* block h (0: silence) into a quarter of the ring */
+UI_SMALL static void tl_decode(track_t *t, uint32_t base, uint32_t h)   /* block h (0: silence) into a bar of the ring */
 {
-    const uint8_t *b = tl_h_ok(h) ? tl_data(h) : 0;
-    uint32_t i, k, codes = b ? tl_codes(b) : 0u, nl = b ? b[4] : 0u, drum = (uint32_t)is_drum(t);
-    b += b ? 5u : 0u;
-    for (i = 0; i < TL_SPB; i++) {
-        uint8_t *s = (uint8_t *)&t->step[base + i];
-        uint32_t c = (codes >> (2u * i)) & 3u, m = 0, f = 0;
+    static const uint8_t none[5];
+    const uint8_t *b = tl_h_ok(h) ? tl_data(h) : none, *p = tl_body(b);
+    uint32_t i, k, nl = b[4] & 127u, drum = (uint32_t)is_drum(t), spb = tl_spb;
+    for (i = 0; i < TL_SPBX; i++) {
+        uint8_t *s = (uint8_t *)&t->step[i < spb ? base + i : base];
+        uint32_t c = tl_code(b, i), m = 0, f = 0;
         int8_t mu = 0;
+        if (i >= spb) {                         /* (past the bar's end: a bar of a longer signature, not played) */
+            p += c == 2u ? tl_skip(p) : 0u;
+            continue;
+        }
         if (c == 2u) {
-            m = b[0] | (uint32_t)b[1] << 8;
-            b += 2;
+            m = p[0] | (uint32_t)p[1] << 8;
+            p += 2;
         }
         for (k = 0; k < 10u; k++)
-            s[k] = (m >> k) & 1u ? *b++ : 0u;
+            s[k] = (m >> k) & 1u ? *p++ : 0u;
         if ((m >> 10) & 1u)
-            mu = (int8_t)*b++;
+            mu = (int8_t)*p++;
         if ((m >> 11) & 1u)
-            f = *b++;
+            f = *p++;
         if (c < 2u && !drum)
             s[5] = c ? ST_TIE : ST_REST;
         if (!drum) {                            /* (a song from a file: nothing out of range reaches the engines) */
@@ -199,19 +223,20 @@ UI_SMALL static void tl_decode(track_t *t, uint32_t base, uint32_t h)   /* block
         step_fill_set(t, base + i, f);
     }
     for (k = 0; k < NLOCK; k++)
-        if (t->lock[k].step >= base && t->lock[k].step < base + TL_SPB)
+        if (t->lock[k].step >= base && t->lock[k].step < base + spb)
             t->lock[k].step = LOCK_FREE;
-    for (k = 0; nl && k < NLOCK; k++)
-        if (t->lock[k].step == LOCK_FREE) {
-            if (b[1] < P_COUNT && p_lockable(b[1])) {
-                const param_desc_t *d = lock_desc(t, b[1]);
-                t->lock[k].param = b[1];
-                t->lock[k].val = (int16_t)clamp((int16_t)(b[2] | (uint32_t)b[3] << 8), d->min, d->max);
-                t->lock[k].step = (uint8_t)(base + (b[0] & 15u));
-            }
-            b += 4;
-            nl--;
+    for (k = 0; nl; nl--, p += 4) {
+        if (p[0] >= spb || p[1] >= P_COUNT || !p_lockable(p[1]))
+            continue;
+        while (k < NLOCK && t->lock[k].step != LOCK_FREE)
+            k++;
+        if (k < NLOCK) {
+            const param_desc_t *d = lock_desc(t, p[1]);
+            t->lock[k].param = p[1];
+            t->lock[k].val = (int16_t)clamp((int16_t)(p[2] | (uint32_t)p[3] << 8), d->min, d->max);
+            t->lock[k].step = (uint8_t)(base + p[0]);
         }
+    }
 }
 
 /* ------------------------------------------------------------ the heap --- */
@@ -324,12 +349,31 @@ UI_SMALL static void undo_mark(const track_t *t, uint32_t sess)
 }
 
 /* ------------------------------------------------------------ the ring --- */
+static uint8_t tl_nb = 4;                       /* beats a bar */
+static uint8_t tl_rm = 4;                       /* bars the ring has room for: 4, or 3 of more than 16 steps */
+static uint8_t tl_sig_on = 0;                   /* the signature they are for, as tl.add has it */
+static void tl_sig_take(void)                   /* the song's time signature: only where the whole ring is laid out again */
+{
+    const uint8_t *g = TL_SIGS[tl_sig(tl.add)];
+    tl_sig_on = tl.add >> TL_SIG0;
+    tl_nb = g[0];
+    tl_bt = (uint8_t)(16u / g[1]);
+    tl_spb = (uint8_t)(tl_nb * tl_bt);
+    tl_pg = (uint8_t)(tl_spb > 16u ? tl_spb / 2u : tl_spb);
+    tl_rm = tl_spb > 16u ? 3u : 4u;
+}
+static uint32_t tl_pos(void) { return clk_beat * 4u + clk_pos / (BEAT_U / 4u); }   /* the clock, in 1/16 */
+static void tl_clock(uint32_t s16)              /* the clock to that 1/16, as far into it as it is */
+{
+    clk_beat = s16 / 4u;
+    clk_pos = (s16 & 3u) * (BEAT_U / 4u) + clk_pos % (BEAT_U / 4u);
+}
 static void tl_ring_len(uint32_t bars)
 {
     uint32_t i;
     tl_r = (uint8_t)bars;
     for (i = 0; i < NTRK; i++) {
-        trk[i].p[P_SLEN] = (int16_t)(bars * TL_SPB);
+        trk[i].p[P_SLEN] = (int16_t)(bars * tl_spb);
         trk[i].p[P_SDIV] = 2;                   /* 1/16 */
     }
 }
@@ -338,7 +382,7 @@ UI_SMALL static void tl_load(uint32_t slot, uint32_t b, int32_t q)
     uint32_t i;
     for (i = 0; i < NTRK; i++)
         if (trk_has(i)) {                       /* (one the song does not have: its steps stay empty) */
-            tl_decode(&trk[i], slot * TL_SPB, b < TL_BARS ? tl.c[i][b] & TLC_H : 0u);
+            tl_decode(&trk[i], slot * tl_spb, b < TL_BARS ? tl.c[i][b] & TLC_H : 0u);
             trk[i].seq_active = 1;
         }
     tl_win[slot] = (uint16_t)(b < TL_BARS ? b : TL_NONE);
@@ -354,27 +398,28 @@ static uint32_t tl_next(uint32_t b)             /* the bar after b as it plays *
         return tl.lp_a;
     return b + 1u < TL_BARS ? b + 1u : TL_NONE;
 }
-/* lay the ring out so that bar b plays now; returns its quarter: the clock goes there (clk_beat = 4 x that) */
+/* lay the ring out so that bar b plays now; returns its place in it: the clock goes there (that many bars) */
 UI_SMALL static uint32_t tl_layout(uint32_t b)
 {
     uint32_t i, s0;
-    if (tl_in_loop(b) && tl.lp_n <= 4u) {
+    tl_sig_take();
+    if (tl_in_loop(b) && tl.lp_n <= tl_rm) {
         tl_short = 1;
         tl_ring_len(tl.lp_n);
         s0 = b - tl.lp_a;
         for (i = 0; i < tl_r; i++)
             tl_load(i, tl.lp_a + i, 0);
     } else {
-        uint32_t x = b;
+        uint32_t x = b, r = tl_rm;
         tl_short = 0;
-        tl_ring_len(4);
-        s0 = b & 3u;
-        for (i = 0; i < 3u; i++, x = tl_next(x))
-            tl_load((s0 + i) & 3u, x, (int32_t)(s0 + i));
+        tl_ring_len(r);
+        s0 = b % r;
+        for (i = 0; i + 1u < r; i++, x = tl_next(x))
+            tl_load((s0 + i) % r, x, (int32_t)(s0 + i));
         if (b)
-            tl_load((s0 + 3u) & 3u, b - 1u, (int32_t)s0 - 1);   /* (the bar before: it may be on the screen) */
+            tl_load((s0 + i) % r, b - 1u, (int32_t)s0 - 1);     /* (the bar before: it may be on the screen) */
         else
-            tl_load((s0 + 3u) & 3u, x, (int32_t)s0 + 3);
+            tl_load((s0 + i) % r, x, (int32_t)(s0 + i));
     }
     tl_q = (int32_t)s0;
     tl_bar = (uint16_t)b;
@@ -386,22 +431,22 @@ static void seq_stop(void);
 UI_SMALL static void tl_goto(uint32_t b)                 /* (ISR, on a bar line) go on from bar b, notes held go on */
 {
     uint32_t i, s0 = tl_layout(b);
-    clk_beat = s0 * 4u;
+    tl_clock(s0 * tl_spb);
     for (i = 0; i < NTRK; i++)
-        trk[i].seq_abs = s0 * TL_SPB - 1u;      /* (its first step is next; 0 - 1 is SEQ_NONE: the same) */
+        trk[i].seq_abs = s0 * tl_spb - 1u;      /* (its first step is next; 0 - 1 is SEQ_NONE: the same) */
 }
 static int tl_loaded(void) { return tl_win[0] != TL_NONE || tl_win[1] != TL_NONE; }
 /* step j of the ring starts a bar that does not follow the one before it in the ring: the loop goes round there. No note is
  * held over it into the map: in the song another bar comes before that one */
 UI_SMALL static int tl_seam(uint32_t j)
 {
-    uint32_t k = j / TL_SPB;
-    return !(j % TL_SPB) && tl_win[k % tl_r] != tl_win[(k + tl_r - 1u) % tl_r] + 1u;
+    uint32_t k = j / tl_spb;
+    return !(j % tl_spb) && tl_win[k % tl_r] != tl_win[(k + tl_r - 1u) % tl_r] + 1u;
 }
 /* audio ISR, once a block while playing, before the steps: the bar lines and the bars ahead */
 UI_SMALL static void tl_block(void)
 {
-    int32_t q = (int32_t)(clk_beat >> 2);
+    int32_t q = (int32_t)(tl_pos() / tl_spb), far = tl_rm - 2;   /* (far: the bars laid out ahead) */
     uint32_t b, slot;
     if (q != tl_q) {                            /* a new bar */
         uint32_t was = tl_bar;
@@ -417,7 +462,7 @@ UI_SMALL static void tl_block(void)
         }
         if (b <= was && song.rec)
             tl_take++;                          /* (each pass of a loop: its own undo step) */
-        if (tl_jump >= 0 || tl_remap || (!tl_short && tl_in_loop(b) && tl.lp_n <= 4u)) {
+        if (tl_jump >= 0 || tl_remap || (!tl_short && tl_in_loop(b) && tl.lp_n <= tl_rm)) {
             tl_goto(b);
             return;
         }
@@ -429,9 +474,11 @@ UI_SMALL static void tl_block(void)
     }
     if (tl_short)
         return;
-    slot = (uint32_t)(q + 2) & 3u;
-    if (tl_wq[slot] != q + 2 && ((tl_ok >> slot) & 1u))
-        tl_load(slot, tl_next(tl_next(tl_bar)), q + 2);
+    slot = (uint32_t)(q + far) % tl_r;
+    if (tl_wq[slot] != q + far && ((tl_ok >> slot) & 1u)) {
+        b = tl_next(tl_bar);
+        tl_load(slot, far > 1 ? tl_next(b) : b, q + far);
+    }
 }
 
 /* ---- main loop: the ring back into the map */
@@ -448,9 +495,11 @@ UI_SMALL static void tl_cell(uint32_t t, uint32_t b, uint32_t v)
 UI_SMALL static void tl_sync1(uint32_t slot, uint32_t t)
 {
     uint32_t b, n, c, h;
+    if (tl_sig_on != tl.add >> TL_SIG0)
+        return;                                 /* (the ring has the bars of the signature before: not the song's) */
     fm1_irq_off();
     b = tl_win[slot];
-    n = b < TL_BARS && trk_has(t) ? tl_encode(&trk[t], slot * TL_SPB, tl_enc) : 0u;
+    n = b < TL_BARS && trk_has(t) ? tl_encode(&trk[t], slot * tl_spb, tl_enc) : 0u;
     fm1_irq_on();
     if (b >= TL_BARS)
         return;
@@ -536,22 +585,23 @@ UI_SMALL static void tl_reload(void)            /* the map changed under the rin
     tl_calc_end();
     tl_gen++;
 }
-UI_SMALL static void tl_window(void)            /* stopped: the four bars round the cursor in the ring */
+UI_SMALL static void tl_window(void)            /* stopped: the bars round the cursor in the ring */
 {
-    uint32_t g = tl_cur & ~3u, s;
-    if (song.playing || transport_req || (!tl_short && tl_r == 4u && tl_win[0] == g && tl_win[1] == g + 1u && tl_win[2] == g + 2u &&
-                                          tl_win[3] == g + 3u))
+    uint32_t r = tl_rm, g = tl_cur - tl_cur % r, s, same = !tl_short && tl_r == r && tl_sig_on == tl.add >> TL_SIG0;
+    for (s = 0; s < r; s++)
+        same &= tl_win[s] == (g + s < TL_BARS ? g + s : TL_NONE);
+    if (song.playing || transport_req || same)
         return;
     tl_sync();
     fm1_irq_off();
     if (!song.playing) {
         tl_short = 0;
-        tl_ring_len(4);
-        for (s = 0; s < 4u; s++) {
+        tl_sig_take();
+        r = tl_rm;
+        g = tl_cur - tl_cur % r;
+        tl_ring_len(r);
+        for (s = 0; s < r; s++)
             tl_load(s, g + s, 0);
-            if (g + s >= TL_BARS)
-                tl_win[s] = TL_NONE;
-        }
     }
     fm1_irq_on();
 }
@@ -597,9 +647,9 @@ UI_SMALL static void tl_service(void)           /* once a frame */
         rr++;
     }
     if (song.playing && !tl_short)
-        for (s = 0; s < 4u; s++) {              /* a bar played (a beat ago: a note let go late may still change it) */
+        for (s = 0; s < tl_r; s++) {            /* a bar played (a beat ago: a note let go late may still change it) */
             int32_t d = tl_q - tl_wq[s];
-            if (!((tl_ok >> s) & 1u) && (d >= 2 || (d == 1 && (clk_beat & 3u)))) {
+            if (!((tl_ok >> s) & 1u) && (d >= 2 || (d == 1 && tl_pos() % tl_spb >= 4u))) {
                 int32_t q = tl_wq[s];
                 for (t = 0; t < NTRK; t++)
                     tl_sync1(s, t);
@@ -717,7 +767,7 @@ UI_SMALL static void tl_wipe(uint32_t t, uint32_t a, uint32_t e)
     for (; a < e && a < TL_BARS; a++)
         tl.c[t][a] = 0;
 }
-enum { TO_MOVE = 1, TO_LEN, TO_COPY };
+enum { TO_MOVE = 1, TO_LEN, TO_COPY, TO_SIG };
 UI_SMALL static int tl_knob(uint32_t op, int32_t s)          /* the cursor's clip: MOVE, LENGTH, COPIES. 0: no clip there */
 {
     uint32_t t = song.sel, a, e, n;
@@ -756,6 +806,83 @@ UI_SMALL static int tl_knob(uint32_t op, int32_t s)          /* the cursor's cli
     fm1_irq_on();
     tl_reload();
     return 1;
+}
+/* block h without its steps from n on, packed again into tl_enc: its length, 0 silence. *more: it had some */
+UI_SMALL static uint32_t tl_shorten(uint32_t h, uint32_t n, uint32_t *more)
+{
+    const uint8_t *b = tl_data(h), *p = tl_body(b), *from = p;
+    uint32_t i, k, nl = b[4] & 127u, x5 = n > 16u ? b[4] >> 7 : 0u, at = 5u + x5, any = 0;
+    memset(tl_enc, 0, 6);
+    for (i = 0, *more = 0; i < TL_SPBX; i++) {
+        uint32_t c = tl_code(b, i);
+        if (i == n)
+            from = p;
+        p += c == 2u ? tl_skip(p) : 0u;
+        if (i >= n) {
+            *more |= c;
+        } else if (c) {
+            tl_enc[i < 16u ? i >> 2 : 5u] |= (uint8_t)(c << (2u * (i & 3u)));
+            any = 1;
+        }
+    }
+    if (n >= TL_SPBX)
+        from = p;
+    k = (uint32_t)(from - tl_body(b));
+    memcpy(&tl_enc[at], tl_body(b), k);
+    at += k;
+    for (i = 0; i < nl; i++, p += 4) {
+        if (p[0] >= n) {
+            *more = 1;
+            continue;
+        }
+        memcpy(&tl_enc[at], p, 4);
+        at += 4u;
+        tl_enc[4]++;
+        any = 1;
+    }
+    tl_enc[4] |= (uint8_t)(x5 << 7);
+    return any ? at : 0u;
+}
+/* another time signature, s rows on in TL_SIGS: the bars stay where they are, each with more or fewer steps. What does not
+ * fit in a shorter bar goes (UNDO has it). Playing: from the next bar line */
+UI_SMALL static void tl_sig_turn(int32_t s)
+{
+    uint32_t h, t, b, n, more, g;
+    int32_t v, was = (int32_t)tl_sig(tl.add);
+    if (was + s < 0 || was + s >= (int32_t)TL_NSIG)
+        return;
+    v = tl_turn(TO_SIG, s), was = (int32_t)tl_sig(tl_base()->add);
+    v = clamp(was + v, 0, (int32_t)TL_NSIG - 1) - was;
+    tl_op_n = v;
+    g = (uint32_t)(was + v);
+    n = TL_SIGS[g][0] * 16u / TL_SIGS[g][1];
+    for (h = 1; h < TL_HND; h++) {
+        uint32_t to = 0, len, any = 0;
+        for (t = 0; t < NTRK; t++)
+            for (b = 0; b < TL_BARS; b++)
+                any |= (tl.c[t][b] & TLC_H) == h;
+        if (!any || !tl_h_ok(h))
+            continue;
+        len = tl_shorten(h, n, &more);
+        if (!more || (len && !(to = tl_store(tl_enc, len))))
+            continue;                               /* (no room: it stays whole, the ring plays what fits) */
+        for (t = 0; t < NTRK; t++)
+            for (b = 0; b < TL_BARS; b++)
+                if ((tl.c[t][b] & TLC_H) == h)
+                    tl_cell(t, b, (tl.c[t][b] & ~TLC_H) | to);
+    }
+    fm1_irq_off();
+    tl.add = (uint8_t)(TL_ADD(tl.add) | ((g + TL_NSIG - 2u) & 7u) << TL_SIG0);
+    if (song.playing)
+        tl_remap = 1;
+    fm1_irq_on();
+    tl_reload();
+}
+static uint32_t tl_sig_spb(void) { const uint8_t *g = TL_SIGS[tl_sig(tl.add)]; return g[0] * 16u / g[1]; }   /* the song's (the ring's may be the one before) */
+UI_SMALL static void tl_sig_str(char *b)            /* "4/4" */
+{
+    const uint8_t *g = TL_SIGS[tl_sig(tl.add)];
+    b[0] = (char)('0' + g[0]), b[1] = '/', b[2] = (char)('0' + g[1]), b[3] = 0;
 }
 UI_SMALL static int tl_copy(void)
 {
@@ -994,7 +1121,8 @@ UI_SMALL static void tl_blank(void)             /* an empty song, no undo (power
     undo.valid = undo.undone = 0;
     for (i = 0; i < 4u; i++)
         tl_win[i] = TL_NONE;
-    tl_ring_len(4);
+    tl_sig_take();
+    tl_ring_len(tl_rm);
     fm1_irq_on();
     tl_cur = 0;
     tl_end = 0;
@@ -1008,25 +1136,19 @@ UI_SMALL static int tl_blocks_ok(const uint32_t *hp, uint32_t words)   /* every 
     while (r < words) {
         uint32_t h = hp[r] & 0xFFFFu, n = hp[r] >> 16;
         const uint8_t *p = (const uint8_t *)&hp[r + 1u];
-        uint32_t i, k, at = 5;
+        uint32_t i, at;
         if (!h || h >= TL_HND || (tl_seen[h >> 5] >> (h & 31u)) & 1u || n < 5u || n > TL_ENC_MAX || r + 1u + (n + 3u) / 4u > words)
             return 0;
         tl_seen[h >> 5] |= 1u << (h & 31u);
-        for (i = 0; i < TL_SPB; i++) {
-            uint32_t c = (tl_codes(p) >> (2u * i)) & 3u;
-            if (c == 3u)
+        at = 5u + (p[4] >> 7);
+        for (i = 0; i < TL_SPBX; i++) {
+            uint32_t c = at > n ? 3u : tl_code(p, i);
+            if (c == 3u || (c == 2u && at + 2u > n))
                 return 0;
-            if (c == 2u) {
-                uint32_t m;
-                if (at + 2u > n)
-                    return 0;
-                m = p[at] | (uint32_t)p[at + 1u] << 8;
-                at += 2u;
-                for (k = 0; k < 12u; k++)
-                    at += (m >> k) & 1u;
-            }
+            if (c == 2u)
+                at += tl_skip(p + at);
         }
-        if (p[4] > TL_SPB || at + 4u * p[4] != n)
+        if ((p[4] & 127u) > TL_SPB || at + 4u * (p[4] & 127u) != n)
             return 0;
         r += 1u + (n + 3u) / 4u;
     }

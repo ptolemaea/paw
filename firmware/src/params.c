@@ -107,7 +107,11 @@ static const param_desc_t TP[P_COUNT] = {
     [P_SLEN] = PD("LEN", F_STEPS, 1, NSTEP, 16),
     [P_SDIV] = PE("DIV", N_SDIV, 2),
     [P_SSWING] = PD("SWG", F_SWING, 0, 100, 0),
+#if SLOOP_TIMELINE
+    [P_SGATE] = PD("GATE", F_PCT, 1, 127, 96),   /* (a take sounds as long as it was played; 64: a tap came back half as long) */
+#else
     [P_SGATE] = PD("GATE", F_PCT, 1, 127, 64),
+#endif
     [P_DIST] = PD("DST", F_PCT, 0, 127, 0),
     [P_CHOR] = PD("CHO", F_PCT, 0, 127, 0),
     [P_DLY] = PD("DLY", F_PCT, 0, 127, 0),

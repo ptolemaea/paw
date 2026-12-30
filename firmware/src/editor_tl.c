@@ -52,7 +52,7 @@ UI_SMALL static void ed_tl_state(void)
          (tl_full != 0) << 5);
     ed_v(tl_cur);
     ed_v(tl_bar);
-    ed_b((clk_beat & 3u) * 4u + clk_pos / (BEAT_U / 4u));
+    ed_b(tl_pos() % tl_spb);
     ed_v(tl_end);
     ed_u21(tl_gen);
     ed_b(TC(song.sel));

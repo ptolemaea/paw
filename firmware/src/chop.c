@@ -44,7 +44,7 @@ static uint8_t chop_v;                              /* the one made last */
  * same again for the same knobs. Four bars, then round; the last ones busier */
 UI_SMALL static void chop_make(uint32_t v)
 {
-    uint32_t t = song.sel, bars = chop_of(TSEL), a, e, b, n, prev = 0, seed = v * 40503u + 77u, i;
+    uint32_t t = song.sel, bars = chop_of(TSEL), a, e, b, n, prev = 0, seed = v * 40503u + 77u, i, spb = tl_sig_spb(), x5 = spb > 16u;
     if (song.rec) {
         ui_message("STOP REC FIRST");
         return;
@@ -55,10 +55,14 @@ UI_SMALL static void chop_make(uint32_t v)
             ;
     n = e - a < 4u ? e - a : 4u;
     for (b = 0; b < n; b++) {
-        uint32_t codes = 0x55555555u, h;   /* (ties: a slice rings on to the next) */
-        uint8_t *o = tl_enc + 5;
-        for (i = 0; i < 16u; i += bars) {
-            uint32_t s = ((b % bars) * 16u + i) / bars, r = 0, k, at = i;
+        uint32_t h;
+        uint8_t *o = tl_enc + 5u + x5;
+        memset(tl_enc, 0, 6);
+        for (i = 0; i < spb; i++)                   /* (ties: a slice rings on to the next) */
+            tl_enc[i < 16u ? i >> 2 : 5u] |= (uint8_t)(1u << (2u * (i & 3u)));
+        tl_enc[4] = (uint8_t)(x5 << 7);
+        for (i = 0; i < spb; i += bars) {           /* (a bar that is not 4/4: the break goes on over the bar line) */
+            uint32_t s = ((b % bars) * spb + i) % (16u * bars) / bars, r = 0, k, at = i;
             uint32_t busy = 2u + (b == n - 1u && i >= 8u) * 2u;
             if (v) {
                 if (chop_rnd(&seed) % 200u < chop_k[0] * (s & 7u ? busy : 1u)) {
@@ -72,7 +76,7 @@ UI_SMALL static void chop_make(uint32_t v)
                     r = 1u + (chop_rnd(&seed) & 1u);
             }
             do {                                    /* a roll: each 1/16 of the slice again, twice or three times */
-                codes += 1u << (2u * at);
+                tl_enc[at < 16u ? at >> 2 : 5u] += (uint8_t)(1u << (2u * (at & 3u)));
                 *o++ = 0x11u;                       /* (a note, how many: tl_encode's bytes) */
                 *o++ = r ? 2u : 0u;
                 *o++ = (uint8_t)(CHOP_N0 + s);
@@ -81,9 +85,6 @@ UI_SMALL static void chop_make(uint32_t v)
                     *o++ = (uint8_t)r;
             } while (r && ++at < i + bars);
         }
-        for (i = 0; i < 4u; i++)
-            tl_enc[i] = (uint8_t)(codes >> (8u * i));
-        tl_enc[4] = 0;
         h = tl_store(tl_enc, (uint32_t)(o - tl_enc));
         if (!h)
             tl_full = 1;

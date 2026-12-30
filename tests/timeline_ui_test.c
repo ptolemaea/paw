@@ -169,7 +169,7 @@ int main(int argc, char **argv)
             if (r == 99 && !RN(4)) { fm1_in.buttons = 0; ui.menu = 0; }
             if ((fm1_in.buttons & (BT(B_OCTDN) | BT(B_OCTUP))) == (BT(B_OCTDN) | BT(B_OCTUP))) fm1_in.buttons = 0;
             if (ui.menu && mi_sec(ui.menu_sel) == MS_SYSTEM) ui.menu = 0;
-            frame(); if (!(n % 50)) { uint32_t q, z; ok = tl_blocks_ok(tl_heap, tl_top) && tl_cells_ok(tl.c[0], NTRK * TL_BARS) && trk_on == (TRK_BASE | (uint32_t)tl.add << 3) && trk_has(song.sel) && trk[0].p[P_SDIV] == 2 && trk_len(&trk[0]) == tl_r * 16u && trk_len(&trk[6]) == tl_r * 16u; mx = trk_count() > mx ? trk_count() : mx;
+            frame(); if (!(n % 50)) { uint32_t q, z; ok = tl_blocks_ok(tl_heap, tl_top) && tl_cells_ok(tl.c[0], NTRK * TL_BARS) && trk_on == (TRK_BASE | (uint32_t)TL_ADD(tl.add) << 3) && trk_has(song.sel) && trk[0].p[P_SDIV] == 2 && trk_len(&trk[0]) == tl_r * tl_spb && trk_len(&trk[6]) == tl_r * tl_spb; mx = trk_count() > mx ? trk_count() : mx;
                 for (q = 3; q < NPART; q++) if (!trk_has(q)) for (z = 0; z < TL_BARS; z++) ok &= !tl.c[q][z];   /* (a track that is not there has no clips) */ } }
         printf("timeline ui: (up to %u tracks)\n", mx); check(mx > 5, "added tracks were in it");
         fm1_in.notes = fm1_in.buttons = 0; if (song.playing) transport_req = 2; frames(5); check(ok, "random use of every button, key and knob"); }

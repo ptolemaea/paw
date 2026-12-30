@@ -124,7 +124,7 @@ UI_SMALL static void tl_snd_ok(uint32_t k, uint32_t engine, uint32_t preset)
  * when its map has them (*m is overwritten by them: both pass through proj_tmp) */
 UI_SMALL static void tl_take_song(const tl_meta_t *m, uint32_t words, uint32_t k, uint32_t mcrc)
 {
-    uint32_t add = m->s.add & ((1u << TL_NADD) - 1u), sel = m->sel;
+    uint32_t add = TL_ADD(m->s.add), sel = m->sel;
     uint32_t i;
     project_t *p = &autosave_buf;
     memset(p, 0, sizeof *p);
@@ -143,6 +143,7 @@ UI_SMALL static void tl_take_song(const tl_meta_t *m, uint32_t words, uint32_t k
         memcpy(tl.c[TW(i)], m->s.c[i], sizeof m->s.c[i]);
     memcpy(tl.mk, m->s.mk, sizeof tl.mk);
     tl.lp_on = m->s.lp_on, tl.lp_a = m->s.lp_a, tl.lp_n = m->s.lp_n;
+    tl.add = (uint8_t)(m->s.add & (7u << TL_SIG0));      /* (the time signature; the added tracks: below) */
     fm1_irq_on();
     for (i = 0; i < 3u; i++)
         tl_snd_ok(i, p->t[i].engine, p->t[i].preset);
@@ -167,8 +168,16 @@ UI_SMALL static void tl_take_song(const tl_meta_t *m, uint32_t words, uint32_t k
 #endif
     (void)k, (void)mcrc, (void)add;
     song.sel = sel < NTRK && trk_has(TW(sel)) ? (uint8_t)TW(sel) : 0u;
+    for (i = 0; i < NPART; i++) {                   /* a track without notes from before 1.4: the new GATE */
+        uint32_t b = 0;
+        while (b < TL_BARS && !(tl.c[i][b] & TLC_H))
+            b++;
+        if (b == TL_BARS && trk[i].p[P_SGATE] == 64)
+            trk[i].p[P_SGATE] = 96;
+    }
     tl_index(words);
-    tl_ring_len(4);
+    tl_sig_take();
+    tl_ring_len(tl_rm);
     tl_service();
     sync_reload = 1;
     ui.force = 1;
@@ -190,11 +199,11 @@ UI_SMALL static int tlf_read(uint32_t k, uint32_t words, uint32_t mcrc, uint32_t
     if (words && st_read(TLF_BASE(k) + 0x1000u, tl_heap, words * 4u))
         return 0;
     return st_crc32(tl_heap, words * 4u) == dcrc && tl_song_ok(&m->s, tl_heap, words) &&
-           (!strict || !m->s.add || tlx_read(k, mcrc, (tl_ext_t *)(void *)&autosave_buf) >= 0);
+           (!strict || !TL_ADD(m->s.add) || tlx_read(k, mcrc, (tl_ext_t *)(void *)&autosave_buf) >= 0);
 }
 UI_SMALL static uint32_t tl_ext_crc(void)          /* the added tracks as they are now (through proj_tmp), 0: none */
 {
-    if (!tl.add)
+    if (!TL_ADD(tl.add))
         return 0;
     tl_ext_fill((tl_ext_t *)(void *)&proj_tmp);
     return st_crc32(&proj_tmp, TLX_META);
@@ -275,7 +284,7 @@ UI_SMALL static int tl_save(void)                  /* main loop, stopped. 0 kept
         return rc;
     mcrc = st_crc32(m, TLF_META);
     xcrc = tl_ext_crc();                           /* (m is gone) */
-    if (tl.add && ((rc = st_erase(TLX_BASE(k))) != 0 || (rc = tlf_prog(TLX_BASE(k) + 256u, m, TLX_META)) != 0 || (rc = tlx_head(k, mcrc, xcrc)) != 0))
+    if (TL_ADD(tl.add) && ((rc = st_erase(TLX_BASE(k))) != 0 || (rc = tlf_prog(TLX_BASE(k) + 256u, m, TLX_META)) != 0 || (rc = tlx_head(k, mcrc, xcrc)) != 0))
         return rc;
     if ((rc = tlf_commit(k, words, mcrc, st_crc32(tl_heap, words * 4u))) == 0)
         tl_saved_xcrc = xcrc;
@@ -380,7 +389,8 @@ UI_SMALL static int tl_import(void)
     }
     song.sel = (uint8_t)(q->sel < NTRK0 ? TW(q->sel) : 0u);
     tl_trim();
-    tl_ring_len(4);
+    tl_sig_take();
+    tl_ring_len(tl_rm);
     tl_reload();
     return tl_end != 0;
 }
@@ -399,7 +409,8 @@ UI_SMALL static void autosave_resume(void)         /* power-on */
     for (i = 0; i < NPART; i++)
         if (trk_has(i) && eng_take(&trk[i], trk[i].eng_req))
             trk[i].engine = trk[i].eng_req;        /* (nothing sounds yet: no fade) */
-    tl_ring_len(4);
+    tl_sig_take();
+    tl_ring_len(tl_rm);
     tl_service();
 }
 static uint32_t autosave_ms, autosave_checked;

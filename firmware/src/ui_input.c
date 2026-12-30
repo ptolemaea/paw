@@ -55,7 +55,11 @@ UI_SMALL static int led_play(void)                 /* PLAY, as the Lights page h
     uint32_t lat = HALF_FRAMES * 3u / 2u * (uint32_t)song.g[G_BPM];
     switch (ledc.play) {
     case 0: return play_led();
+#if SLOOP_TIMELINE
+    case 1: (void)lat; return play_led() && tl_pos() % tl_spb < 4u;
+#else
     case 1: return play_led() && !((clk_pos >= lat ? clk_beat : clk_beat - 1u) & 3u);
+#endif
     case 2: return song.playing != 0;
     default: return 0;
     }
@@ -141,7 +145,7 @@ UI_SMALL static uint32_t keys_lit(void)
     case LY_STEP: {                                /* the steps that play; the playhead blinks */
         uint32_t len = trk_len(t);
         for (i = 0; i < 16u; i++) {
-            uint32_t idx = ui.step_page * 16u + i, on;
+            uint32_t idx = step_at(ui.step_page, i), on;
             if (idx >= len)
                 continue;
             on = is_drum(t) ? dstep_has(&t->dstep[idx], pen_lane) : step_on(&t->step[idx]);
@@ -179,9 +183,9 @@ UI_SMALL static uint32_t keys_lit(void)
         break;
     }
     if (kb_grid) {                                 /* the DRUMS grid page: the sound's steps of this page */
-        uint32_t len = trk_len(TDRUM), b0 = drum_cursor / 16u * 16u;
+        uint32_t len = trk_len(TDRUM), b0 = drum_cursor / STEP_PG;
         for (i = 0; i < 16u; i++) {
-            uint32_t idx = b0 + i, on;
+            uint32_t idx = step_at(b0, i), on;
             if (idx >= len)
                 continue;
             on = dstep_has(&TDRUM->dstep[idx], drum_lane);
@@ -1073,7 +1077,7 @@ UI_SMALL static int layers_input(uint32_t note_edges, uint32_t *pressed, uint32_
         used[held] = 1;
     if (ui.layer == LY_PLAY && (used[held] || now - t0[held] >= SHOW_MS)) {
         ui.layer = (uint8_t)held;                         /* show it (not for a quick tap) */
-        if (held == LY_STEP && (uint32_t)ui.step_page * 16u >= trk_len(TSEL))
+        if (held == LY_STEP && (uint32_t)ui.step_page * STEP_PG >= trk_len(TSEL))
             ui.step_page = 0;
     }
     {   /* FX + OCT- / OCT+, held (2.6, after Felucca 1.5.1): REV THROW / ECHO THROW (fx.c); with punch-ins too */
@@ -1104,7 +1108,7 @@ UI_SMALL static int layers_input(uint32_t note_edges, uint32_t *pressed, uint32_
                                                            * condition go, OCT+ its fill condition (normal, fill only, no fill) */
         uint32_t ob = 1u << panel.btn[B_OCTDN], pb = 1u << panel.btn[B_OCTUP];
         static uint32_t prev;
-        uint32_t b = fm1_in.buttons & (ob | pb), press = b & ~prev, pages = (trk_len(TSEL) + 15u) / 16u;
+        uint32_t b = fm1_in.buttons & (ob | pb), press = b & ~prev, pages = (trk_len(TSEL) + STEP_PG - 1u) / STEP_PG;
         prev = b;
         if (press) {
             used[held] = 1;
