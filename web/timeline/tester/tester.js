@@ -220,10 +220,16 @@ async function listen() {
   if (!d) throw new Error("The FM-1 is not in this computer's list of sound inputs.");
   HEAR.stream = await M.getUserMedia({ audio: { deviceId: { exact: d.deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: 44100 } } });
   HEAR.ctx = new AudioContext({ sampleRate: 44100 }); await HEAR.ctx.resume();
-  await HEAR.ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([CAP], { type: "text/javascript" })));
-  const node = new AudioWorkletNode(HEAR.ctx, "cap", { channelCount: 2, channelCountMode: "explicit" }), quiet = HEAR.ctx.createGain(), ear = new Ear(HEAR.ctx.sampleRate);
-  quiet.gain.value = 0; node.port.onmessage = (e) => ear.feed(e.data);
-  HEAR.ctx.createMediaStreamSource(HEAR.stream).connect(node).connect(quiet).connect(HEAR.ctx.destination);
+  const quiet = HEAR.ctx.createGain(), ear = new Ear(HEAR.ctx.sampleRate); quiet.gain.value = 0;
+  let node;
+  try {                                               /* (a data: address: a page opened from disk can't load a blob: there) */
+    await HEAR.ctx.audioWorklet.addModule("data:text/javascript," + encodeURIComponent(CAP));
+    node = new AudioWorkletNode(HEAR.ctx, "cap", { channelCount: 2, channelCountMode: "explicit" }); node.port.onmessage = (e) => ear.feed(e.data);
+  } catch (x) {
+    node = HEAR.ctx.createScriptProcessor(4096, 2, 2);
+    node.onaudioprocess = (e) => { const l = e.inputBuffer.getChannelData(0), r = e.inputBuffer.getChannelData(1), o = new Float32Array(l.length * 2); for (let i = 0; i < l.length; i++) { o[2 * i] = l[i]; o[2 * i + 1] = r[i]; } ear.feed(o); };
+  }
+  HEAR.node = node; HEAR.ctx.createMediaStreamSource(HEAR.stream).connect(node).connect(quiet).connect(HEAR.ctx.destination);
   HEAR.stream.getTracks()[0].addEventListener("ended", () => { deaf(); $("earsay").textContent = "The FM-1 stopped sending sound, as it does when it is switched off. Press the button to listen again."; $("ear").hidden = false; });
   HEAR.ear = ear; HEAR.name = d.label;
 }

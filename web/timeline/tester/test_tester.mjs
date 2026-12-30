@@ -27,20 +27,20 @@ const flush = setInterval(() => { if (midi.length && page) { const m = midi; mid
 const raw = (b) => { if (!host) return; const h = Buffer.alloc(2); h.writeUInt16LE(b.length); host.stdin.write(Buffer.concat([h, b])); };
 const ctl = (op, a, b) => raw(Buffer.from([3, op, a, b])), off = () => new Promise((r) => { const h = host; host = null; h.on("exit", r); h.stdin.end(); });
 const srv = http.createServer((q, r) => {
-  if (q.url === "/audio") { r.setHeader("content-type", "application/octet-stream"); aud = r; r.on("close", () => { if (aud === r) aud = null; }); r.flushHeaders(); return; }
+  if (q.url === "/audio") { r.setHeader("content-type", "application/octet-stream"); r.setHeader("access-control-allow-origin", "*"); aud = r; r.on("close", () => { if (aud === r) aud = null; }); r.flushHeaders(); return; }
   r.setHeader("content-type", "text/html"); r.end(fs.readFileSync(PAGE)); }).listen(0);
 await new Promise((r) => srv.on("listening", r));
 const browser = await pw.chromium.launch({ args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"] });
 const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 }, acceptDownloads: true }); page = await ctx.newPage();
 const errs = []; page.on("pageerror", (e) => errs.push(e.message)); page.on("console", (m) => { if (m.type() === "warning" || m.type() === "error") console.log("   [page]", m.text().slice(0, 300)); }); page.on("dialog", (d) => d.accept()); page.on("download", (d) => d.saveAs(path.join(out, d.suggestedFilename().replace(/ \d{4}-.*(\.\w+)$/, "$1"))));
 await page.exposeFunction("__out", (at, b) => { if (b[0] === 0xF0) raw(Buffer.from(b)); else { const m = Buffer.alloc(12); m[0] = 2; m.writeDoubleLE(at, 1); m.set(b.slice(0, 3), 9); raw(m); } });
-await page.addInitScript(() => {
+await page.addInitScript((AUDIO) => {
   const acc = { inputs: new Map(), outputs: new Map(), onstatechange: null }; let k = 0, inp = null, o = null;
   window.__plug = (on) => {
     if (on) { k++; inp = { id: "i" + k, name: "Felucca", type: "input", state: "connected", onmidimessage: null, open: async () => inp }; o = { id: "o" + k, name: "Felucca", type: "output", state: "connected", send: (d, t) => { window.__out(performance.timeOrigin + (t || performance.now()), [...d]); } }; acc.inputs = new Map([[inp.id, inp]]); acc.outputs = new Map([[o.id, o]]); }
     else if (inp) { inp.state = o.state = "disconnected"; acc.inputs = new Map(); acc.outputs = new Map(); acc.onstatechange && acc.onstatechange({ port: inp }); }
   };
-  window.__plug(true);
+  window.__plug(true); window.__audio = AUDIO;
   window.__in = (l) => { for (const [at, d] of l) if (inp && inp.onmidimessage) inp.onmidimessage({ data: Uint8Array.from(d), timeStamp: at ? at - performance.timeOrigin : performance.now() }); };
   Object.defineProperty(navigator, "requestMIDIAccess", { configurable: true, value: async () => acc });
   /* its sound: the stream of /audio, played into a MediaStream */
@@ -50,13 +50,13 @@ await page.addInitScript(() => {
       if (!q.audio.deviceId) return dst.stream;
       const code = `class P extends AudioWorkletProcessor { constructor() { super(); this.q = []; this.p = 0; this.n = 0; this.go = 0; this.port.onmessage = (e) => { this.q.push(e.data); this.n += e.data.length / 2; if (this.n > 8820) this.go = 1; }; }
         process(_, o) { const l = o[0][0], r = o[0][1]; for (let i = 0; this.go && i < l.length; i++) { if (!this.q.length) break; const b = this.q[0]; l[i] = b[this.p++] / 32768; r[i] = b[this.p++] / 32768; this.n--; if (this.p >= b.length) { this.q.shift(); this.p = 0; } } return true; } } registerProcessor("p", P);`;
-      await c.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+      await c.audioWorklet.addModule("data:text/javascript," + encodeURIComponent(code));
       const n = new AudioWorkletNode(c, "p", { numberOfInputs: 0, outputChannelCount: [2] }); n.connect(dst);
-      (async () => { const rd = (await fetch("/audio")).body.getReader(); let left = new Uint8Array(0); for (;;) { const { value, done } = await rd.read(); if (done) return; const a = new Uint8Array(left.length + value.length); a.set(left); a.set(value, left.length); const m = a.length & ~3; if (m) n.port.postMessage(new Int16Array(a.slice(0, m).buffer)); left = a.slice(m); } })();
+      (async () => { const rd = (await fetch(window.__audio)).body.getReader(); let left = new Uint8Array(0); for (;;) { const { value, done } = await rd.read(); if (done) return; const a = new Uint8Array(left.length + value.length); a.set(left); a.set(value, left.length); const m = a.length & ~3; if (m) n.port.postMessage(new Int16Array(a.slice(0, m).buffer)); left = a.slice(m); } })();
       return dst.stream; } };
   Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: md });
-});
-boot(); await page.goto(`http://127.0.0.1:${srv.address().port}/`); await page.waitForTimeout(300); await page.screenshot({ path: path.join(out, "1-start.png") });
+}, `http://127.0.0.1:${srv.address().port}/audio`);
+boot(); await page.goto(process.env.DISK ? "file://" + path.resolve(PAGE) : `http://127.0.0.1:${srv.address().port}/`); await page.waitForTimeout(300); await page.screenshot({ path: path.join(out, "1-start.png") });
 await page.click("#connect"); for (let k = 0; k < 60 && await page.evaluate(() => document.getElementById("setup").hidden); k++) { if (k % 8 === 7) console.log("   ..", await page.textContent("#say"), errs); if (k === 40) process.exit(2); await page.waitForTimeout(250); } console.log("  ", await page.textContent("#say"));
 if (EAR) { await page.click("#ear"); await page.waitForFunction(() => document.getElementById("ear").hidden, null, { timeout: 8000 }); }
 await page.screenshot({ path: path.join(out, "2-ready.png"), fullPage: true });
