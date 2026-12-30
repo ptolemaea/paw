@@ -388,6 +388,16 @@ UI_SMALL static void tl_load(uint32_t slot, uint32_t b, int32_t q)
     tl_win[slot] = (uint16_t)(b < TL_BARS ? b : TL_NONE);
     tl_wq[slot] = q;
     tl_ok &= (uint8_t)~(1u << slot);
+    for (i = 0; i < NTRK; i++)                  /* no tail of a note from before the clip */
+        if (trk_has(i) && !is_drum(&trk[i]) && b < TL_BARS && (tl.c[i][b] & TLC_H)) {
+            uint32_t at = slot * tl_spb, k, head = !b || (tl.c[i][b] & TLC_ST) || !(tl.c[i][b - 1u] & TLC_IN);
+            carry_t c;
+            if (!head && tl_seam(at))
+                continue;                       /* (the bar before is not in the ring) */
+            c.n = head ? 0u : (uint8_t)chain_notes(&trk[i], at, c.on);
+            for (k = 0; k < tl_spb; k++)
+                step_tidy(&trk[i].step[at + k], &c);
+        }
 }
 static int tl_in_loop(uint32_t b) { return tl.lp_on && b >= tl.lp_a && b < (uint32_t)tl.lp_a + tl.lp_n; }
 static uint32_t tl_next(uint32_t b)             /* the bar after b as it plays */

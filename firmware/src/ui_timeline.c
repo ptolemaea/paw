@@ -151,6 +151,21 @@ UI_SMALL static void tl_ruler(void)
     cv_blit(0, TL_RY);
 }
 typedef struct { uint8_t lo, hi; } tl_rng_t;
+/* the notes sounding, hd (how many, then they), on to the packed step at *p. A note that goes on from nothing (a clip that starts
+ * in the middle of it) is not heard: it is not there */
+UI_SMALL static void tl_step_on(const uint8_t **p, int drum, uint8_t *hd)
+{
+    uint8_t o[16];
+    uint32_t n = tl_peek(p, drum, o), i, j, k = 0, was = hd[0];
+    for (i = 0; i < n; i++) {
+        for (j = 1; j <= was && (hd[j] & 127u) != o[i]; j++)
+            ;
+        if (o[i] > 127u || j <= was)
+            o[k++] = o[i];
+    }
+    memcpy(hd + 1, o, k);
+    hd[0] = (uint8_t)k;
+}
 /* what a packed bar holds as marks: x a step, y its pitch in the lane's range. hd: the notes sounding, how many first; they
  * go on into the next bar's ties */
 UI_SMALL static void tl_bar_notes(uint32_t t, uint32_t b, uint32_t h, int32_t x0, int32_t y, uint32_t span, const tl_rng_t *r, uint16_t c,
@@ -165,7 +180,7 @@ UI_SMALL static void tl_bar_notes(uint32_t t, uint32_t b, uint32_t h, int32_t x0
         int32_t x = tl_x((int32_t)(b * tl_spb + i), span) - x0, w = tl_x((int32_t)(b * tl_spb + i) + 1, span) - x0 - x;
         uint32_t codes = tl_code(q, i);
         if (codes & 2u)
-            hd[0] = (uint8_t)tl_peek(&p, (int)drum, hd + 1);
+            tl_step_on(&p, (int)drum, hd);
         else if (drum || !(codes & 1u))
             hd[0] = 0;
         for (j = 1; j <= hd[0]; j++) {
@@ -208,18 +223,24 @@ UI_SMALL static void tl_range(uint32_t t, uint32_t span, tl_rng_t *r)   /* the p
     for (b = tl_view; b < tl_view + span && b < TL_BARS; b++) {
         uint32_t h = tl.c[t][b] & TLC_H;
         const uint8_t *p, *q;
-        if (!tl_h_ok(h))
+        if ((tl.c[t][b] & (TLC_IN | TLC_ST)) != TLC_IN)
+            hd[0] = 0;                              /* (another clip) */
+        if (!tl_h_ok(h)) {
+            hd[0] = 0;
             continue;
+        }
         p = tl_body(q = tl_data(h));
         for (i = 0; i < tl_spb; i++) {
-            if (tl_code(q, i) == 2u)
-                hd[0] = (uint8_t)tl_peek(&p, 0, hd + 1);
+            uint32_t c = tl_code(q, i);
+            if (c == 2u)
+                tl_step_on(&p, 0, hd);
+            else if (!c)
+                hd[0] = 0;
             for (j = 1; j <= hd[0]; j++) {
                 uint32_t n = hd[j] & 127u;
                 if (n < lo) lo = n;
                 if (n > hi) hi = n;
             }
-            hd[0] = 0;
         }
     }
     if (hi < lo)

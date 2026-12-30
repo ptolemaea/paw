@@ -65,6 +65,7 @@ const TLB = {
       for (let k = 0; k < Math.min(4, B[4]); k++) {
         const held = (B[6] >> (3 + k)) & 1 ? on.find((n) => n.note === B[k] && !next.includes(n)) : null;
         if (held) { held.len = at - held.at + 1; next.push(held); continue; }
+        if ((B[6] >> (3 + k)) & 1) continue;           /* (the tail of a note from before the clip: not heard) */
         const n = { at, len: 1, note: B[k], lvl: (B[8] >> (2 * k)) & 3, rat: (B[9] >> (2 * k)) & 3, vel: B[7], acc: B[6] & 1, slide: (B[6] >> 1) & 1, leg: B[6] >> 7 };
         out.push(n);
         next.push(n);

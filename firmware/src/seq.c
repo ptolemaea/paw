@@ -1136,32 +1136,40 @@ UI_SMALL static void rec_release(track_t *t, uint32_t note)
 }
 
 #if SLOOP_TIMELINE
-/* a take over long notes can cut one in the middle: what is left of it after the cut goes on from nothing, and would start
- * there as a note nobody played. Those go (after a bar that is not the one before in the song: nobody knows, they stay) */
-UI_SMALL static void rec_tidy(track_t *t)
+/* a note that is cut (a take over its middle, a clip split inside it) leaves a tail that goes on from nothing, and would
+ * start there as a note nobody played. step_tidy: such notes out of step s; on: what sounds up to it, n notes (0xFF: not
+ * known, all may stay), then up to the next one */
+typedef struct { uint8_t n, on[4]; } carry_t;
+UI_SMALL static void step_tidy(step_t *s, carry_t *c)
 {
-    uint32_t i, k, n, m = 0, known = 0, len = trk_len(t);
-    uint8_t on[4], cut[4];
+    uint8_t cut[4];
+    uint32_t k, n = 0;
+    if (s->time == ST_TIE) {
+        if (!c->n)
+            s->time = ST_REST;
+        return;
+    }
+    if (sp_on(s)) {
+        for (k = 0; k < s->n && k < 4u; k++)
+            if (c->n != 0xFFu && (s->flags & SF_CONT(k)) && !span_in(c->on, c->n, s->note[k]))
+                cut[n++] = s->note[k];
+        span_drop(s, cut, n);
+        if (c->n == 1u && s->note[0] == c->on[0])
+            s->flags &= (uint8_t)~SF_LEG;       /* (legato from itself, the note between overdubbed: struck again) */
+    }
+    memcpy(c->on, s->note, 4);
+    c->n = sp_on(s) ? s->n : 0u;
+}
+UI_SMALL static void rec_tidy(track_t *t)       /* a take's track, no key down */
+{
+    uint32_t i, len = trk_len(t);
+    carry_t c = {0xFF, {0, 0, 0, 0}};
     if (is_drum(t) || t->rh_n)
         return;
     for (i = 0; i < 2u * len; i++) {
-        step_t *s = &t->step[i % len];
         if (tl_seam(i % len))
-            known = 0;
-        if (s->time == ST_TIE) {
-            if (known && !m)
-                s->time = ST_REST;
-            continue;
-        }
-        if (sp_on(s)) {
-            for (k = n = 0; k < s->n && k < 4u; k++)
-                if (known && (s->flags & SF_CONT(k)) && !span_in(on, m, s->note[k]))
-                    cut[n++] = s->note[k];
-            span_drop(s, cut, n);
-        }
-        memcpy(on, s->note, 4);
-        m = sp_on(s) ? s->n : 0u;
-        known = 1;
+            c.n = 0xFF;                         /* (after a bar that is not the one before in the song: nobody knows) */
+        step_tidy(&t->step[i % len], &c);
     }
 }
 #endif
