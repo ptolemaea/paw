@@ -309,6 +309,7 @@ UI_SMALL static void steps_held_fill(void)
 }
 
 /* ------------------------------------------------------------- GLO --- */
+#if !SLOOP_TIMELINE                                     /* (PAW: the tempo is ARRANGE's KNOB 4 only) */
 UI_SMALL static void tap_tempo(void)
 {
     uint32_t now = fm1_ms, i, sum = 0;
@@ -327,6 +328,7 @@ UI_SMALL static void tap_tempo(void)
         ui.bpm_t = 40;
     }
 }
+#endif
 
 /* a key of the layers the UI runs (seq.c lk_q): SEQ steps, SEL key, GLO mix */
 UI_SMALL static void layer_key(uint32_t layer, uint32_t k, uint32_t down)
@@ -456,8 +458,10 @@ UI_SMALL static void layer_key(uint32_t layer, uint32_t k, uint32_t down)
         } else if (w == 9) {
             fill_arm = (uint8_t)!fill_arm;                  /* FILL NEXT BAR (again: cancelled) */
             ui_message(fill_arm ? "FILL: NEXT BAR" : "FILL BAR OFF");
+#if !SLOOP_TIMELINE
         } else if (w == 15) {
             tap_tempo();
+#endif
         }
         return;
     default:
@@ -1013,7 +1017,7 @@ UI_SMALL static void layer_screen_draw(void)
     }
     case LY_MIX: {                                      /* mute 1..4, solo 1..4, fill / fill bar, tap */
         col = C_WHITE;
-        str_cpy(sub, "mute  solo  fill  tap", sizeof sub);
+        str_cpy(sub, SLOOP_TIMELINE ? "mute  solo  fill" : "mute  solo  fill  tap", sizeof sub);
         for (i = 0; i < 4u; i++) {
             uint32_t q = trk_at(trk_row0() + i);
             int m = trk[q].p[P_MUTE] != 0, so = (song.solo >> q) & 1u;
@@ -1034,11 +1038,13 @@ UI_SMALL static void layer_screen_draw(void)
         tl[9].bg = fill_bar_on ? C_WHITE : TE_G1;
         tl[9].fg = fill_bar_on ? C_BLACK : TE_G4;
         tl[9].top = fill_arm ? C_WHITE : 0;
+#if !SLOOP_TIMELINE
         fmt_int(tl[15].lab, song.g[G_BPM]);
         tl[15].bg = song.playing && clk_pos < BEAT_U / 4u ? C_WHITE : TE_G2;
         tl[15].fg = tl[15].bg == C_WHITE ? C_BLACK : C_WHITE;
         str_cpy(tl[14].lab, "tap>", 8);
         tl[14].bg = C_BLACK;
+#endif
         for (i = 0; i < 4u; i++) {
             uint32_t q = trk_row0() + i, lv = trk_level(trk_at(q));
             static const char *const L[8] = {"1", "2", "3", "4", "5", "6", "7", "8"};

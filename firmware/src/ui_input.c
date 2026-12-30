@@ -1299,8 +1299,10 @@ UI_SMALL static void ui_input(void)
                                                          * or locked: SELECT is its fade only, 2.8.1. Not read again
                                                          * here: a detent the scan ISR counts after the fade's read
                                                          * waits for the fade's next read, it is never the tempo) */
+#if !SLOOP_TIMELINE                                    /* PAW: the tempo is ARRANGE's KNOB 4 only (tl_layer_knob); the turn is dropped */
             song.g[G_BPM] = (int16_t)clamp(song.g[G_BPM] + accel(EN_SELECT, s, 200), GP[G_BPM].min, GP[G_BPM].max);
             ui.bpm_t = 40;
+#endif
         }
         panel_enc(EN_ALGO);                             /* (track and sound wait: no jump afterwards) */
         panel_enc(EN_PRESET);
@@ -1451,11 +1453,16 @@ UI_SMALL static void ui_input(void)
             panel_enc(EN_K1 + k);
     }
 #endif
+#if SLOOP_TIMELINE
+    if ((s = panel_enc(EN_SELECT)) != 0 && !rec_wait)   /* SELECT: the pages of the family shown, never the tempo (PAW: that */
+        page_walk(s);                                   /* is ARRANGE's KNOB 4 only, tl_layer_knob) */
+#else
     if ((s = panel_enc(EN_SELECT)) != 0 && (rec_wait || ft_on || !page_walk(s))) {   /* SELECT: the pages of the
                                                      * family shown, else (and on the REC screen) the tempo */
         song.g[G_BPM] = (int16_t)clamp(song.g[G_BPM] + accel(EN_SELECT, s, 200), GP[G_BPM].min, GP[G_BPM].max);
         ui.bpm_t = 40;                              /* the header's BPM lights up; no message over the header */
     }
+#endif
     for (k = 0; k < 4u; k++) {
         const page_t *pg = cur_page();
         int16_t *hv;

@@ -124,6 +124,18 @@ int main(int argc, char **argv)
         set_engine_of(&trk[4], ENGI_FM6); check(trk[4].eng_req != ENGI_FM6 && !strcmp(ui.msg, "NO ROOM FOR THIS ENGINE"), "asked for one from outside: it says so");
         /* NEW SONG */
         frames(100); { int16_t *vp; (void)vp; tl_edit(); } }
+    /* ---- the tempo: ARRANGE's KNOB 4 and nothing else on the panel */
+    {   static const uint8_t BT[] = {B_ENV, B_LFO, B_FX, B_EDIT, B_ARP, B_SEQ, B_SCL, B_GLO, B_SAVE}; uint32_t q, d; int16_t was = song.g[G_BPM]; int ok = 1;
+        for (d = 0; d < 2u; d++) { song.sel = d ? TRK_DRUM : 0; tap(B_HOME); frames(3);
+            for (q = 0; q < sizeof BT; q++) { press(BT[q]); frames(30); turn(EN_SELECT, 3); turn(EN_SELECT, -7); if (BT[q] == B_GLO) { key(key_of_white(15)); frames(20); key(key_of_white(15)); frames(20); } release(BT[q]); frames(4);
+                if (song.g[G_BPM] != was) { printf("  held %u track %u\n", q, d); ok = 0; song.g[G_BPM] = was; }
+                if (BT[q] == B_SAVE) continue;
+                tap(BT[q]); frames(4); turn(EN_SELECT, 40); turn(EN_SELECT, -40); tap(B_REC); frames(3); turn(EN_SELECT, 5); tap(B_REC); frames(3); if (BT[q] == B_GLO) turn(EN_K1, 3);
+                if (song.g[G_BPM] != was) { printf("  page %u track %u\n", q, d); ok = 0; song.g[G_BPM] = was; }
+                tap(B_HOME); frames(4); turn(EN_SELECT, 6); turn(EN_SELECT, -6); tap(B_HOME); frames(4); turn(EN_SELECT, 6); turn(EN_SELECT, -6); if (song.g[G_BPM] != was) { printf("  home %u track %u\n", q, d); ok = 0; song.g[G_BPM] = was; } } }
+        check(ok, "SELECT, GLO and its keys never change the tempo, on any page, layer or track");
+        press(B_SAVE); frames(30); turn(EN_K4, 3); release(B_SAVE); frames(3); check(song.g[G_BPM] != was, "SAVE + KNOB 4 does"); song.g[G_BPM] = was;
+        memset(&settings, 0, sizeof settings); memset(flash, 0xFF, sizeof flash); power_on(); demo(); }
     /* ---- the default palette: black and pink; what was chosen stays */
     {   uint32_t k, keep = settings.palette; persist_t q; power_on(); check(!theme_shown() && settings.palette == PAL_PAW && TE_COL[0] == RGB(255, 36, 132) && C_BLACK == 0u && pal_hi == TE_COL[0], "the default: PAW, black and pink"); frames(3); ppm("tl-default");
         for (k = 0; k < NPALETTES; k++) { settings.palette = k; palette_set(k); settings_save(); memset(&settings, 0, sizeof settings); power_on(); if (settings.palette != k || theme_shown()) break; } check(k == NPALETTES, "each palette kept over a power-off, MONO and PAW too");

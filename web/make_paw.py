@@ -4,7 +4,7 @@
      web/make_paw.py build/felucca.fwsc OUT_DIR
    OUT_DIR/PAW Installer.html   the installer with the firmware inside
    OUT_DIR/PAW Companion.html   the companion (timeline, themes, sounds, samples, backup)
-   OUT_DIR/paw-1.3.1.fwsc        the firmware package, for tools/fm1_install.py"""
+   OUT_DIR/paw-1.3.2.fwsc        the firmware package, for tools/fm1_install.py"""
 import base64
 import hashlib
 import json
@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_site as M
 
-VER = "PAW 1.3.1"
+VER = "PAW 1.3.2"
 KEYS = [('SELECT', 'moves the cursor along the bars'), ('ALGORITHM', 'picks the track'), ('PRESETS', 'picks its sound'), ('KNOB 1 to 4', 'move the clip, make it longer (it repeats), copy it, zoom'), ('PLAY', 'plays from the cursor'), ('REC', 'arms; your first note starts the take. REC again ends it, PLAY stops'), ('SEQ', "opens the clip's notes; HOME goes back"), ('HOME', 'timeline, mixer, back to the play head'), ('SAVE, tapped', 'saves the song'), ('SAVE, held', 'every edit, named on the screen, one per white key: copy, paste, duplicate, delete, split, section names, loop, repeat, insert, remove, undo, redo, + track, - track'), ('EDIT + OCT- / OCT+', 'undo, redo'), ('HOME, held', 'the menu: colours, record count-in, record quantize')]
 
 
@@ -34,7 +34,7 @@ def main(pkg, out):
     out.mkdir(parents=True, exist_ok=True)
     product = M.product_of(raw)
     if not re.fullmatch(r"FM-1_9\d\d", product) or b"FELUCCA-LOADER-1" not in raw or \
-            b"PAW 1.3.1" not in Path(pkg).with_suffix(".bin").read_bytes():
+            b"PAW 1.3.2" not in Path(pkg).with_suffix(".bin").read_bytes():
         raise SystemExit("not a PAW package")
     h = (M.HERE / "index_pkg.html").read_text(encoding="utf-8")
     lib = "\n".join(M.strip_module((M.HERE / f).read_text(encoding="utf-8")) for f in ("fm1pkg.js", "fm1ota.js"))
@@ -85,7 +85,7 @@ def main(pkg, out):
     e, n = re.subn(r'<a class="dim" href="[^"]*webapp/installer/"[^>]*></a>', "", e)
     assert n == 1
     (out / "PAW Companion.html").write_text(e, encoding="utf-8")
-    shutil.copy(pkg, out / "paw-1.3.1.fwsc")
+    shutil.copy(pkg, out / "paw-1.3.2.fwsc")
     for f in sorted(out.iterdir()):
         print(f"{f.stat().st_size:9d}  {f.name}")
 

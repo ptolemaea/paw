@@ -10,7 +10,7 @@ Song-writing firmware for the M-VAVE FM-1, by [ptolemaea](https://github.com/pto
 
 ## Install
 
-1. Download [PAW-1.3.zip](../../raw/main/download/PAW-1.3.zip) and unzip it. Open `PAW Installer.html` and `PAW Companion.html` in Chrome or Edge. There is nothing to host.
+1. Download [PAW-1.3.2.zip](../../raw/main/download/PAW-1.3.2.zip) and unzip it. Open `PAW Installer.html` and `PAW Companion.html` in Chrome or Edge. There is nothing to host. New to it? Read the [user guide](download/PAW-User-Guide.pdf).
 2. Save a backup of your FM-1 with the companion (Backup page). It works with the SLOOP you have now.
 3. Connect the FM-1 by USB and press install. To go back, install [SLOOP](https://github.com/isod89/sloop-fm1) again.
 
@@ -95,12 +95,15 @@ The companion's Lights page sets all of them, and shows the FM-1's lights as the
 
 ## Versions
 
+**1.3.2:** on the FM-1 the tempo is set in one place only, SAVE held and KNOB 4 (BPM), next to the loop. SELECT, the GLO page and the tap tempo key no longer change it. An empty song shows an empty timeline, without the hint. Songs, themes and backups are the same as in 1.3.
+
 **1.3:** PAW, the new name, logo and boot screen. The companion and the installer in pink and white. Up to eight tracks. Break chopping and the Breaks page. Export as WAV, MP3 and OGG. A black and pink theme as the default, and HOT PINK, a white and pink one. A song, a song file, a backup or a theme made with SLOOP TIMELINE 1.0 or 1.1 opens as it was. (1.1 opens a song of 1.3 too, with its first four tracks.)
 
 **1.1:** the Lights page. A backup made with the companion now also holds the song, the themes and the lights, and can be restored (those made with 1.0 were refused; they open now, but hold no song).
 
 ## The differences in detail
 
+- The tempo: ARRANGE's KNOB 4 only (SAVE held). In SLOOP it is also SELECT, GLO > BPM and the tap tempo key. MIDI clock and the companion still set it.
 - 200 bars on up to eight tracks, 4/4, a 1/16 grid. One sound per track for the whole song.
 - A USR slot can hold a break (its header says so); SLOOP plays its slices one per key, forwards.
 - Gone: sections A to D, the quick chain, SONG REC, the free take, pattern LEN and DIV per track, the full-screen visualiser.
