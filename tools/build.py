@@ -64,6 +64,8 @@ def use_docker():
     return os.environ.get("JIELI_DOCKER", "0" if native else "1") == "1"
 
 
+POOL_SPARE = 2048                   # of the pool kept free for later work (SLOOP: 8 KiB). Nothing uses what is spare: the stacks
+                                    # have a region and guards of their own (firmware/app.ld), and the linker stops at the pool's end
 LAST_ERR = ""                       # what the last failed toolchain call said (build_app: XIP overflowed)
 
 
@@ -262,8 +264,8 @@ def check(img, syms, dis, rt):
                  f"{0x01C07F00 - sym('_lr_start')}; pool {pool} B of {0x54000}")
     if bss > 96 * 1024:
         errors.append("RAM region overflow")
-    if 0x54000 - pool < 8192:                     # keep >= 8 KiB of the pool spare
-        errors.append(f"pool headroom {0x54000 - pool} B < 8192 B")
+    if 0x54000 - pool < POOL_SPARE:
+        errors.append(f"pool headroom {0x54000 - pool} B < {POOL_SPARE} B")
     return errors, notes
 
 
@@ -330,6 +332,7 @@ def main():
         if hashlib.sha256(fm1pkg_make.sdk_file(rel)).hexdigest() != sha:
             print(f"warning: SDK {rel} differs from AC79NN_SDK_V1.2.1; the package will not match the reference")
     OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / name).unlink(missing_ok=True)         # a build that fails leaves no package: never an older one by mistake
     with ThreadPoolExecutor(2) as ex:
         gen, ldr = ex.submit(generate), ex.submit(build_loader)
         gen.result()

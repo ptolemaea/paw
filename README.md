@@ -48,13 +48,15 @@ Left out of PAW: the sections, the quick chain, the free take, a length and divi
 | SEQ | the notes of the clip under the cursor: piano roll or drum grid. HOME goes back |
 | HOME | the mixer and back; while playing, back to the play head. Held: the menu |
 | SAVE | tap: save the song. Held: ARRANGE, one edit per white key, named on the screen: COPY PASTE DUPE DELETE, SPLIT MARK < MARK MARK >, LOOP REPEAT INSERT REMOVE, UNDO REDO, +TRACK -TRACK; the knobs are LOOP AT, BARS, TIME (the time signature), BPM |
+| SAVE + OCT+ | a new blank track, selected, up to eight |
+| SAVE + OCT-, twice | a new blank song (stopped) |
 | EDIT + OCT- / OCT+ | undo / redo (6 steps) |
 | EDIT held | the clip under the cursor: KNOB 1 shifts its notes by a step, KNOB 3 transposes it; stopped, a key takes that note out |
 | MENU > COLOR | the built-in palettes (PAW, black and pink, is the default), then your themes |
 
 ## More tracks
 
-A song starts with four tracks: three synths and the drums. **+TRACK** adds a synth track below them, up to eight tracks in all, each with a sound to start from; change it with PRESETS. **-TRACK** takes the selected one out with its clips (tracks 1 to 4 always stay), and UNDO brings it back. The companion's Timeline page has a "+ track" button, and an x on every added track.
+A song starts with four tracks: three synths and the drums. **SAVE + OCT+**, or **+TRACK**, adds a blank synth track below them, up to eight tracks in all, each with a sound to start from; change it with PRESETS. **-TRACK** takes the selected one out with its clips (tracks 1 to 4 always stay), and UNDO brings it back. The companion's Timeline page has a "+ track" button, and an x on every added track.
 
 What eight tracks share, because the FM-1 has only so much memory and speed:
 
@@ -96,7 +98,7 @@ The companion's Lights page sets all of them, and shows the FM-1's lights as the
 
 ## Versions
 
-**1.4:** time signatures, from 2/4 to 9/8 (one for the song): SAVE held and KNOB 3 on the FM-1, or the companion's Timeline page. Fixed:
+**1.4:** time signatures, from 2/4 to 9/8 (one for the song): SAVE held and KNOB 3 on the FM-1, or the companion's Timeline page. SAVE + OCT+ starts a blank track, SAVE + OCT- twice a blank song. Fixed:
 
 - Recording over a loop could leave notes nobody played: a key held past the loop's end ran on into its first bar, and a new take over a long note could leave the note's tail behind.
 - A held note that crosses a bar line was drawn at the bottom of the track in the next bar.
@@ -104,6 +106,7 @@ The companion's Lights page sets all of them, and shows the FM-1's lights as the
 - EDIT held (shift, transpose, erase a note) changed the four bars around the cursor, other clips too. It changes the clip under the cursor only.
 - A knob turned on one track and at once on another took back the first change.
 - A clip that starts in the middle of a held note no longer plays the note's tail. A note overdubbed next to the same note on a one-note sound is struck again.
+- A new song showed the bars the old one was scrolled to, and the drums. It starts at bar 1, track 1.
 
 A song of 1.3 opens as it was. A song in 5/4 or 9/8 needs 1.4; in the other signatures 1.3 plays it as 4/4.
 

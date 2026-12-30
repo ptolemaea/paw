@@ -586,6 +586,34 @@ UI_SMALL static void project_new(void)
     ui.force = 1;
 }
 
+#if SLOOP_TIMELINE
+/* a blank song: SAVE held + OCT- twice (layers_input), TOOLS > NEW */
+UI_SMALL static void tl_new_song(void)
+{
+    uint32_t k;
+    if (song.playing || transport_req) {
+        ui_message("STOP FIRST");
+        return;
+    }
+    tl_edit();                                          /* (EDIT + OCT- brings the notes back) */
+    fm1_irq_off();
+    for (k = 0; k < NTRK; k++)
+        tl_wipe(k, 0, TL_BARS);
+    memset(tl.mk, 0, sizeof tl.mk);
+    tl.lp_on = 0, tl.lp_a = 0, tl.lp_n = 4;
+    tl.add = 0;                                         /* (the four tracks every song starts with) */
+    fm1_irq_on();
+    tl_cur = 0;
+    undo_sess += 4u;
+    tl_reload();
+    tl_new_sounds();
+    track_select(0);
+    go_home();
+    tl_show(0, 1);                                      /* (bar 1 in sight, wherever the old song was scrolled to) */
+    ui_message("NEW SONG");
+}
+#endif
+
 UI_SMALL static void edit_param(uint32_t slot, int32_t steps)
 {
     int16_t *vp;
@@ -715,27 +743,7 @@ UI_SMALL static void edit_param(uint32_t slot, int32_t steps)
         }
 #endif
 #if SLOOP_TIMELINE
-        if (song.playing || transport_req) {
-            ui_message("STOP FIRST");
-            break;
-        }
-        tl_edit();                                      /* (EDIT + OCT- brings the notes back) */
-        fm1_irq_off();
-        {
-            uint32_t k;
-            for (k = 0; k < NTRK; k++)
-                tl_wipe(k, 0, TL_BARS);
-            memset(tl.mk, 0, sizeof tl.mk);
-            tl.lp_on = 0, tl.lp_a = 0, tl.lp_n = 4;
-            tl.add = 0;                                 /* (the four tracks every song starts with) */
-        }
-        fm1_irq_on();
-        tl_cur = 0;
-        undo_sess += 4u;
-        tl_reload();
-        tl_new_sounds();
-        go_home();
-        ui_message("NEW SONG");
+        tl_new_song();
         break;
 #endif
         project_new();
@@ -1104,6 +1112,29 @@ UI_SMALL static int layers_input(uint32_t note_edges, uint32_t *pressed, uint32_
                 ui_message(undo_swap(1) ? "REDO" : "NOTHING TO REDO");
         }
     }
+#if SLOOP_TIMELINE
+    if (held == LY_SONG) {                                /* SAVE + OCT+: a blank track more, selected; + OCT-, twice: a blank song */
+        uint32_t ob = 1u << panel.btn[B_OCTDN], pb = 1u << panel.btn[B_OCTUP];
+        static uint32_t prev;
+        uint32_t b = fm1_in.buttons & (ob | pb), press = b & ~prev;
+        prev = b;
+        if (press)
+            used[held] = 1;
+        if (press & pb) {
+            ui.arm = 0;
+            tl_layer_key(14);
+        } else if (press && (song.rec || song.playing)) {
+            ui_message("STOP FIRST");
+        } else if (press && ui.arm != 0xEAu) {
+            ui.arm = 0xEAu;                               /* (one press asks, another within ~1.5 s does it) */
+            ui.arm_t = 90;
+            ui_message("NEW SONG? OCT-");                 /* (14 letters: the room beside ARRANGE) */
+        } else if (press) {
+            ui.arm = 0;
+            tl_new_song();
+        }
+    }
+#endif
     if (held == LY_STEP) {                                /* SEQ + OCT- / OCT+: the page; a step held: OCT- its nudge, locks and
                                                            * condition go, OCT+ its fill condition (normal, fill only, no fill) */
         uint32_t ob = 1u << panel.btn[B_OCTDN], pb = 1u << panel.btn[B_OCTUP];

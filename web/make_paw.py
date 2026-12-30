@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_site as M
 
 VER = "PAW 1.4"
-KEYS = [('SELECT', 'moves the cursor along the bars'), ('ALGORITHM', 'picks the track'), ('PRESETS', 'picks its sound'), ('KNOB 1 to 4', 'move the clip, make it longer (it repeats), copy it, zoom'), ('PLAY', 'plays from the cursor'), ('REC', 'arms; your first note starts the take. REC again ends it, PLAY stops'), ('SEQ', "opens the clip's notes; HOME goes back"), ('HOME', 'timeline, mixer, back to the play head'), ('SAVE, tapped', 'saves the song'), ('SAVE, held', 'every edit, named on the screen, one per white key: copy, paste, duplicate, delete, split, section names, loop, repeat, insert, remove, undo, redo, + track, - track'), ('EDIT + OCT- / OCT+', 'undo, redo'), ('HOME, held', 'the menu: colours, record count-in, record quantize')]
+KEYS = [('SELECT', 'moves the cursor along the bars'), ('ALGORITHM', 'picks the track'), ('PRESETS', 'picks its sound'), ('KNOB 1 to 4', 'move the clip, make it longer (it repeats), copy it, zoom'), ('PLAY', 'plays from the cursor'), ('REC', 'arms; your first note starts the take. REC again ends it, PLAY stops'), ('SEQ', "opens the clip's notes; HOME goes back"), ('HOME', 'timeline, mixer, back to the play head'), ('SAVE, tapped', 'saves the song'), ('SAVE, held', 'every edit, named on the screen, one per white key: copy, paste, duplicate, delete, split, section names, loop, repeat, insert, remove, undo, redo, + track, - track'), ('SAVE + OCT+', 'a new blank track, up to eight'), ('SAVE + OCT-, twice', 'a new blank song'), ('EDIT + OCT- / OCT+', 'undo, redo'), ('HOME, held', 'the menu: colours, record count-in, record quantize')]
 
 
 TABLE = '  <h1>The buttons</h1>\n  <table style="width:100%;border-collapse:collapse">' + "".join(f'<tr style="border-top:1px solid var(--line);vertical-align:top"><td style="padding:6px 16px 6px 0;white-space:nowrap">{a}</td><td style="padding:6px 0;color:var(--dim)">{b}</td></tr>' for a, b in KEYS) + "</table>\n"
@@ -36,6 +36,11 @@ def main(pkg, out):
     if not re.fullmatch(r"FM-1_9\d\d", product) or b"FELUCCA-LOADER-1" not in raw or \
             b"PAW 1.4" not in Path(pkg).with_suffix(".bin").read_bytes():
         raise SystemExit("not a PAW package")
+    sys.path.insert(0, str(M.HERE.parent / "tools"))
+    import fm1pkg_make as F                      # the package is of the felucca.bin beside it, not of an older one
+    b = Path(pkg).parent
+    if F.ufw(F.flash_image((b / "felucca.bin").read_bytes(), F.KEY), (b / "loader" / "ota.bin").read_bytes(), product) != raw:
+        raise SystemExit(f"{pkg} was not made from {b / 'felucca.bin'}: build again")
     h = (M.HERE / "index_pkg.html").read_text(encoding="utf-8")
     lib = "\n".join(M.strip_module((M.HERE / f).read_text(encoding="utf-8")) for f in ("fm1pkg.js", "fm1ota.js"))
     h = one(h, "/*LIB*/", lib)

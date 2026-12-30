@@ -124,6 +124,17 @@ int main(int argc, char **argv)
         set_engine_of(&trk[4], ENGI_FM6); check(trk[4].eng_req != ENGI_FM6 && !strcmp(ui.msg, "NO ROOM FOR THIS ENGINE"), "asked for one from outside: it says so");
         /* NEW SONG */
         frames(100); { int16_t *vp; (void)vp; tl_edit(); } }
+    /* ---- SAVE + OCT+: a blank track; SAVE + OCT- twice: a blank song */
+    {   uint32_t c, was_cur; int gap; memset(flash, 0xFF, sizeof flash); power_on(); demo(); go_home(); song.sel = 1; tl_cur = 9; frames(3); c = tl_end; was_cur = tl_cur;
+        press(B_SAVE); tap(B_OCTUP); check(trk_count() == 5 && song.sel == 3 && !strcmp(ui.msg, "NEW TRACK 5") && !tl_clip(&tl, 3, 0, &a, &e) && tl_cur == was_cur, "SAVE + OCT+: a blank track, selected"); frames(40); ppm("tl-new-track"); tap(B_OCTUP); check(trk_count() == 6 && song.sel == 4, "again: one more"); frames(5); release(B_SAVE); frames(3); check(on_tl_page() && trk_count() == 6 && tl_changed(), "SAVE let go: the timeline, nothing saved by it"); ui.force = 1; frames(3); ppm("tl-new-track2");
+        fm1_in.notes = 1 << 5; frames(8); { uint32_t q = 0; for (i = 0; i < NVOICE; i++) q |= trk[4].v[i].active; check(q, "the keys play it"); } fm1_in.notes = 0; frames(5);
+        tap(B_OCTUP); check(trk_count() == 6 && song.octave == 1, "OCT+ alone: the octave, as before"); tap(B_OCTDN); frames(3);
+        press(B_SAVE); tap(B_OCTDN); check(tl_end == c && trk_count() == 6 && !strcmp(ui.msg, "NEW SONG? OCT-"), "SAVE + OCT-: it asks"); ppm("tl-new-song"); frames(120); tap(B_OCTDN); check(tl_end == c, "too late: it asks again"); frames(3); tap(B_OCTUP); check(trk_count() == 7, "OCT+ in between"); tap(B_OCTDN); check(tl_end == c, ".. and it asks again");
+        frames(5); tap(B_OCTDN); check(tl_end == 0 && trk_count() == 4 && song.sel == 0 && tl_cur == 0 && !strcmp(ui.msg, "NEW SONG"), "twice: a blank song, four tracks"); release(B_SAVE); frames(5); ui.force = 1; frames(3); ppm("tl-new-song2");
+        press(B_EDIT); frames(3); tap(B_OCTDN); release(B_EDIT); check(tl_end == c && trk_count() == 7, "EDIT + OCT-: the old one's clips and tracks are back"); frames(5);
+        press(B_SAVE); frames(3); tap(B_HOME); release(B_SAVE); frames(3); tap(B_OCTUP); check(trk_count() == 8, "SAVE locked open with HOME: OCT+ too"); tap(B_OCTUP); check(trk_count() == 8 && !strcmp(ui.msg, "8 TRACKS AT MOST"), "eight at most"); tap(B_HOME); frames(5);
+        tap(B_PLAY); frames(10); press(B_SAVE); tap(B_OCTDN); check(!strcmp(ui.msg, "STOP FIRST"), "playing: stop first"); frames(3); tap(B_OCTDN); check(tl_end == c, "nothing gone"); release(B_SAVE); tap(B_PLAY); frames(5);
+        tap(B_REC); fm1_in.notes = 1 << 3; frames(10); fm1_in.notes = 0; press(B_SAVE); gap = (int)trk_count(); tap(B_OCTUP); tap(B_OCTDN); tap(B_OCTDN); check((int)trk_count() == gap && song.rec && tl_end >= c, "recording: neither"); release(B_SAVE); tap(B_PLAY); frames(5); memset(flash, 0xFF, sizeof flash); power_on(); }
     /* ---- the tempo: ARRANGE's KNOB 4 and nothing else on the panel */
     {   static const uint8_t BT[] = {B_ENV, B_LFO, B_FX, B_EDIT, B_ARP, B_SEQ, B_SCL, B_GLO, B_SAVE}; uint32_t q, d; int16_t was = song.g[G_BPM]; int ok = 1;
         for (d = 0; d < 2u; d++) { song.sel = d ? TRK_DRUM : 0; tap(B_HOME); frames(3);
