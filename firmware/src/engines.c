@@ -54,7 +54,7 @@ static uint32_t eng_arena[4u * ARENA_N][ARENA_W] __attribute__((section(".pool")
 static uint8_t eng_arena_own[NPART];            /* the engine + 1 whose state is in it, 0 = none */
 static uint8_t eng_arena_at[NPART], eng_arena_q[NPART];   /* its first quarter + 1 (0: none), its quarters */
 static uint32_t eng_size(uint32_t e) { return e == ENGI_GRAIN || e == ENGI_PHYS ? 4u : e == ENGI_FM6 || e == ENGI_DRAWBAR ? 1u : 0u; }
-static int eng_fits(const track_t *t, uint32_t e)     /* room for engine e on t, with what the song's other tracks play? */
+UI_SMALL static int eng_fits(const track_t *t, uint32_t e)     /* room for engine e on t, with what the song's other tracks play? */
 {
     uint32_t k, big = eng_size(e) == 4u, small = eng_size(e) == 1u;
     if (!eng_size(e))
@@ -106,7 +106,7 @@ UI_SMALL static int eng_take(const track_t *t, uint32_t e)     /* part t goes to
     eng_arena_q[p] = (uint8_t)(n ? q : 0u);
     return n != 0u;
 }
-static void *eng_arena_of(const track_t *t, uint32_t eng)
+UI_SMALL static void *eng_arena_of(const track_t *t, uint32_t eng)
 {
     uint32_t p = (uint32_t)(t - trk), at;
     if (p >= NPART)
@@ -127,7 +127,7 @@ static uint8_t eng_arena_own[NPART];            /* the engine + 1 whose state is
 #ifdef ARENA_STATS
 static uint32_t eng_arena_claims, eng_arena_bad;   /* host tests: claims, accesses by an engine the part does not play */
 #endif
-static void *eng_arena_of(const track_t *t, uint32_t eng)
+UI_SMALL static void *eng_arena_of(const track_t *t, uint32_t eng)
 {
     uint32_t p = (uint32_t)(t - trk);
     if (p >= NPART)

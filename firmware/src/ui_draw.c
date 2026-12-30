@@ -1085,6 +1085,7 @@ UI_SMALL static void ui_draw(void)
         rec_go = 0;
         ui_message("RECORDING");
     }
+#if !SLOOP_TIMELINE
     if (ft_bars) {                                      /* a free take closed: the loop it made */
         char m[24];
         uint32_t n = ft_bars;
@@ -1098,6 +1099,7 @@ UI_SMALL static void ui_draw(void)
             ui_message(m);
         }
     }
+#endif
     if (er_flash) {                                     /* EDIT + key took something out */
         er_flash = 0;
         if (!ui.msg_t)

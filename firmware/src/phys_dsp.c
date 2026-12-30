@@ -632,7 +632,7 @@ static inline int32_t px_hermite(const int32_t *l, uint32_t wp, uint32_t delay) 
 }
 
 /* the exciter of n samples into aux (Q20): Dust, or the burst through the Svf low-pass */
-static void px_string_excite(const px_string_blk_t *B, px_string_t *S, int32_t *aux, uint32_t n)
+UI_SMALL static void px_string_excite(const px_string_blk_t *B, px_string_t *S, int32_t *aux, uint32_t n)
 {
     uint32_t i, bk = S->bk, bend = S->bn + S->bd;
     px_csvf_st_t ex = S->ex;

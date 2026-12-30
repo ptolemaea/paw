@@ -123,7 +123,7 @@ static int theme_apart(uint32_t c, uint32_t bg)
 /* a theme as the editor sends it and flash keeps it: its magic, its CRC, a name of printable ASCII, and the strongest
  * step and the accent standing out from the background (a screen whose values or menu cursor cannot be seen would hide
  * the way back to COLOR). A first-beta THM1 (36 bytes) is turned into a THM2 in *t */
-static int theme_check(theme_t *t)
+UI_SMALL static int theme_check(theme_t *t)
 {
     uint32_t k;
     if (t->magic == THEME_MAGIC1) {
@@ -173,7 +173,7 @@ static uint16_t te_g[4] = {RGB(26, 26, 30), RGB(54, 54, 60), RGB(118, 118, 126),
 #define TE_G2 te_g[1]                    /* empty steps, dial tracks */
 #define TE_G3 te_g[2]                    /* labels */
 #define TE_G4 te_g[3]                    /* secondary text */
-static uint16_t te_gray(uint32_t c)
+UI_SMALL static uint16_t te_gray(uint32_t c)
 {
     uint32_t bg = pal_bg, k, out = 0;
     static const uint8_t SH[3] = {11, 5, 0}, MX[3] = {31, 63, 31};
@@ -284,7 +284,7 @@ static void cv_rect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c)
             cv_px[(uint32_t)y * cv_w + (uint32_t)i] = sc;
 }
 
-static void cv_line(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c)
+UI_SMALL static void cv_line(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c)
 {
     int32_t dx = x1 > x0 ? x1 - x0 : x0 - x1, sx = x0 < x1 ? 1 : -1;
     int32_t dy = y1 > y0 ? y0 - y1 : y1 - y0, sy = y0 < y1 ? 1 : -1;

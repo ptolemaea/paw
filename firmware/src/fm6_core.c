@@ -45,6 +45,20 @@ enum {
 };
 
 /* ---------------------------------------------------------------- math --- */
+#if SLOOP_TIMELINE
+static uint32_t FM6_EXP2[1025] __attribute__((section(".pool")));   /* 2^(i / 1024) - 1, Q30 */
+/* the table tools/gen_tables.py writes for SLOOP, the same to the last bit: each value 2^(1 / 1024) times the one before */
+UI_SMALL static void fm6_exp2_fill(void)
+{
+    uint64_t x = 1ull << 62;
+    uint32_t i;
+    for (i = 0; i <= 1024u; i++) {
+        uint64_t h = x >> 32;
+        FM6_EXP2[i] = (uint32_t)((x + (1ull << 31)) >> 32) - (1u << 30);
+        x += (h * 0xB18178BAu + ((h * 0x33B141B5u) >> 32) + (((x & 0xFFFFFFFFu) * 0xB18178BAu) >> 32)) >> 10;
+    }
+}
+#endif
 /* 2^(x / 2^24), Q24 (msfa Exp2::lookup): the Q30 mantissa from FM6_EXP2, shifted by the integer part */
 static inline uint32_t fm6_mant(int32_t x)
 {

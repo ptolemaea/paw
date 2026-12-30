@@ -93,7 +93,7 @@ static uint32_t lowest_held(const track_t *t)           /* index of the lowest h
 
 /* the voice to give up for a new one (see the top); soft: only released voices and
  * extra UNISON voices of other parts. Returns its index, *pp its part; NVOICE = none */
-static uint32_t voice_victim(const track_t *self, int soft, track_t **pp)
+UI_SMALL static uint32_t voice_victim(const track_t *self, int soft, track_t **pp)
 {
     uint32_t p, i, best = NVOICE, cat = 4;
     for (p = 0; p < NPART; p++) {
@@ -261,7 +261,7 @@ static int32_t glide_ticks(int32_t g)                    /* control ticks of TIM
     int32_t k = (int32_t)ENV_LIN[g & 127];
     return k ? (int32_t)((1u << 24) / (uint32_t)k) : 1;
 }
-static void glide_set(track_t *t, voice_t *v, int glide)
+UI_SMALL static void glide_set(track_t *t, voice_t *v, int glide)
 {
     int32_t d, ticks;
     if (!glide || !v->pitch_cur) {
@@ -291,7 +291,7 @@ static void glide_set(track_t *t, voice_t *v, int glide)
 #define VP_OFF 2u
 #define VP_GLIDE 4u
 #define VP_UNI 8u   /* (after Clipper 1.2) an extra UNISON voice: its start spread (unison_spread) */
-static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int glide)
+UI_SMALL static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int glide)
 {
     const engine_t *e = ENGINES[t->engine];
     int sounding = v->active && v->stage != 0;
@@ -358,7 +358,7 @@ static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int
 
 /* a UNISON voice's start phases moved by r (Q32: a turn of its note), as if it had started that much of a period
  * sooner: in phase the voices stack, spread they sum as noise */
-static void unison_spread(track_t *t, voice_t *v, uint32_t r)
+UI_SMALL static void unison_spread(track_t *t, voice_t *v, uint32_t r)
 {
     const engine_t *e = ENGINES[t->engine];
     /* (after Clipper 1.2) each engine moves all its oscillators (and reseeds its noise): ph[0] alone left the others in
@@ -389,7 +389,7 @@ static void unison_spread(track_t *t, voice_t *v, uint32_t r)
 
 /* MONO / LEGATO / UNISON: one note on one voice (eight for UNISON, or the
  * engine's voice cap, spread by DETUNE over the same width) */
-static void mono_play(track_t *t, uint32_t note, uint32_t vel, int retrig, int glide)
+UI_SMALL static void mono_play(track_t *t, uint32_t note, uint32_t vel, int retrig, int glide)
 {
     uint32_t mode = (uint32_t)t->p[P_VOICE], nv = mode == V_UNISON ? trk_nvoice(t) : 1u, i;
     for (i = 0; i < nv; i++) {
@@ -453,7 +453,7 @@ static volatile uint32_t note_hits[NPART][4];
 /* the visualiser (ui_vis.c): the tracks a note started on (bit per track), each one's last note, a kick */
 static volatile uint8_t vis_hit, vis_kick_hit, vis_note[NTRK];
 
-static void trk_note_on(track_t *t, uint32_t note, uint32_t vel)
+UI_SMALL static void trk_note_on(track_t *t, uint32_t note, uint32_t vel)
 {
     uint32_t any = 0, i, mode = (uint32_t)t->p[P_VOICE];
     if (trk_silent(t))
@@ -521,7 +521,7 @@ UI_SMALL static void strum_cancel(const track_t *t, uint32_t note, int all)
         if (stq[i].on && stq[i].trk == (uint8_t)(t - trk) && (all || stq[i].note == note))
             stq[i].on = 0;
 }
-static void trk_note_off(track_t *t, uint32_t note)
+UI_SMALL static void trk_note_off(track_t *t, uint32_t note)
 {
     uint32_t i, k = 0, mode = (uint32_t)t->p[P_VOICE];
     if (is_drum(t))
@@ -577,7 +577,7 @@ static void trk_all_off(track_t *t)
 }
 
 /* note i of a chord of n (notes[]): at once, or strummed (rank: its place from the lowest, or the highest) */
-static void trk_note_chord(track_t *t, const uint8_t *notes, uint32_t n, uint32_t i, uint32_t vel)
+UI_SMALL static void trk_note_chord(track_t *t, const uint8_t *notes, uint32_t n, uint32_t i, uint32_t vel)
 {
     int32_t s = t->p[P_STRUM];
     uint32_t rank = 0, j, q;
@@ -714,7 +714,7 @@ static void engine_block(track_t *t)
 _Static_assert(CTL == 32, "esync_one: 4.6 CTL in Q16 is 9646899");
 static uint32_t esync_k[NTRK][3];   /* ATK's step, DEC's and REL's coefficient (Q16): the part's, this block (env_tick);
                                      * per track (dualcore: a part renders on each core at once) */
-static uint32_t esync_one(uint32_t quarter, int32_t v, uint32_t i)
+UI_SMALL static uint32_t esync_one(uint32_t quarter, int32_t v, uint32_t i)
 {
     uint32_t u = ESYNC_UNITS[esync_idx(v)], T = quarter * u / 96u, x, x2, x3, x4;   /* T: samples */
     if (T < CTL)

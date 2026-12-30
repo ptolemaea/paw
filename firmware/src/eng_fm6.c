@@ -153,6 +153,10 @@ static void fm6_set_patch(uint32_t tr, const uint8_t *v)
     uint8_t s[FP_SIZE + 1u];
     if (tr >= NPART)
         return;
+#if SLOOP_TIMELINE
+    if (!FM6_EXP2[1024])
+        fm6_exp2_fill();                            /* (power-on: before a note can play) */
+#endif
     memcpy(s, v, FP_SIZE);
     fm6_sanitize(s);                                /* not in place: fm6_sync must never copy an unsanitized byte */
     memcpy(fm6_patch[tr], s, FP_SIZE + 1u);
@@ -169,7 +173,7 @@ static void fm6_slot_get(uint32_t s, uint8_t *pk)
         memcpy(pk, FM6_INIT, FM6_PACKED);
 }
 
-static void fm6_load_slot(uint32_t tr, uint32_t s)
+UI_SMALL static void fm6_load_slot(uint32_t tr, uint32_t s)
 {
     uint8_t pk[FM6_PACKED], v[FP_SIZE + 1u];
     if (tr >= NPART)
@@ -285,7 +289,7 @@ static fm6_note_t *fm6_note_of(track_t *t, voice_t *v)
     return i < FM6_POLY ? &P->note[i] : 0;
 }
 
-static void fm6_note_on(track_t *t, voice_t *v)
+UI_SMALL static void fm6_note_on(track_t *t, voice_t *v)
 {
     fm6_note_t *n = fm6_note_of(t, v);
     uint32_t tr = (uint32_t)(t - trk);

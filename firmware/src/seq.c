@@ -105,7 +105,7 @@ static void seq_out_off(const track_t *t, uint32_t note)
 }
 static void seq_out_track_off(const track_t *t);
 static uint8_t mo_any;                     /* something was sent on since the last check (events_block) */
-static void seq_out_on(const track_t *t, uint32_t note, uint32_t vel)
+UI_SMALL static void seq_out_on(const track_t *t, uint32_t note, uint32_t vel)
 {
     uint32_t i = trk_index(t) % NTRK;
     if (!song.g[G_MIDI] || note > 127u)
@@ -524,7 +524,7 @@ static void rec_micro_set(track_t *t, uint32_t idx, int was_empty)
 
 /* note into synth step idx (overdub: a step that holds notes gets this one added, a chord of up to 4;
  * when full, the last note is replaced; MONO / LEGATO / UNISON parts keep one note per step) */
-static void step_add(track_t *t, uint32_t idx, uint32_t note, uint32_t vel, uint32_t lvl, uint32_t rat)
+UI_SMALL static void step_add(track_t *t, uint32_t idx, uint32_t note, uint32_t vel, uint32_t lvl, uint32_t rat)
 {
     step_t *s = &t->step[idx];
     uint32_t k;
@@ -1196,11 +1196,20 @@ static void rec_begin(void)
     rec_go = 1;
 }
 
-#if SLOOP_TIMELINE
-#define FT_MAX 1u                             /* (no free take: the song has its tempo) */
+#if SLOOP_TIMELINE                            /* no free take: the song has its tempo */
+#define ft_on 0
+#define ft_trk 0u
+#define ft_t 0u
+#define ft_bars 0u
+#define ft_start(t) ((void)(t))
+#define ft_note_on(n, v) ((void)(n), (void)(v))
+#define ft_note_off(n) ((void)(n))
+#define ft_owns_press() 0
+#define ft_close() ((void)0)
+#define ft_block() ((void)0)
+#define ft_fit(t, b) 0u
 #else
 #define FT_MAX 192u
-#endif
 #define FT_BLOCKS (24u * FS / CTL)            /* 24 s: 4 bars at 40 BPM, the longest loop */
 #define FT_OPEN 0xFFFFu                       /* the key is still down */
 typedef struct { uint16_t t, d; uint8_t note, vel; } ft_ev_t;   /* in blocks from the first note; drums: lane, level */
@@ -1215,6 +1224,7 @@ static uint32_t ft_btn_prev;
 static volatile uint8_t ft_bars;              /* the loop just closed: bars (the UI says so), 0xFF dropped */
 static volatile uint32_t ft_close_ms;         /* when (the UI drops the press that closed it) */
 static volatile uint8_t ft_closed;            /* (ft_close_ms is set) */
+#endif
 
 static int track_empty(const track_t *t)
 {
@@ -1330,7 +1340,7 @@ static int lock_find(const track_t *t, uint32_t step, uint32_t param, int make)
     return make ? fr : -1;
 }
 /* set (or make) the lock of (step, param) at v, clamped; 0 = no slot left or not lockable. Callers hold the IRQ off */
-static int lock_set(track_t *t, uint32_t step, uint32_t param, int32_t v)
+UI_SMALL static int lock_set(track_t *t, uint32_t step, uint32_t param, int32_t v)
 {
     int k;
     const param_desc_t *d;
@@ -1435,7 +1445,6 @@ static uint32_t ft_fit(uint32_t T, uint32_t *bpm)
     return best;
 }
 
-#endif
 static void ft_start(track_t *t)
 {
     ft_on = 1;
@@ -1466,9 +1475,6 @@ static void ft_note_off(uint32_t note)
         }
 }
 
-#if SLOOP_TIMELINE
-static void ft_close(void) { ft_on = 0; }
-#else
 /* REC on the downbeat: the loop is the time from the first note to now */
 static void ft_close(void)
 {
@@ -1528,13 +1534,12 @@ static void ft_close(void)
     t->seq_active = 1;
     song.g[G_BPM] = (int16_t)bpm;
     ft_bars = (uint8_t)bars;
-#if FELUCCA_ARRANGER && !SLOOP_TIMELINE
+#if FELUCCA_ARRANGER
     arrangement_enabled = 0;
 #endif
     seq_start();                                      /* this is the downbeat: the loop plays */
 }
 
-#endif
 /* the UI: a REC / PLAY press is this one's (it runs the take, or just closed it): not the UI's */
 static int ft_owns_press(void)
 {
@@ -1558,6 +1563,7 @@ static void ft_block(void)
         ft_close();
     }
 }
+#endif
 
 /* ------------------------------------------------------------ erase --- */
 /* EDIT + key: that note / sound goes from the selected pattern. Playing: from the step playing and
@@ -1873,7 +1879,7 @@ static void arp_tick(track_t *t, uint32_t adv)
 /* ------------------------------------------------------- note input --- */
 /* armed and stopped, a note on the selected track: an empty project starts a free take, else the
  * note is the downbeat (the transport starts, recording on) */
-static void arm_start(track_t *t)
+UI_SMALL static void arm_start(track_t *t)
 {
     if (!rec_wait || t != TSEL || song.playing || ci_on)
         return;
@@ -2169,7 +2175,7 @@ UI_SMALL static void roll_start(uint32_t k, track_t *t, uint32_t note, uint32_t 
     roll_hit(r);
 }
 
-static void roll_end(uint32_t r)
+UI_SMALL static void roll_end(uint32_t r)
 {
     if (roll[r].on && roll[r].off && roll[r].trk != TRK_DRUM) {
         trk_note_off(&trk[roll[r].trk % NTRK], roll[r].note);
@@ -3178,7 +3184,7 @@ static int ml_free_cc(uint32_t cc)
 }
 /* parameter id of track t from a CC value, as a knob over its range */
 /* the pedal on track t: up, its waiting notes end now */
-static void sus_set(track_t *t, int on)
+UI_SMALL static void sus_set(track_t *t, int on)
 {
     uint32_t ti = trk_index(t) % NTRK, n;
     if (is_drum(t))
@@ -3470,10 +3476,12 @@ static void events_block(uint32_t n)
         transport_req = 0;
         song.rec = 0;                               /* STOP ends the take (and the wait) */
         rec_wait = 0;
+#if !SLOOP_TIMELINE
         if (ft_on) {
             ft_on = 0;                              /* a free take: dropped */
             ft_bars = 0xFF;
         }
+#endif
     }
     if (ci_on) {                                    /* the count-in: 4 beats at the tempo, then go */
         if (!rec_wait || song.playing) {

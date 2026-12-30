@@ -119,7 +119,7 @@ typedef struct {                 /* per voice */
  * were, as before. */
 #define ENGI_DRAWBAR 7u                 /* ENGINES[] (engines.c) */
 typedef struct { drw_trk_t t; drw_vc_t v[NVOICE]; } drw_part_t;
-static drw_part_t *drw_of(const track_t *t) { return (drw_part_t *)eng_arena_of(t, ENGI_DRAWBAR); }
+UI_SMALL static drw_part_t *drw_of(const track_t *t) { return (drw_part_t *)eng_arena_of(t, ENGI_DRAWBAR); }
 
 /* the bar level 0..8 of partial k: the registration plus SUB / BODY / TOP */
 static int32_t drw_level(const int16_t *p, uint32_t k)
@@ -177,7 +177,7 @@ static void drawbar_block(track_t *t)
     }
 }
 
-static void drawbar_note_on(track_t *t, voice_t *v)
+UI_SMALL static void drawbar_note_on(track_t *t, voice_t *v)
 {
     uint32_t vi = (uint32_t)(v - t->v) % NVOICE, k, held = 0;
     drw_vc_t *V = &drw_of(t)->v[vi];
