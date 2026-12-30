@@ -1,6 +1,6 @@
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo/paw-logo-dark.svg"><img src="assets/logo/paw-logo-light.svg" alt="PAW" width="300"></picture></p>
 
-# PAW 1.4, a portable audio workstation
+# PAW 1.4.1, a portable audio workstation
 
 Song-writing firmware for the M-VAVE FM-1, by [ptolemaea](https://github.com/ptolemaea). The whole song lies on one timeline of up to eight tracks. Move, stretch and copy clips with the knobs, record straight on, chop breaks, and finish the song in the web companion. Export it as WAV, MP3, OGG or MIDI. Free and open source, GPL-3.0.
 
@@ -10,7 +10,7 @@ Song-writing firmware for the M-VAVE FM-1, by [ptolemaea](https://github.com/pto
 
 ## Install
 
-1. Download [PAW-1.4.zip](../../raw/main/download/PAW-1.4.zip) and unzip it. Open `PAW Installer.html` and `PAW Companion.html` in Chrome or Edge. There is nothing to host. New to it? Read the [user guide](download/PAW-User-Guide.pdf).
+1. Download [PAW-1.4.1.zip](../../raw/main/download/PAW-1.4.1.zip) and unzip it. Open `PAW Installer.html` and `PAW Companion.html` in Chrome or Edge. There is nothing to host. New to it? Read the [user guide](download/PAW-User-Guide.pdf).
 2. Save a backup of your FM-1 with the companion (Backup page). It works with the SLOOP you have now.
 3. Connect the FM-1 by USB and press install. To go back, install [SLOOP](https://github.com/isod89/sloop-fm1) again.
 
@@ -98,7 +98,7 @@ The companion's Lights page sets all of them, and shows the FM-1's lights as the
 
 ## Versions
 
-**1.4:** time signatures, from 2/4 to 9/8 (one for the song): SAVE held and KNOB 3 on the FM-1, or the companion's Timeline page. SAVE + OCT+ starts a blank track, SAVE + OCT- twice a blank song. Fixed:
+**1.4.1:** time signatures, from 2/4 to 9/8 (one for the song): SAVE held and KNOB 3 on the FM-1, or the companion's Timeline page. SAVE + OCT+ starts a blank track, SAVE + OCT- twice a blank song. Fixed:
 
 - Recording over a loop could leave notes nobody played: a key held past the loop's end ran on into its first bar, and a new take over a long note could leave the note's tail behind.
 - A held note that crosses a bar line was drawn at the bottom of the track in the next bar.
@@ -106,6 +106,7 @@ The companion's Lights page sets all of them, and shows the FM-1's lights as the
 - EDIT held (shift, transpose, erase a note) changed the four bars around the cursor, other clips too. It changes the clip under the cursor only.
 - A knob turned on one track and at once on another took back the first change.
 - A clip that starts in the middle of a held note no longer plays the note's tail. A note overdubbed next to the same note on a one-note sound is struck again.
+- With eight full tracks the song ran about 0.6 % slow: when a slice of sound took longer than its time, the next one was skipped. It is made up for now.
 - A new song showed the bars the old one was scrolled to, and the drums. It starts at bar 1, track 1.
 
 A song of 1.3 opens as it was. A song in 5/4 or 9/8 needs 1.4; in the other signatures 1.3 plays it as 4/4.

@@ -57,41 +57,56 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S) 
     t5_nested_ticks = 0;
     fm1_audio_ack_aux(p);
     if (p & FM1_AUDIO_HALF) {
-        uint32_t half = fm1_audio_free_half(), b, us;
-        int32_t *o = &abuf[half * HALF_WORDS];
-        if (shed_req) {
-            shed_req = 0;
-            shed_voice();
-        }
+        uint32_t half, b, us, again = 0;
+        for (;;) {
+            int32_t *o;
+            half = fm1_audio_free_half();
+            o = &abuf[half * HALF_WORDS];
+            if (shed_req) {
+                shed_req = 0;
+                shed_voice();
+            }
 #if FELUCCA_UAC
-        uac_render_start();
-        usb_full_now = (uint8_t)(usb_full && uac.feed);  /* menu USB AUDIO = FULL, while the computer records */
+            uac_render_start();
+            usb_full_now = (uint8_t)(usb_full && uac.feed);  /* menu USB AUDIO = FULL, while the computer records */
 #endif
-        for (b = 0; b < HALF_FRAMES; b += CTL)
-            audio_block(o + 2u * b, CTL);
-        fm1_audio_ack_half();
-        audio_halves++;
+            for (b = 0; b < HALF_FRAMES; b += CTL)
+                audio_block(o + 2u * b, CTL);
+            audio_halves++;
 #if FELUCCA_CPU1
-        cpu1_load_half(HALF_FRAMES * 1000000u / FS);     /* core 1's load and core 0's wait for it (fx.c) */
+            cpu1_load_half(HALF_FRAMES * 1000000u / FS);     /* core 1's load and core 0's wait for it (fx.c) */
 #endif
-        {   /* the deadline sees the render and TIMER5 nested in it (the USB audio stream); the load
-             * figures the render alone (after Felucca 1.0) */
-            uint32_t all = fm1_ticks() - t0;
-            us = (all - t5_nested_ticks) / FM1_TICKS_PER_US;
-            shed_over = (uint8_t)(shed_over << 1 | (all / FM1_TICKS_PER_US * 100u > (HALF_FRAMES * 1000000u / FS) * 85u));
+            {   /* the deadline sees the render and TIMER5 nested in it (the USB audio stream); the load
+                 * figures the render alone (after Felucca 1.0) */
+                uint32_t all = fm1_ticks() - t0;
+                us = (all - t5_nested_ticks) / FM1_TICKS_PER_US;
+                shed_over = (uint8_t)(shed_over << 1 | (all / FM1_TICKS_PER_US * 100u > (HALF_FRAMES * 1000000u / FS) * 85u));
+            }
+            if (us > audio_max_us)
+                audio_max_us = us;
+            if ((shed_over & 3u) == 3u)
+                shed_req = 1;                               /* two in a row */
+            song.cpu_q8 = (song.cpu_q8 * 15u + (us * 256u) / (HALF_FRAMES * 1000000u / FS)) / 16u;
+            felucca_dbg.halves++;
+            felucca_dbg.last_us = us;
+            if (us > felucca_dbg.max_us)
+                felucca_dbg.max_us = us;
+            felucca_dbg.cpu_q8 = song.cpu_q8;
+            if (us > audio_worst)
+                audio_worst = us;
+            if (fm1_audio_free_half() == half)
+                break;
+            /* the DMA moved on while we rendered: the half it left is due already. Its pending and ours are one bit, so the ack
+             * below takes both: without going round again that half was never rendered, and the song lost its 2.9 ms (PAW 1.4.1:
+             * eight full tracks played 0.6 % slow). Four more at most: with no end to it the main loop would starve */
+            felucca_dbg.late++;
+            audio_late++;
+            if (again++ == 4u)
+                break;
+            t0 = fm1_ticks();
+            t5_nested_ticks = 0;
         }
-        if (us > audio_max_us)
-            audio_max_us = us;
-        if ((shed_over & 3u) == 3u)
-            shed_req = 1;                               /* two in a row */
-        song.cpu_q8 = (song.cpu_q8 * 15u + (us * 256u) / (HALF_FRAMES * 1000000u / FS)) / 16u;
-        if (fm1_audio_free_half() != half)
-            felucca_dbg.late++;                         /* the DMA moved on while we rendered */
-        felucca_dbg.halves++;
-        felucca_dbg.last_us = us;
-        if (us > felucca_dbg.max_us)
-            felucca_dbg.max_us = us;
-        felucca_dbg.cpu_q8 = song.cpu_q8;
+        fm1_audio_ack_half();
     }
     felucca_dbg.in_audio = 0;
 }

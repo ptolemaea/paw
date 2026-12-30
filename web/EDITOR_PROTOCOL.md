@@ -513,5 +513,5 @@ four steps. `P_SLEN` and `P_SDIV` are read only.
 Over the wire a track is its number less one: 0 to 2 the synths, 3 the drums, 4 to 7 the added synth tracks, those the song has. INFO still says 4. Every command that takes a track takes 4 to 7 too when the track is there; LIVE's state has the first four.
 
 - `TRACK` (reply): after the solo byte, a byte with the added tracks there are (bit k: track 4 + k), then four entries as the first four, bit 1 of `armed` meaning soloed.
-- `TL` state: a last byte, the added tracks, as above. Op 18: a track more (selected). Op 19, track: an added one out, with its clips. Op 20, track, 0 / 1: its MUTE / SOLO turned over.
+- `TL` state: a last byte, the added tracks, as above (v17, from PAW 1.4.1: then two values, the halves of sound that were rendered late, modulo 8192, and the longest render since the last state, in us; a half has 2902). Op 18: a track more (selected). Op 19, track: an added one out, with its clips. Op 20, track, 0 / 1: its MUTE / SOLO turned over.
 - A song image has a third part, 2,304 bytes, at offset 35,328 (ops 14 and 16; op 14 answers 2 when there is none). Op 15 takes a fourth byte, 1 when it follows; op 17 its CRC-32 after the heap's word count. The meta part is as in v13; the byte after the loop's length has the added tracks.

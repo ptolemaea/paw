@@ -379,6 +379,7 @@ static uint32_t trk_pos(uint32_t i)
         n += trk_has(TW(k));
     return n;
 }
+static volatile uint32_t audio_late, audio_worst;   /* halves rendered past their time; the longest one, us (audio.c; editor_tl.c tells the companion) */
 static uint32_t trk_count(void)
 {
     uint32_t k, n = 0;

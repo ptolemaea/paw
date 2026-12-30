@@ -3,7 +3,7 @@
  * companion against the real protocol code: web/timeline/test_e2e.mjs. No sound, no hardware.
  * With TL_RT=1 (web/timeline/tester/test_tester.mjs) also notes and sound, each with its time (a double: ms since 1970):
  *   in   2, time, 3 bytes: a MIDI message, played at that time     3, op, a, b: 1 a knob turned (which, + 100 steps), 2 a button (which, down)
- *        (TL_DROP=1: its sound drops out now and then)
+ *        (TL_DROP=1: its sound drops out now and then; TL_LATE=1: it loses 2.9 ms a beat)
  *   out  2, time, 3 bytes: one the FM-1 sent                       4, time, 704 x 2 x 16 bits: what it played from then on */
 #define FELUCCA_OTA 1
 #define FELUCCA_UAC 0
@@ -56,6 +56,10 @@ static void rt_frame(void)
     if (getenv("TL_DROP") && song.playing && fmod(rtn, 44100.0 * 9) < 22 * CTL)          /* late once in 9 s: 3 ms of one sample, as usb.c sends them */
         for (i = 200; i < 200 + 132 * 2; i++) pcm[i] = pcm[198 + (i & 1u)];
     put(4, at0, pcm, sizeof pcm); fflush(stdout); rtn += 22u * CTL;
+    if (getenv("TL_LATE") && song.playing) {                  /* a half of sound skipped every beat, as up to PAW 1.4: the song loses its time */
+        static uint32_t beat = ~0u;
+        if (clk_beat != beat) rt0 += 128 / 44.1, beat = clk_beat;
+    }
     ui_input(); ui_leds(); ui_draw(); autosave_tick(); sections_flush(); fm1_ms += 16;
 }
 int main(int argc, char **argv)

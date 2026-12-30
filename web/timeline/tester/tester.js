@@ -18,7 +18,7 @@ const rq = (r, o) => { live(); return D.link.request(r, o); };
 const tlq = (a, o) => rq([TLP.TL, a], o);
 const RC = { 1: "The FM-1 did not understand a request.", 2: "The FM-1 refused the song.", 3: "The song was still playing.", 4: "The FM-1's memory could not be written.",
   5: "The sample slot USR4 holds samples from SLOOP. PAW keeps its song there. Save those samples with the companion, erase USR4, then test again." };
-const state = (a) => ({ playing: !!(a[1] & 1), rec: !!(a[1] & 2), armed: !!(a[1] & 4), cur: vv(a, 2), bar: vv(a, 4), pos: a[6], end: vv(a, 7), sel: a[12], undo: a[17], add: a[24] || 0, sig: tlSigOf(a[24] || 0),
+const state = (a) => ({ playing: !!(a[1] & 1), rec: !!(a[1] & 2), armed: !!(a[1] & 4), cur: vv(a, 2), bar: vv(a, 4), pos: a[6], end: vv(a, 7), sel: a[12], undo: a[17], add: a[24] || 0, late: a.length >= 29 ? vv(a, 25) : null, worst: a.length >= 29 ? vv(a, 27) : 0, sig: tlSigOf(a[24] || 0),
   tracks: [0, 1, 2, 3, ...[0, 1, 2, 3].filter((k) => ((a[24] || 0) >> k) & 1).map((k) => k + 4)] });
 const tl = async (...a) => { const s = state(await tlq(a)); TLB.S = tlSteps(s.sig); return s; };
 const setG = (id, v) => rq([CMD.SET, [1, id, ...v14enc(v)]]);
@@ -308,8 +308,8 @@ check("The update and your song", "The version on the FM-1, and the song that wa
   let clips = 0, notes = 0, first = 999;
   for (const t of s.tracks) for (const k of v.clips(t)) { clips++; first = Math.min(first, k.a); if (t !== 3) notes += v.notes(t, k.a, k.n).length; else for (let b = 0; b < k.n; b++) for (const x of v.bar(3, k.a + b).steps) for (let l = 0; l < 16; l++) notes += TLB.drum.has(x, l); }
   note(c, `${mine.version}. Your song: ${plural(s.end, "bar")}, ${plural(s.tracks.length, "track")}, ${plural(clips, "clip")}, ${plural(notes, "note")}, in ${TLP.SIGS[s.sig].join("/")}.`);
-  const right = /PAW 1\.4\b/.test(mine.version);
-  if (!right) note(c, "This is not PAW 1.4. Install it, then run the checks again.");
+  const right = /PAW 1\.4\.1\b/.test(mine.version);
+  if (!right) note(c, "This is not PAW 1.4.1. Install it, then run the checks again.");
   if (!notes) { note(c, "The song on the FM-1 is empty, so there is nothing to compare. Open an older song in the companion and run this check again."); return right ? "part" : "fail"; }
   await tl(10, ...v14enc(first));
   const a = await yes(c, "Your song is playing on the FM-1. Does it sound the way it did before the update?"); await halt();
@@ -471,24 +471,31 @@ check("Eight full tracks at once", "A heavy song: eight tracks, an FM6 sound, de
   await loop(0, end); await cursor(0, 0);
   if (HEAR.ear) HEAR.ear.start(40);
   const T = await play(0), stop = T + mins * 60000;
-  let top = 0, sum = 0, cnt = 0, slow = 0;
+  let top = 0, sum = 0, cnt = 0, slow = 0, worst = 0, steps = 0, last = 0;
+  const late0 = (await tl(0)).late, at = [];             /* where the song is, against the computer's clock */
   while (now() < stop) {
-    const t = now(), cpu = await load1(); slow = Math.max(slow, now() - t); top = Math.max(top, cpu); sum += cpu; cnt++;
+    const t = now(), cpu = await load1(); slow = Math.max(slow, now() - t);
+    const t1 = now(), z = await tl(0), p = z.bar * 16 + z.pos; steps += (p - last + end * 24) % (end * 16) - end * 8; last = p;   /* (on a bar line the bar may be the old one for a moment) */
+    at.push([(t1 + now()) / 2 - T, steps]); worst = Math.max(worst, z.worst); top = Math.max(top, cpu); sum += cpu; cnt++;
     const s = Math.floor((now() - T) / 1000); bar(c, Math.min(0.999, s / (mins * 60)), `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} of ${mins}:00. The processor is at ${cpu}%.`);
     await until(Math.min(stop, t + 350));
   }
-  const h = HEAR.ear ? HEAR.ear.stop() : null, ev = EV; await halt(); bar(c, 1);
+  const h = HEAR.ear ? HEAR.ear.stop() : null, ev = EV, late1 = (await tl(0)).late; await halt(); bar(c, 1);
   if (h) HEAR.heavy = h;
-  /* every pass of the loop: each channel's notes counted; the clock: 24 pulses a beat */
-  const pass = Math.max(1, Math.floor((stop - T + st / 2) / P)), CH = [0, 1, 2, 9], miss = [];
-  const whole = stop - T + st / 2 >= P;
-  if (whole) for (let k = 0; k < pass; k++) CH.forEach((ch, i) => { const g = ev.filter((e) => e.d[0] === (0x90 | ch) && e.d[2] && e.t >= T + k * P - st / 2 && e.t < T + (k + 1) * P - st / 2).length; if (g !== want[i]) miss.push(`pass ${k + 1}, track ${i + 1}: ${g} of ${want[i]}`); });
-  const ck = ev.filter((e) => e.d[0] === 0xF8 && e.t >= T - 1 && e.t <= stop), u = 60000 / 124 / 24, off = (ck[ck.length - 1].t - ck[0].t) / ((ck.length - 1) * u) - 1;
+  /* how fast the song really went: the line through where it was; then its notes counted pass by pass in its own time, and its
+     clock, 24 pulses a beat: what is missing there was lost on the way */
+  const line = (q) => { const n = q.length, mx = q.reduce((z, x) => z + x[0], 0) / n, my = q.reduce((z, x) => z + x[1], 0) / n, k = q.reduce((z, x) => z + (x[0] - mx) * (x[1] - my), 0) / q.reduce((z, x) => z + (x[0] - mx) ** 2, 0); return { k, m: my - k * mx }; };
+  const all = med(at.map(([t, p]) => p - t / st)), rough = line(at.filter(([t, p]) => Math.abs(p - t / st - all) < 8)), good = at.filter(([t, p]) => Math.abs(p - rough.k * t - rough.m) < 2);   /* (without the ones a bar off) */
+  const rs = 1 / line(good).k, off = rs / st - 1, RP = end * 16 * rs;
+  const pass = Math.floor((stop - T + st / 2) / RP + 0.002), CH = [0, 1, 2, 9], miss = [];
+  for (let k = 0; k < pass; k++) CH.forEach((ch, i) => { const g = ev.filter((e) => e.d[0] === (0x90 | ch) && e.d[2] && e.t >= T + k * RP - rs / 2 && e.t < T + (k + 1) * RP - rs / 2).length; if (g !== want[i]) miss.push(`pass ${k + 1}, track ${i + 1}: ${g} of ${want[i]}`); });
+  const ck = ev.filter((e) => e.d[0] === 0xF8 && e.t >= T - 1 && e.t <= stop), lost = Math.round((ck[ck.length - 1].t - ck[0].t) / (rs / 6)) - (ck.length - 1);
   let hole = 0; for (let k = 1; k < ck.length; k++) hole = Math.max(hole, ck[k].t - ck[k - 1].t);
-  const tempo = Math.abs(off) < 0.006 && hole < 70;
+  const tempo = Math.abs(off) < 0.0025, late = late0 == null ? null : (late1 - late0 + 8192) % 8192;
   note(c, `Played for ${plural(mins, "minute")}. The processor was at ${Math.round(sum / cnt)}% on average and ${top}% at the most.`);
-  note(c, whole ? (miss.length ? `Notes missing or doubled: ${miss.slice(0, 4).join("; ")}.` : `Every note came: ${(want.reduce((a, b) => a + b, 0) * pass).toLocaleString("en")} on tracks 1 to 4.`) : "Too short to count a whole pass.");
-  note(c, tempo ? `The tempo held (${Math.abs(off * 100).toFixed(2)}% off, the longest hole ${Math.round(hole)} ms).` : `The tempo did not hold: ${(off * 100).toFixed(2)}% off, and a hole of ${Math.round(hole)} ms.`);
+  note(c, pass ? (miss.length ? `Notes missing or doubled: ${miss.slice(0, 4).join("; ")}.` : `Every note came: ${(want.reduce((a, b) => a + b, 0) * pass).toLocaleString("en")} on tracks 1 to 4.`) : "Too short to count a whole pass.");
+  note(c, `${tempo ? "The tempo held" : "The tempo did not hold"}: ${Math.abs(off * 100).toFixed(2)}% ${off < 0 ? "fast" : "slow"}. The longest hole in the clock was ${Math.round(hole)} ms${Math.abs(lost) > 2 ? `, and ${lost} of its ${ck.length + lost} pulses did not arrive` : ""}.`);
+  if (late != null) note(c, late ? `${plural(late, "slice")} of sound ran past its time and was made up for. The longest took ${(worst / 1000).toFixed(1)} ms of its 2.9 ms.` : `Every slice of sound was ready in time. The longest took ${(worst / 1000).toFixed(1)} ms of its 2.9 ms.`);
   if (slow > 900) note(c, `It once took ${(slow / 1000).toFixed(1)} s to answer.`);
   let gaps = false;
   if (h && h.rms > 0.002) { gaps = h.gaps.length > 0; note(c, gaps ? `The sound dropped out ${plural(h.gaps.length, "time")}, first at ${h.gaps[0].at.toFixed(1)} s for ${h.gaps[0].ms.toFixed(1)} ms.` : `No dropouts in ${Math.round(h.sec)} s of sound over USB.`); if (h.pc) note(c, `The computer itself missed ${plural(h.pc, "short piece")} of the sound. That is not the FM-1.`); }

@@ -67,6 +67,9 @@ UI_SMALL static void ed_tl_state(void)
     ed_v((int32_t)tl_cb_n);
     ed_b(tl_epoch & 127u);
     ed_b(tl.add);                                 /* v15: the added tracks there are (bit k: track number 4 + k) */
+    ed_v((int32_t)(audio_late & 8191u));          /* (v17) halves of sound that were late, and the longest since asked, us */
+    ed_v((int32_t)(audio_worst > 8191u ? 8191u : audio_worst));
+    audio_worst = 0;
 }
 #define TLX_OFF (TLF_META + TL_HEAPW * 4u)          /* where a song image has the added tracks' part (ops 14, 16) */
 static uint32_t ed_tl_sess, ed_tl_mark;            /* a drawing session of the companion: one undo step */
