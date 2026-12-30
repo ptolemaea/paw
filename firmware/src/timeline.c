@@ -849,7 +849,7 @@ UI_SMALL static void tl_sig_turn(int32_t s)
 {
     uint32_t h, t, b, n, more, g;
     int32_t v, was = (int32_t)tl_sig(tl.add);
-    if (was + s < 0 || was + s >= (int32_t)TL_NSIG)
+    if (!s || was + s < 0 || was + s >= (int32_t)TL_NSIG)
         return;
     v = tl_turn(TO_SIG, s), was = (int32_t)tl_sig(tl_base()->add);
     v = clamp(was + v, 0, (int32_t)TL_NSIG - 1) - was;

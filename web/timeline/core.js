@@ -1,21 +1,26 @@
 /* ---- PAW (firmware protocol v13 on: editor_tl.c): the codec of a bar, songs, MIDI, themes. No page in here: the
    tests run it in Node (web/timeline/test_core.mjs) */
 const TLP = { TL: 78, THEMES: 79, BARS: 200, SPB: 16, META: 2560, XOFF: 2560 + 32768, XMETA: 2304,
-  MARKS: ["", "INTRO", "VERSE", "PRE", "CHORUS", "BRIDGE", "BREAK", "BUILD", "DROP", "SOLO", "OUTRO"] };
+  MARKS: ["", "INTRO", "VERSE", "PRE", "CHORUS", "BRIDGE", "BREAK", "BUILD", "DROP", "SOLO", "OUTRO"],
+  SIGS: [[2, 4], [3, 4], [4, 4], [5, 4], [5, 8], [6, 8], [7, 8], [9, 8]] };   /* the time signatures (timeline.c TL_SIGS); a song's: bits 4 .. 6 of `add`, 0 is 4/4 */
+const tlSigOf = (add) => (((add >> 4) & 7) + 2) & 7;
+const tlSteps = (k) => TLP.SIGS[k][0] * 16 / TLP.SIGS[k][1];
 const u21 = (v) => [v & 127, (v >> 7) & 127, (v >> 14) & 127];
 const u35 = (v) => [0, 1, 2, 3, 4].map((k) => Math.floor(v / 2 ** (7 * k)) & 127);
 const r21 = (a, i) => a[i] | (a[i + 1] << 7) | (a[i + 2] << 14);
-/* a bar as the FM-1 packs it (timeline.c tl_encode) <-> {steps: 16 x {b: 10 bytes, micro, fill}, locks: [{step, param, val}]} */
+/* a bar as the FM-1 packs it (timeline.c tl_encode) <-> {steps: S x {b: 10 bytes, micro, fill}, locks: [{step, param, val}]}; S: the 1/16 steps
+   of a bar of the song's time signature (page.js sets it; steps past it, of a bar made in a longer one, are not shown) */
 const TLB = {
+  S: 16,
   REST: 2, TIE: 1, NOTE: 0, ACC: 1, SLIDE: 2, CONT: 8, LEG: 128,
-  empty: (drum) => ({ steps: Array.from({ length: 16 }, () => ({ b: drum ? new Array(10).fill(0) : [0, 0, 0, 0, 0, 2, 0, 0, 0, 0], micro: 0, fill: 0 })), locks: [] }),
+  empty: (drum) => ({ steps: Array.from({ length: TLB.S }, () => ({ b: drum ? new Array(10).fill(0) : [0, 0, 0, 0, 0, 2, 0, 0, 0, 0], micro: 0, fill: 0 })), locks: [] }),
   decode(d, drum) {
     const o = TLB.empty(drum);
     if (!d || !d.length) return o;
-    const codes = d[0] | (d[1] << 8) | (d[2] << 16) | (d[3] << 24);
-    let i = 5;
-    for (let s = 0; s < 16; s++) {
-      const c = (codes >>> (2 * s)) & 3, st = o.steps[s];
+    const x5 = d[4] >> 7;
+    let i = 5 + x5;
+    for (let s = 0; s < 20; s++) {
+      const c = ((s < 16 ? d[s >> 2] : x5 ? d[5] : 0) >> (2 * (s & 3))) & 3, st = o.steps[s] || { b: [] };
       if (c === 1) st.b[5] = TLB.TIE;
       if (c !== 2) continue;
       const m = d[i] | (d[i + 1] << 8);
@@ -24,36 +29,36 @@ const TLB = {
       if ((m >> 10) & 1) st.micro = (d[i++] << 24) >> 24;
       if ((m >> 11) & 1) st.fill = d[i++];
     }
-    for (let n = d[4]; n > 0; n--, i += 4) o.locks.push({ step: d[i], param: d[i + 1], val: ((d[i + 2] | (d[i + 3] << 8)) << 16) >> 16 });
+    for (let n = d[4] & 127; n > 0; n--, i += 4) if (d[i] < TLB.S) o.locks.push({ step: d[i], param: d[i + 1], val: ((d[i + 2] | (d[i + 3] << 8)) << 16) >> 16 });
     return o;
   },
   encode(o, drum) {
-    let codes = 0;
-    const out = [0, 0, 0, 0, 0];
+    const out = [0, 0, 0, 0, 0], cd = [0, 0, 0, 0, 0];
     o.steps.forEach((st, s) => {
       let m = 0;
       st.b.forEach((x, k) => { if (x) m |= 1 << k; });
       if (st.micro) m |= 1 << 10;
       if (st.fill) m |= 1 << 11;
       if (drum ? !m : m === 32 && st.b[5] === TLB.REST) return;
-      if (!drum && m === 32 && st.b[5] === TLB.TIE) { codes |= 1 << (2 * s); return; }
-      codes |= 2 << (2 * s);
+      if (!drum && m === 32 && st.b[5] === TLB.TIE) { cd[s >> 2] |= 1 << (2 * (s & 3)); return; }
+      cd[s >> 2] |= 2 << (2 * (s & 3));
       out.push(m & 255, m >> 8, ...st.b.filter((x) => x));
       if (st.micro) out.push(st.micro & 255);
       if (st.fill) out.push(st.fill);
     });
     const lk = o.locks.slice(0, 16).sort((a, b) => a.step - b.step);
     lk.forEach((l) => out.push(l.step, l.param, l.val & 255, (l.val >> 8) & 255));
-    for (let k = 0; k < 4; k++) out[k] = (codes >>> (8 * k)) & 255;
+    for (let k = 0; k < 4; k++) out[k] = cd[k];
     out[4] = lk.length;
-    return codes || lk.length ? out : [];
+    if (cd[4]) { out[4] |= 128; out.splice(5, 0, cd[4]); }
+    return cd.some((x) => x) || lk.length ? out : [];
   },
   /* the notes over several bars: [{at, len, note, lvl, rat, vel, acc, slide, leg}] (steps from the first bar's start) */
   notes(bars) {
     const out = [];
     let on = [];
     bars.forEach((o, b) => o.steps.forEach((st, s) => {
-      const at = b * 16 + s, B = st.b;
+      const at = b * TLB.S + s, B = st.b;
       if (B[5] === TLB.TIE) { on.forEach((n) => { n.len = at - n.at + 1; }); return; }
       if (B[5] !== TLB.NOTE || !B[4]) { on = []; return; }
       const next = [];
@@ -70,11 +75,12 @@ const TLB = {
   },
   /* and back: the steps of `bars` rewritten from the notes (their nudges, conditions and locks stay); mono: one at a time */
   write(bars, notes, mono) {
-    const N = bars.length * 16, starts = Array.from({ length: N }, () => []);
-    notes.filter((n) => n.at >= 0 && n.at < N).sort((a, b) => a.at - b.at || a.note - b.note).forEach((n) => starts[n.at].push(n));
+    const N = bars.length * TLB.S, starts = Array.from({ length: N }, () => []);
+    const all = notes.filter((n) => n.at >= 0 && n.at < N);
+    (mono ? all.reverse() : all.sort((a, b) => a.at - b.at || a.note - b.note)).forEach((n) => starts[n.at].push(n));   /* (mono: the one drawn last) */
     let on = [];
     for (let i = 0; i < N; i++) {
-      const st = bars[i >> 4].steps[i & 15], was = on;
+      const st = bars[Math.floor(i / TLB.S)].steps[i % TLB.S], was = on;
       const go = starts[i].slice(0, mono ? 1 : 4);
       on = mono && go.length ? [] : was.filter((n) => n.at + n.len > i && !go.some((g) => g.note === n.note)).slice(0, 4 - go.length);
       if (!go.length && !on.length) st.b = [0, 0, 0, 0, 0, TLB.REST, 0, 0, 0, 0];
@@ -138,8 +144,8 @@ function tlMidi(song) {
     d.push(0, 0xFF, 0x2F, 0);
     return [...bytes("MTrk"), ...u32(d.length), ...d];
   };
-  const us = Math.round(60000000 / song.bpm), head = [[0, 0, 0xFF, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255], [0, 0, 0xFF, 0x58, 4, 4, 2, 24, 8]];
-  song.marks.forEach((m) => { const s = bytes(TLP.MARKS[m.name]); head.push([m.bar * 16 * SP, 0, 0xFF, 6, s.length, ...s]); });
+  const sig = song.sig || [4, 4], us = Math.round(60000000 / song.bpm), head = [[0, 0, 0xFF, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255], [0, 0, 0xFF, 0x58, 4, sig[0], sig[1] === 8 ? 3 : 2, 96 / sig[1], 8]];
+  song.marks.forEach((m) => { const s = bytes(TLP.MARKS[m.name]); head.push([m.bar * TLB.S * SP, 0, 0xFF, 6, s.length, ...s]); });
   const LV = [96, 40, 68, 122], tracks = [chunk(head)];
   const HIT = song.drumNotes || [36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56];
   song.tracks.forEach((tr, t) => {
@@ -153,10 +159,10 @@ function tlMidi(song) {
         ev.push([s, 2, 0x90 | ch, note, vel], [s + Math.max(1, Math.round(rat ? u * 0.8 : u - 1)), 1, 0x80 | ch, note, 0]);
       }
     };
-    if (t === 3) tr.bars.forEach((o, b) => o && o.steps.forEach((st, s) => { for (let l = 0; l < 16; l++) if (TLB.drum.has(st, l)) put(b * 16 + s, 1, HIT[l], [100, 45, 72, 124][TLB.drum.lvl(st, l)], TLB.drum.rat(st, l), st.micro); }));
+    if (t === 3) tr.bars.forEach((o, b) => o && o.steps.forEach((st, s) => { for (let l = 0; l < 16; l++) if (TLB.drum.has(st, l)) put(b * TLB.S + s, 1, HIT[l], [100, 45, 72, 124][TLB.drum.lvl(st, l)], TLB.drum.rat(st, l), st.micro); }));
     else {
       const full = tr.bars.map((o) => o || TLB.empty(false));
-      TLB.notes(full).forEach((n) => put(n.at, n.len, n.note, n.acc ? 127 : Math.max(1, Math.min(127, n.lvl ? Math.round((n.vel || 96) * LV[n.lvl] / 96) : n.vel || 96)), n.rat, full[n.at >> 4].steps[n.at & 15].micro));
+      TLB.notes(full).forEach((n) => put(n.at, n.len, n.note, n.acc ? 127 : Math.max(1, Math.min(127, n.lvl ? Math.round((n.vel || 96) * LV[n.lvl] / 96) : n.vel || 96)), n.rat, full[Math.floor(n.at / TLB.S)].steps[n.at % TLB.S].micro));
     }
     tracks.push(chunk(ev));
   });

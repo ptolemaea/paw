@@ -18,6 +18,8 @@
  *     over the wire is its number less one: 3 the drums, 4..7 the added ones; the state's last byte says which there are)
  *  21 the clip under the cursor chopped (v16, chop.c): the way 0..15, how much CHOP, ROLLS, REVERSE (0..100)
  * 4..12 and 18..21 answer with the state. rc: 0 ok, 1 malformed, 2 refused, 3 stop first, 4 flash, 5 samples in USR4
+ *  22 the time signature (v17): its row in timeline.c TL_SIGS, 0 2/4 .. 2 4/4 .. 7 9/8; refused while recording. The state's
+ *     last byte has it, as the song does: bits 4 to 6, 0 is 4/4
  * THEMES = 79: 0 the bank -> n, the place shown + 1, then n x (used, name)   1 k -> k, used, pack7 (56 bytes)
  *   2 k, pack7: kept (none: removed) -> rc    3 pack7: shown now, kept nowhere -> rc    4 what was shown before 3
  *   5 k: shown (16 + k), or a built-in palette (0..5, 5 PAW) -> rc
@@ -336,6 +338,12 @@ UI_SMALL static void ed_tl(const uint8_t *a, uint32_t na)
             for (i = 0; i < 3u; i++)
                 chop_k[i] = a[2u + i] > 100u ? 100u : a[2u + i];
             chop_make(a[1]);
+        }
+        break;
+    case 22:
+        if (na > 1u && a[1] < TL_NSIG && !song.rec) {
+            tl_op = 0;                              /* (a turn of its own: one UNDO each) */
+            tl_sig_turn((int32_t)a[1] - (int32_t)tl_sig(tl.add));
         }
         break;
     default:

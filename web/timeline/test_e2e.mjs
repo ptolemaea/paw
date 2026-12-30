@@ -69,6 +69,16 @@ try {
   await page.mouse.click(...await at(1, 9.5)); await page.keyboard.press("l"); await until((s) => s.loop && s.la === 8 && s.ln === 4, "loop"); ok("loop the clip"); await page.click("#tlloop"); await until((s) => !s.loop, "loop off");
   await page.fill("#tlbpm", "174"); await page.keyboard.press("Tab"); await page.mouse.click(...await at(-1, 0.5, 42));
   await page.locator("#tlscroll").focus(); await page.keyboard.press("Space"); await until((s) => s.playing && s.bar >= 2, "play", 9000); await shot("web-timeline.png"); ok("plays, the play head moves"); await page.keyboard.press("Space"); await until((s) => !s.playing, "stop");
+  /* another time signature, and back */
+  { const undos = (await st()).undo, cl = (await st()).clips, S = () => page.evaluate(() => TLB.S);
+    await page.selectOption("#tlsig", "3"); await until((s) => s.sig === 3, "5/4"); await page.waitForFunction(() => TLB.S === 20 && TS.nt === null || TLB.S === 20); assert.deepEqual((await st()).clips, cl); ok("5/4: the clips where they were");
+    await page.mouse.click(...await at(0, 0.5)); await page.waitForTimeout(300); for (const [q, p] of [[19, 72], [20, 74], [39, 76]]) { await page.mouse.click(...await nb(q, p)); await page.waitForTimeout(150); } await page.waitForTimeout(400);
+    const got = await page.evaluate(() => TLB.notes([0, 1].map((b) => tlBarOf(0, b))).filter((n) => n.note >= 72).map((n) => [n.at, n.note].join()).join(" ")); assert.equal(got, "19,72 20,74 39,76"); ok("5/4: notes on the 20th step, read back from the FM-1"); await shot("web-54.png");
+    const [d] = await Promise.all([page.waitForEvent("download"), page.click("#tlmidi")]), m = fs.readFileSync(await d.path()); assert(m.includes(Buffer.from([0xFF, 0x58, 4, 5, 2]))); ok("5/4 in the MIDI file");
+    await page.selectOption("#tlsig", "6"); await until((s) => s.sig === 6, "7/8"); assert.equal(await S(), 14);
+    await page.locator("#tlscroll").focus(); await page.keyboard.press("Space"); await until((s) => s.playing && s.bar >= 1, "play 7/8", 9000); await page.selectOption("#tlsig", "2"); await until((s) => s.sig === 2 && s.bar >= 3, "4/4 while it plays"); await page.locator("#tlscroll").focus(); await page.keyboard.press("Space"); await until((s) => !s.playing, "stop");
+    for (let k = 0; k < 12 && (await st()).undo > 0 && !((await st()).sig === 2 && await page.evaluate(() => TLB.notes([0, 1, 2, 3].map((b) => tlBarOf(0, b))).filter((n) => n.note >= 72).length === 0)); k++) { await page.locator("#tlscroll").focus(); await page.keyboard.press("Control+z"); await page.waitForTimeout(250); }
+    assert.equal((await st()).sig, 2); assert.equal(await page.evaluate(() => TLB.notes([0, 1, 2, 3].map((b) => tlBarOf(0, b))).length), 9); assert.deepEqual((await st()).clips, cl); ok("undo: 4/4 again with all its notes"); }
   /* more tracks */
   assert.equal(await page.title(), "PAW companion"); assert.match(await page.textContent("footer"), /PAW by ptolemaea, built on SLOOP/);
   await page.click("#tladd"); await until((s) => s.tr.join() === "0,1,2,3,4" && s.sel === 4, "add"); await page.waitForFunction(() => document.querySelectorAll("#tlheads .hd").length === 5 && document.querySelectorAll("#trackbtns button").length === 5); ok("+ track: a fifth lane, its head, the track bar");

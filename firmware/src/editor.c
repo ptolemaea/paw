@@ -38,7 +38,7 @@ enum { ED_INFO = 1, ED_GET, ED_SET, ED_DUMP, ED_DESC, ED_STEP_GET, ED_STEP_SET, 
 /* v15 (PAW 1.3): added tracks: TL ops 18..20, its state's last byte, a song image's third part; TRACK lists them after the
  * four. v13 (SLOOP TIMELINE): TL = 78, THEMES = 79, editor_tl.c; no sections: backup objects 0, 2..5 are not listed */
 #if SLOOP_TIMELINE
-#define ED_PROTO 16u
+#define ED_PROTO 17u
 #else
 #define ED_PROTO 12u                                   /* the protocol version INFO ends with */
 #endif
@@ -1034,7 +1034,7 @@ UI_SMALL static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes b
             ed_trk(i);
         ed_b((song.solo & 7u) | ((uint32_t)(song.solo >> TRK_DRUM) & 1u) << 3);   /* v5: the tracks soloed */
 #if SLOOP_TIMELINE
-        ed_b(tl.add);                                      /* v15: the added tracks there are, bit per track; then those as the four, */
+        ed_b(TL_ADD(tl.add));                              /* v15: the added tracks there are, bit per track; then those as the four, */
         for (; i < NTRK; i++)                              /* bit 1 of armed: soloed */
             ed_trk(i);
 #endif

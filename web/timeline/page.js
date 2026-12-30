@@ -17,6 +17,7 @@ function tlState(a) {
   o.gen = r.b() | (r.b() << 7) | (r.b() << 14);
   Object.assign(o, { sel: r.b(), la: r.v(), ln: r.v(), undo: r.b(), redo: r.b(), mem: r.b(), zoom: r.b(), clip: r.v(), epoch: r.b() });
   o.add = r.i < a.length ? r.b() : 0;                     /* v15: the added tracks there are */
+  o.sig = tlSigOf(o.add); o.add &= 15;                    /* v17: and the time signature */
   o.tr = [0, 1, 2, 3, 4, 5, 6, 7].filter((k) => k < 4 || (o.add >> (k - 4)) & 1);
   return o;
 }
@@ -38,8 +39,9 @@ async function tlRead() {
   TS.cells = cells; TS.marks = marks.sort((a, b) => a.bar - b.bar);
 }
 async function tlTake(s, now) {
-  const old = TS.st;
+  const old = TS.st, S = tlSteps(s.sig);
   TS.st = s;
+  if (S !== TLB.S) { TLB.S = S; TS.nc = null; TS.gen = -1; }     /* the bars have another length */
   const more = s.tr.join() !== TS.tr.join();
   if (more) { TS.tr = s.tr; TS.gen = -1; if (TS.sel && !s.tr.includes(TS.sel.t)) TS.sel = null; }
   if (s.epoch !== TS.epoch) { TS.blocks.clear(); TS.epoch = s.epoch; TS.gen = -1; }
@@ -65,6 +67,7 @@ async function tlPoll() {
   TS.timer = setTimeout(tlPoll, TS.st && TS.st.playing ? 90 : 260);
 }
 const tlAct = (fn) => op(async () => { while (TS.busy) await sleep(5); TS.busy = true; try { await fn(); } finally { TS.busy = false; } });
+const tlBeat = () => 16 / TLP.SIGS[TS.st ? TS.st.sig : 2][1];      /* the steps of a beat */
 const tlSay = (s) => { $("tlsay").textContent = s; clearTimeout(tlSay.t); tlSay.t = setTimeout(() => { $("tlsay").textContent = ""; }, 4000); };
 const tlClipAt = (t, b) => tlClips(TS.cells || []).find((c) => c.t === t && b >= c.a && b < c.a + c.n) || null;
 const tlBarOf = (t, b) => { const x = TS.cells[t][b]; return x.h ? TLB.decode(TS.blocks.get(x.h) || [], t === 3) : TLB.empty(t === 3); };
@@ -137,7 +140,7 @@ function tlPaint() {
   if (!TS.st || !TS.cells || $("p-timeline").hidden) return;
   const s = TS.st, sc = $("tlscroll");
   if (s.playing && $("tlfol").checked && !TS.drag) {
-    const px = (s.bar + s.s16 / 16) * TS.z;
+    const px = (s.bar + s.s16 / TLB.S) * TS.z;
     if (px < sc.scrollLeft || px > sc.scrollLeft + sc.clientWidth - 30) sc.scrollLeft = Math.max(0, px - 40);
   }
   const { w, h, dpr, x0 } = tlSize(), g = $("tlcv").getContext("2d"), Z = TS.z;
@@ -185,13 +188,15 @@ function tlPaint() {
   g.fillStyle = C.fg;
   if (!s.playing) { g.globalAlpha = 0.9; g.fillRect(Math.round(X(s.cur)), RH, 2, h - RH); g.beginPath(); g.moveTo(X(s.cur) - 5, 30); g.lineTo(X(s.cur) + 7, 30); g.lineTo(X(s.cur) + 1, 38); g.fill(); g.globalAlpha = 1; } else {
     g.globalAlpha = 0.4; g.fillRect(Math.round(X(s.cur)), RH, 1, h - RH); g.globalAlpha = 1;
-    g.fillStyle = s.rec ? C.red : C.fg; g.fillRect(Math.round(X(s.bar + s.s16 / 16)), 20, 2, h - 20);
+    g.fillStyle = s.rec ? C.red : C.fg; g.fillRect(Math.round(X(s.bar + s.s16 / TLB.S)), 20, 2, h - 20);
   }
-  $("tlpos").textContent = s.playing ? `${s.bar + 1}.${(s.s16 >> 2) + 1}` : `${s.cur + 1}.1`;
+  $("tlpos").textContent = s.playing ? `${s.bar + 1}.${Math.floor(s.s16 / tlBeat()) + 1}` : `${s.cur + 1}.1`;
   const B = (id, on, txt) => { const b = $(id); b.setAttribute("aria-pressed", String(!!on)); if (txt) b.textContent = txt; };
   B("tlplay", s.playing, s.playing ? "stop" : "play"); B("tlrec", s.rec || s.armed, s.armed && !s.rec ? "play a note" : "rec"); B("tlloop", s.loop);
   $("tlundo").disabled = !s.undo; $("tlredo").disabled = !s.redo; $("tlpaste").disabled = !s.clip;
   $("tlmem").textContent = `memory ${s.mem} %${s.unsaved ? ", not saved on the FM-1 yet" : ""}`;
+  $("tlsigl").hidden = dev.info.proto < 17;
+  if (document.activeElement !== $("tlsig")) $("tlsig").value = String(s.sig);
   if ($("tlend")) $("tlend").textContent = `${s.end} bar${s.end === 1 ? "" : "s"}`;
   const mk = TS.marks.find((m) => m.bar === s.cur);
   if (document.activeElement !== $("tlmark")) $("tlmark").value = String(mk ? mk.name : 0);
@@ -204,19 +209,19 @@ function tlClipNotes(g, c, x, y, w, h, col, n) {
   let ns = TS.nc.get(key);
   if (!ns) {
     const bs = bars.map((bh) => TLB.decode(bh ? TS.blocks.get(bh) || [] : [], drum));
-    if (drum) { ns = []; bs.forEach((o, b) => o.steps.forEach((st, s) => { for (let l = 0; l < 16; l++) if (TLB.drum.has(st, l)) ns.push([b * 16 + s, 1, l]); })); } else ns = TLB.notes(bs).map((q) => [q.at, q.len, q.note]);
+    if (drum) { ns = []; bs.forEach((o, b) => o.steps.forEach((st, s) => { for (let l = 0; l < 16; l++) if (TLB.drum.has(st, l)) ns.push([b * TLB.S + s, 1, l]); })); } else ns = TLB.notes(bs).map((q) => [q.at, q.len, q.note]);
     if (TS.nc.size > 600) TS.nc.clear();
     TS.nc.set(key, ns);
   }
   let lo = 127, hi = 0;
   ns.forEach((q) => { lo = Math.min(lo, q[2]); hi = Math.max(hi, q[2]); });
   if (drum) { lo = 0; hi = 15; } else while (hi - lo < 11) { lo--; hi++; }
-  const u = w / (n * 16), r = h / (hi - lo + 1);
+  const u = w / (n * TLB.S), r = h / (hi - lo + 1);
   g.fillStyle = col;
   for (let rep = 0; rep * c.n < n; rep++) for (const q of ns) {
-    const a = q[0] + rep * c.n * 16;
-    if (a >= n * 16) continue;
-    g.fillRect(x + a * u, y + h - (q[2] - lo + 1) * r, Math.max(1.5, Math.min(q[1], n * 16 - a) * u - (u > 3 ? 1 : 0)), Math.max(2, Math.min(5, r - 0.5)));
+    const a = q[0] + rep * c.n * TLB.S;
+    if (a >= n * TLB.S) continue;
+    g.fillRect(x + a * u, y + h - (q[2] - lo + 1) * r, Math.max(1.5, Math.min(q[1], n * TLB.S - a) * u - (u > 3 ? 1 : 0)), Math.max(2, Math.min(5, r - 0.5)));
   }
 }
 
@@ -338,6 +343,8 @@ Object.entries({ tlplay: "play", tlrec: "rec", tlloop: "loop", tlloopsel: "loops
   .forEach(([id, a]) => $(id).addEventListener("click", TLA[a]));
 $("tlmark").append(...TLP.MARKS.map((n, i) => el("option", { value: String(i), text: n || "none" })));
 $("tlmark").addEventListener("change", () => { const v = +$("tlmark").value; tlAct(() => tlDo(8, ...v14(TS.st.cur), v)); $("tlmark").blur(); });
+$("tlsig").append(...TLP.SIGS.map((g, i) => el("option", { value: String(i), text: g.join("/") })));
+$("tlsig").addEventListener("change", () => { const v = +$("tlsig").value; tlAct(async () => { await tlDo(22, v); tlLoadNotes(); tlSay(TS.st.sig !== v ? "Stop recording first." : TS.st.playing ? `${TLP.SIGS[v].join("/")} from the next bar.` : `The song is in ${TLP.SIGS[v].join("/")}. Undo brings the old bars back.`); }); $("tlsig").blur(); });
 $("tlbpm").addEventListener("change", () => { const v = Math.max(40, Math.min(240, +$("tlbpm").value || 120)); tlAct(async () => { await rq(req.set(1, 0, v)); if (dev.dump) dev.dump.g[0] = v; }); });
 const TLK = [["Space", "play or stop"], ["R", "record"], ["Arrows", "move the cursor"], ["Double-click", "new clip"], ["Drag", "move a clip"], ["Alt + drag", "copy a clip"], ["Drag its right edge", "longer, repeating, or shorter"],
   ["Ctrl or Cmd + D", "duplicate"], ["Ctrl or Cmd + E", "split at the cursor"], ["Ctrl or Cmd + C, V", "copy, paste at the cursor"], ["Delete", "delete"], ["Ctrl or Cmd + Z", "undo"], ["L", "loop the clip"], ["M", "next section name"], ["+ and -", "zoom"], ["Ctrl + wheel", "zoom"]];
@@ -384,12 +391,12 @@ function tlLoadNotes() {
   $("tlnhint").textContent = drum ? "Click to add or remove a hit." : "Click to add a note, drag it to move it, drag its end for its length, double-click to remove it.";
   if (!was || was.c.t !== c.t || was.c.a !== c.a) { TS.nsel = null; requestAnimationFrame(() => { if (!drum && TS.nt && TS.nt.notes.length) { const m = TS.nt.notes.reduce((s, n) => s + n.note, 0) / TS.nt.notes.length; $("tlnwrap").scrollTop = (108 - m) * NH - 180; } else if (!drum) $("tlnwrap").scrollTop = (108 - 60) * NH - 180; }); }
 }
-const tlNW = () => Math.max(TS.nt.c.n * 16 * 14, $("tlnwrap").clientWidth - NK - 4) / (TS.nt.c.n * 16);
+const tlNW = () => Math.max(TS.nt.c.n * TLB.S * 14, $("tlnwrap").clientWidth - NK - 4) / (TS.nt.c.n * TLB.S);
 const NN = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 function tlNotesPaint() {
   const nt = TS.nt;
   if (!nt || $("tlnwrap").hidden) return;
-  const cv = $("tlncv"), dpr = window.devicePixelRatio || 1, u = tlNW(), steps = nt.c.n * 16, w = NK + steps * u, h = nt.drum ? 16 * DH : 97 * NH, s = TS.st;
+  const cv = $("tlncv"), dpr = window.devicePixelRatio || 1, u = tlNW(), steps = nt.c.n * TLB.S, bt = tlBeat(), w = NK + steps * u, h = nt.drum ? 16 * DH : 97 * NH, s = TS.st;
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px"; }
   const g = cv.getContext("2d"), C = { bg: cssv("--s1"), s2: cssv("--s2"), line: cssv("--line"), dim: cssv("--dim"), fg: cssv("--fg") }, col = TLC[nt.c.t];
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -401,13 +408,13 @@ function tlNotesPaint() {
     if (blk) { g.fillStyle = C.s2; g.fillRect(NK, y, w, NH); }
     if (n % 12 === 0) { g.fillStyle = C.line; g.fillRect(0, y + NH - 1, w, 1); g.fillStyle = C.dim; g.fillText("C" + (n / 12 - 1), 6, y + NH / 2 + 1); }
   }
-  for (let i = 0; i <= steps; i++) { g.fillStyle = i % 4 ? C.line : C.dim; g.globalAlpha = i % 16 === 0 ? 0.9 : i % 4 === 0 ? 0.35 : 1; g.fillRect(Math.round(NK + i * u), 0, 1, h); }
+  for (let i = 0; i <= steps; i++) { const k = i % TLB.S; g.fillStyle = k % bt ? C.line : C.dim; g.globalAlpha = k === 0 ? 0.9 : k % bt === 0 ? 0.35 : 1; g.fillRect(Math.round(NK + i * u), 0, 1, h); }
   g.globalAlpha = 1;
   const AL = [1, 0.4, 0.65, 1];
-  if (nt.drum) nt.bars.forEach((o, b) => o.steps.forEach((st, i) => { for (let l = 0; l < 16; l++) if (TLB.drum.has(st, l)) { const v = TLB.drum.lvl(st, l); g.globalAlpha = AL[v]; g.fillStyle = v === 3 ? C.fg : col; const r = TLB.drum.rat(st, l) + 1, cw = (u - 3) / r; for (let k = 0; k < r; k++) g.fillRect(NK + (b * 16 + i) * u + 2 + k * cw, l * DH + 3, cw - (r > 1 ? 1 : 0), DH - 6); } }));
+  if (nt.drum) nt.bars.forEach((o, b) => o.steps.forEach((st, i) => { for (let l = 0; l < 16; l++) if (TLB.drum.has(st, l)) { const v = TLB.drum.lvl(st, l); g.globalAlpha = AL[v]; g.fillStyle = v === 3 ? C.fg : col; const r = TLB.drum.rat(st, l) + 1, cw = (u - 3) / r; for (let k = 0; k < r; k++) g.fillRect(NK + (b * TLB.S + i) * u + 2 + k * cw, l * DH + 3, cw - (r > 1 ? 1 : 0), DH - 6); } }));
   else nt.notes.forEach((n) => { g.globalAlpha = AL[n.lvl]; g.fillStyle = n === TS.nsel ? C.fg : n.lvl === 3 ? C.fg : col; g.fillRect(NK + n.at * u + 1, (108 - n.note) * NH + 1, n.len * u - 2, NH - 2); if (n === TS.nsel && u * n.len > 30) { g.globalAlpha = 1; g.fillStyle = "#000"; g.fillText(NN[n.note % 12] + (Math.floor(n.note / 12) - 1), NK + n.at * u + 5, (108 - n.note) * NH + NH / 2 + 1); } });
   g.globalAlpha = 1;
-  if (s && s.playing && s.bar >= nt.c.a && s.bar < nt.c.a + nt.c.n) { g.fillStyle = s.rec ? cssv("--red") : C.fg; g.fillRect(NK + ((s.bar - nt.c.a) * 16 + s.s16) * u, 0, 2, h); }
+  if (s && s.playing && s.bar >= nt.c.a && s.bar < nt.c.a + nt.c.n) { g.fillStyle = s.rec ? cssv("--red") : C.fg; g.fillRect(NK + ((s.bar - nt.c.a) * TLB.S + s.s16) * u, 0, 2, h); }
 }
 const tlNHit = (e) => { const r = $("tlncv").getBoundingClientRect(), x = e.clientX - r.left - NK, y = e.clientY - r.top, u = tlNW(), at = x / u; return { at, s: Math.floor(at), row: Math.floor(y / (TS.nt.drum ? DH : NH)), key: x < 0 }; };
 /* quick edits queue up: the FM-1's own version is shown again after the last one */
@@ -434,11 +441,11 @@ $("tlncv").addEventListener("pointerdown", (e) => {
   const nt = TS.nt;
   if (!nt || e.button) return;
   const h = tlNHit(e), lvl = +$("tlnlvl").querySelector("select").value;
-  if (h.key || h.s < 0 || h.s >= nt.c.n * 16) return;
+  if (h.key || h.s < 0 || h.s >= nt.c.n * TLB.S) return;
   TS.sess = (TS.sess + 1) & 127;
   $("tlncv").setPointerCapture(e.pointerId);
   if (nt.drum) {
-    const st = nt.bars[h.s >> 4].steps[h.s & 15], on = !TLB.drum.has(st, h.row);
+    const st = nt.bars[Math.floor(h.s / TLB.S)].steps[h.s % TLB.S], on = !TLB.drum.has(st, h.row);
     TS.ndrag = { drum: true, on, lvl };
     TLB.drum.set(st, h.row, on, lvl);
   } else {
@@ -453,8 +460,8 @@ $("tlncv").addEventListener("pointerdown", (e) => {
 $("tlncv").addEventListener("pointermove", (e) => {
   const nt = TS.nt, d = TS.ndrag;
   if (!nt || !d) return;
-  const h = tlNHit(e), N = nt.c.n * 16;
-  if (d.drum) { if (h.s >= 0 && h.s < N && h.row >= 0 && h.row < 16) TLB.drum.set(nt.bars[h.s >> 4].steps[h.s & 15], h.row, d.on, d.lvl); } else if (d.len) d.n.len = Math.max(1, Math.min(N - d.n.at, d.fresh ? Math.ceil(h.at) - d.at : Math.round(d.l + h.at - d.from)));
+  const h = tlNHit(e), N = nt.c.n * TLB.S;
+  if (d.drum) { if (h.s >= 0 && h.s < N && h.row >= 0 && h.row < 16) TLB.drum.set(nt.bars[Math.floor(h.s / TLB.S)].steps[h.s % TLB.S], h.row, d.on, d.lvl); } else if (d.len) d.n.len = Math.max(1, Math.min(N - d.n.at, d.fresh ? Math.ceil(h.at) - d.at : Math.round(d.l + h.at - d.from)));
   else { d.n.at = Math.max(0, Math.min(N - d.n.len, d.at + Math.round(h.at - d.from))); d.n.note = Math.max(12, Math.min(108, 108 - h.row)); }
   tlNotesPaint();
 });
@@ -530,7 +537,7 @@ $("tlfile").addEventListener("change", async () => {
 $("tlmidi").addEventListener("click", () => tlFile(async () => {
   if (!TS.st.end) { tlSay("The song is empty."); return; }
   const tracks = TS.cells.map((c, t) => ({ off: !TS.tr.includes(t), name: TS.mix ? TS.mix[t].name : "", bars: c.slice(0, TS.st.end).map((x) => (x.h ? TLB.decode(TS.blocks.get(x.h) || [], t === 3) : null)) }));
-  downloadBytes(`Song ${tlStamp()}.mid`, tlMidi({ bpm: dev.dump.g[0], marks: TS.marks, tracks }));
+  downloadBytes(`Song ${tlStamp()}.mid`, tlMidi({ bpm: dev.dump.g[0], sig: TLP.SIGS[TS.st.sig], marks: TS.marks, tracks }));
   tlSay(`MIDI exported: ${TS.tr.length} tracks, the tempo and the sections.`);
 }));
 function tlShow() {
