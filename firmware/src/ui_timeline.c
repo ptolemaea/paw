@@ -287,9 +287,9 @@ UI_SMALL static void tl_lanes(int32_t x0, int32_t w, const tl_rng_t *rg, int32_t
             cv_text(3 - x0, y + (TL_LH - 17) / 2, &FONT_S, n, arm || sel ? C_BLACK : col);
         }
     }
-    if (!tl_end && w == 240 && !song.playing) {     /* an empty song says how to begin */
-        te_text_c(128, 36, rec_wait ? "PLAY: THE TAKE STARTS" : "PRESS REC, THEN PLAY", TE_G4);
-        te_text_c(128, 65, rec_wait ? "WITH YOUR FIRST NOTE" : "HOLD SAVE: ARRANGE", TE_G3);
+    if (!tl_end && w == 240 && rec_wait && !song.playing) {     /* an empty song, armed: how the take starts */
+        te_text_c(128, 36, "PLAY: THE TAKE STARTS", TE_G4);
+        te_text_c(128, 65, "WITH YOUR FIRST NOTE", TE_G3);
     }
     if (px >= 0)
         cv_rect(px - x0, 0, 2, (int32_t)rows * TL_LH, song.rec ? thx.rec : thx.play);
