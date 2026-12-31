@@ -1,0 +1,100 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only
+     Copyright (C) 2026 ptolemaea (PAW). The update code is Felucca's (Leo Kuroshita, Hügelton Instruments), as SLOOP (isod89) has it -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAW Hub Check</title>
+<style>
+  :root { --bg: #fff; --fg: #2a0a19; --dim: #8f4a6b; --tile: #fff0f6; --line: #fad2e2; --pink: #d90f66; --red: #b3001e; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 "Helvetica Neue", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 72px; }
+  .logo svg { display: block; width: 168px; height: auto; margin-bottom: 40px; }
+  h1 { font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -.025em; margin: 0 0 12px; text-wrap: balance; }
+  h2 { font-size: 22px; line-height: 1.3; font-weight: 600; letter-spacing: -.015em; margin: 40px 0 12px; }
+  p { margin: 0 0 14px; max-width: 62ch; }
+  a { color: var(--pink); text-underline-offset: 3px; }
+  .dim { color: var(--dim); }
+  button { font-family: inherit; font-size: 15px; line-height: 1.2; font-weight: 600; color: var(--fg); background: var(--tile); border: 0; padding: 12px 18px; min-height: 44px; cursor: pointer; }
+  button:hover { background: var(--line); }
+  button.main { background: var(--pink); color: #fff; }
+  button.main:hover { background: #b50a53; }
+  button:disabled { background: var(--tile); color: #a9758d; cursor: default; }
+  :focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .saved { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; margin: 0 0 18px; max-width: 62ch; cursor: pointer; }
+  .saved input { width: 24px; height: 24px; margin: 0; accent-color: var(--pink); }
+  #say { margin: 16px 0 0; min-height: 1.5em; }
+  #say.bad { color: var(--red); }
+  ol { list-style: none; margin: 32px 0 0; padding: 0; border-top: 1px solid var(--line); }
+  li { border-bottom: 1px solid var(--line); padding: 16px 0; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 2px 8px; }
+  li .no { color: var(--dim); font-variant-numeric: tabular-nums; padding-top: 1px; }
+  li h3 { font-size: 17px; line-height: 1.4; font-weight: 600; margin: 0; }
+  li .what { color: var(--dim); margin: 0; }
+  li .st { font-weight: 600; white-space: nowrap; }
+  li .got { grid-column: 2 / 4; margin: 8px 0 0; }
+  li .got:empty { display: none; }
+  li .got p { margin: 0; }
+  li[data-st=run] { background: var(--tile); box-shadow: -16px 0 0 var(--tile), 16px 0 0 var(--tile); }
+  li[data-st=run] progress { background: var(--line); }
+  li[data-st=pass] .st { color: var(--pink); }
+  li[data-st=fail] .st { color: var(--red); }
+  li[data-st=wait] .st { color: var(--dim); font-weight: 400; }
+  .ask { background: #fff; border: 3px solid var(--pink); padding: 20px; margin-top: 12px; }
+  .ask p { font-size: 22px; line-height: 1.35; font-weight: 600; letter-spacing: -.01em; margin: 0; }
+  .ask p + p { font-size: 16px; line-height: 1.5; font-weight: 400; letter-spacing: 0; margin-top: 8px; }
+  .ask .row { margin-top: 16px; }
+  progress { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border: 0; background: var(--line); display: block; margin: 10px 0 0; }
+  progress::-webkit-progress-bar { background: var(--line); }
+  progress::-webkit-progress-value { background: var(--pink); }
+  progress::-moz-progress-bar { background: var(--pink); }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--tile); padding: 16px; font: 13px/1.55 ui-monospace, Menlo, Consolas, monospace; margin: 0 0 14px; max-height: 420px; overflow: auto; }
+  details { margin-top: 28px; } summary { cursor: pointer; min-height: 32px; font-weight: 600; }
+  details ul { margin: 8px 0 0; padding-left: 20px; max-width: 62ch; } details li { display: list-item; border: 0; padding: 0 0 8px; }
+  footer { margin-top: 56px; color: var(--dim); font-size: 14px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 520px) { h1 { font-size: 28px; } li { grid-template-columns: 26px minmax(0, 1fr); } li .st { grid-column: 2; } li .got { grid-column: 1 / 3; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo"><!--LOGO--></div>
+  <h1>Run the Firmware Hub's checks on your FM-1</h1>
+  <p>This page installs PAW, SLOOP and the official V15 on your FM-1 in turn, and checks that each install works. It ends with PAW on the FM-1. Allow about ten minutes, and stay close: it asks you to pull the cable out once.</p>
+  <section id="setup">
+    <h2>Save a backup first</h2>
+    <p>Other firmware can overwrite your songs and samples. Open the <a href="https://ptolemaea.github.io/paw/companion/" target="_blank" rel="noopener">companion</a>, save a backup, then close it and any other music app.</p>
+    <label class="saved"><input type="checkbox" id="saved"><span>I saved a backup, and I know my songs may be gone from the FM-1 until I restore it.</span></label>
+  </section>
+  <div class="row"><button class="main" id="go" disabled>Start the checks</button><button id="over" hidden>Start over</button><button id="back" hidden>Put PAW back on</button></div>
+  <p id="say" role="status"></p>
+  <ol id="list"></ol>
+  <section id="end" hidden>
+    <h2 id="endhead" tabindex="-1"></h2>
+    <p id="endsay"></p>
+    <pre id="report" tabindex="0"></pre>
+    <div class="row"><button class="main" id="copy">Copy the report</button><button id="save">Save it as a file</button></div>
+  </section>
+  <details>
+    <summary>If the FM-1 gets stuck</summary>
+    <ul>
+      <li>An update that stopped halfway isn't lost. Unplug the cable, plug it back in and press the pink button. The page finishes the update.</li>
+      <li>If the FM-1 doesn't start, switch it off, hold OCT- and switch it on. It then waits for an update over USB. Press the pink button.</li>
+      <li>If this page still can't find it, follow the hub's <a href="https://thefirmwarehub.com/tools/rescue/" target="_blank" rel="noopener">rescue steps</a>.</li>
+    </ul>
+  </details>
+  <footer>
+    <p>PAW by ptolemaea, built on SLOOP 2.8.5 by isod89, which is based on Felucca by Leo Kuroshita. Free software, GPL-3.0. The official FM-1 V15 is M-VAVE's own file, unchanged, from <a href="https://github.com/m-vave/fm1_open">m-vave/fm1_open</a>, under the Apache License 2.0.</p>
+    <details><summary>The Apache License 2.0</summary><pre><!--APACHE--></pre></details>
+  </footer>
+</main>
+<!--PACKAGES-->
+<script>
+"use strict";
+/*UPDATE*/
+/*HUBCHECK*/
+</script>
+</body>
+</html>
