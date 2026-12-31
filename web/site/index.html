@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PAW for the FM-1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="PAW is free firmware that turns the M-VAVE FM-1 into a portable audio workstation. Write whole songs on one timeline, and install it from this page.">
+<meta name="theme-color" content="#d90f66">
+<meta property="og:title" content="PAW: write whole songs on the FM-1">
+<meta property="og:description" content="Free firmware for the M-VAVE FM-1. Hear it in your browser, then install it from the page.">
+<meta property="og:image" content="https://ptolemaea.github.io/paw/assets/share.png">
+<meta property="og:url" content="https://ptolemaea.github.io/paw/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/manrope-600.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* PAW: pink, white and black. One palette in light and dark, as on the FM-1 and in the companion */
+@font-face{font-family:Manrope;src:url(assets/manrope-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Manrope;src:url(assets/manrope-600.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{color-scheme:light;--pink:#d90f66;--hot:#ff2e88;--pale:#fff0f6;--ink:#2a0a19;--soft:#7a3355;--line:#f7c3d9}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(56px,8vw,112px) max(5vw,20px)}
+.in{max-width:1200px;margin:0 auto}
+h1,h2,h3,p,ul,ol{margin:0}
+h1,h2{font-weight:600;letter-spacing:-.035em;line-height:1.05;text-wrap:balance}
+h2{font-size:clamp(32px,4.4vw,52px)}
+h3{font-size:20px;line-height:1.25;letter-spacing:-.015em;font-weight:600}
+a{color:var(--pink);text-underline-offset:3px}
+img{max-width:100%;height:auto;display:block}
+[hidden]{display:none!important}
+.n{white-space:nowrap}
+.px{image-rendering:pixelated}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border:2px solid transparent;border-radius:999px;font:600 17px/1 Manrope,system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:background .15s,color .15s}
+.btn.a{background:var(--pink);color:#fff}.btn.a:hover{background:#b50a53}
+.btn.w{background:#fff;color:var(--ink)}.btn.w:hover{background:#ffd9e8}
+.btn.o{background:none;color:inherit;border-color:currentColor}.btn.o:hover{background:#ffffff26}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.dark :focus-visible,.hero :focus-visible{outline-color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--pink);color:#fff;padding:0 max(5vw,20px);overflow:clip}
+.hero a{color:#fff}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 0}
+.nav svg{display:block;width:118px;height:auto}
+.nav ul{display:flex;gap:4px 26px;list-style:none;padding:0}
+.nav li a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:600;font-size:16px}
+.nav li a:hover{text-decoration:underline}
+.lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:clamp(32px,5vw,80px);align-items:center;padding:clamp(12px,2vw,28px) 0 0}
+.say{padding-bottom:clamp(24px,6vw,88px)}
+.say h1{font-size:clamp(42px,6vw,76px)}
+.say>p{font-size:clamp(18px,1.6vw,21px);line-height:1.5;max-width:31em;margin-top:22px}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.say .fine{font-size:15px;margin-top:18px}
+/* the instrument: a black slab that runs off the bottom of the band, the firmware's own screen on it */
+.slab{background:#0d0509;border-radius:30px 30px 0 0;padding:clamp(18px,2.4vw,30px) clamp(18px,2.4vw,30px) 0;box-shadow:0 -1px 0 #ffffff2e inset,0 1px 0 #ffffff40 inset,0 30px 80px #6b003078}
+.slab canvas{display:block;width:100%;aspect-ratio:1;border-radius:8px;background:#000 url(assets/timeline.png) center/100% 100%;image-rendering:pixelated}
+.bar{display:flex;align-items:center;gap:16px;padding:18px 0 16px}
+.bar .btn{flex:none;min-width:172px;padding:0 20px;min-height:48px}
+.bar p{font-size:14px;line-height:1.4;color:#f3bcd3}
+.keys{position:relative;display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;height:clamp(84px,10vw,128px);touch-action:none;user-select:none;-webkit-user-select:none}
+.keys i{background:#fff;border-radius:3px 3px 0 0;cursor:pointer}
+.keys b{position:absolute;top:0;width:3.9%;height:58%;margin-left:-1.95%;background:#0d0509;border:1px solid #4a1b31;border-top:0;border-radius:0 0 4px 4px;cursor:pointer}
+.keys .on{background:var(--hot)}
+@media(max-width:900px){.lead{grid-template-columns:minmax(0,1fr);gap:40px}.say{padding-bottom:0}.slab{max-width:520px;width:100%;margin:0 auto}}
+@media(max-width:520px){.nav{flex-wrap:wrap;gap:0 20px}.nav ul{gap:0 18px}.go .btn{flex:1 1 100%}.bar{flex-wrap:wrap;gap:10px}.bar .btn{flex:1 1 100%}}
+</style>
+<header class="hero"><div class="in">
+  <nav class="nav" aria-label="Main">
+    <a href="#top" aria-label="PAW"><!--LOGO--></a>
+    <ul><li><a href="companion/">Companion</a></li><li><a href="PAW-User-Guide.pdf">Guide</a></li><li><a href="https://github.com/ptolemaea/paw">GitHub</a></li></ul>
+  </nav>
+  <div class="lead" id="top">
+    <div class="say">
+      <h1>Write whole songs on your FM-1</h1>
+      <p>PAW is free firmware that turns the M-VAVE FM-1 into a portable audio workstation. Your song runs along one timeline, up to 200 bars and eight tracks.</p>
+      <div class="go"><button class="btn w" type="button" data-install>Install PAW</button><a class="btn o" href="#install">Before you install</a></div>
+      <p class="fine">Version <!--VER-->, beta. Installing needs Chrome or Edge on a computer.</p>
+    </div>
+    <div class="slab">
+      <canvas id="lcd" width="240" height="240" role="img" aria-label="PAW's screen: the timeline of a song with six tracks"></canvas>
+      <div class="bar"><button class="btn a" id="play" type="button">Play the demo</button><p id="note" role="status">This is PAW itself, running in your browser. Try the keys too.</p></div>
+      <div class="keys" id="keys" aria-hidden="true"></div>
+    </div>
+  </div>
+</div></header>
+
+<main>
+<style>
+.do{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px clamp(20px,2.4vw,34px);margin-top:clamp(32px,4.5vw,60px)}
+.do img{width:100%;border:clamp(8px,1vw,14px) solid #000;border-radius:18px;background:#000;margin-bottom:20px}
+.do p{margin-top:8px;color:var(--soft)}
+@media(max-width:1000px){.do{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.do{grid-template-columns:minmax(0,1fr)}.do li{display:grid;grid-template-columns:128px minmax(0,1fr);gap:0 18px;align-items:center}.do img{margin:0;border-radius:12px}}
+.do{list-style:none;padding:0}
+</style>
+<section class="band"><div class="in">
+  <h2>Build the song on the FM-1</h2>
+  <ul class="do">
+    <li><img class="px" src="assets/rec.png" width="240" height="240" alt="The timeline while recording on track 6"><div><h3>Record straight on</h3><p>Press REC and play. The take lasts as long as you do, with no loop length to choose first.</p></div></li>
+    <li><img class="px" src="assets/arrange.png" width="240" height="240" alt="The Arrange screen with sixteen edits"><div><h3>Arrange from the keys</h3><p>Hold SAVE and every white key is an edit: copy, split, repeat, insert bars, undo.</p></div></li>
+    <li><img class="px" src="assets/notes.png" width="240" height="240" alt="The notes of a clip on a piano roll"><div><h3>Fix single notes</h3><p>Open a clip as a piano roll, or as steps on the drum track, in any time signature from 2/4 to 9/8.</p></div></li>
+    <li><img class="px" src="assets/chop.png" width="240" height="240" alt="The Chop screen with sixteen ways to cut a loop"><div><h3>Chop your own loops</h3><p>Load any drum loop. It becomes 16 slices to play, roll and reverse, or let the FM-1 chop it.</p></div></li>
+  </ul>
+</div></section>
+
+<style>
+.comp{background:var(--pale)}
+.comp .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(32px,5vw,72px);align-items:center}
+.comp p{margin-top:18px;max-width:34em}
+.comp dl{margin:28px 0 32px;border-top:1px solid var(--line)}
+.comp dl div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.comp dt{font-weight:600;color:var(--pink)}.comp dd{margin:0}
+.comp img{width:100%;border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px #d90f6626}
+@media(max-width:900px){.comp .in{grid-template-columns:minmax(0,1fr)}.comp img{order:-1}}
+</style>
+<section class="band comp"><div class="in">
+  <div>
+    <h2>Finish it on your computer</h2>
+    <p>The companion shows the song from your FM-1 on a big screen. Drag clips, draw notes, pick sounds and save backups. Every change goes straight to the FM-1.</p>
+    <dl><div><dt>WAV</dt><dd>Full quality, for mixing</dd></div><div><dt>MP3</dt><dd>For sharing</dd></div><div><dt>OGG</dt><dd>A small, clean file</dd></div><div><dt>MIDI</dt><dd>The notes, for Ableton, Logic and others</dd></div></dl>
+    <a class="btn a" href="companion/">Open the companion</a>
+  </div>
+  <img src="assets/companion.png" width="1360" height="850" loading="lazy" alt="The companion's timeline: six tracks with clips from intro to bridge">
+</div></section>
+
+<style>
+.look{background:#000;color:#fff}
+.look p{margin-top:18px;max-width:36em;color:#f3bcd3}
+.look div.t{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.6vw,24px);margin-top:clamp(32px,4.5vw,56px)}
+.look img{width:100%;border-radius:6px}
+@media(max-width:700px){.look div.t{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band look dark"><div class="in">
+  <h2>Give it your colours</h2>
+  <p>Start from 26 themes or mix your own in the companion, and keep up to eight on the FM-1. You choose which keys and buttons glow, and how brightly.</p>
+  <div class="t"><img class="px" src="assets/th-pink.png" width="240" height="240" loading="lazy" alt="The timeline in white and pink"><img class="px" src="assets/th1.png" width="240" height="240" loading="lazy" alt="The timeline in white, orange and green"><img class="px" src="assets/th3.png" width="240" height="240" loading="lazy" alt="The timeline in green on black"><img class="px" src="assets/th5.png" width="240" height="240" loading="lazy" alt="The timeline in orange and violet on dark purple"></div>
+</div></section>
+
+<style>
+.from .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px clamp(32px,6vw,90px);align-items:center}
+.from p{margin-top:18px}
+.from ul{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:28px 32px}
+.from b{display:block;font-size:clamp(52px,7vw,88px);line-height:1;letter-spacing:-.05em;color:var(--pink);font-weight:600}
+@media(max-width:800px){.from .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band from"><div class="in">
+  <div><h2>Every sound from SLOOP</h2><p>PAW is built on <a href="https://github.com/isod89/sloop-fm1">SLOOP 2.8.5</a> by isod89, a groovebox you play live. PAW keeps its sounds and effects and changes how you make a song. SLOOP is based on <a href="https://github.com/hugelton/Felucca">Felucca</a> by Leo Kuroshita, Hügelton Instruments.</p></div>
+  <ul><li><b>153</b>sounds</li><li><b>12</b>synth engines</li><li><b>37</b>drum kits</li><li><b>27</b>live effects</li></ul>
+</div></section>
+
+<style>
+.inst{background:var(--pink);color:#fff}
+.inst a{color:#fff}
+.inst .g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px clamp(32px,6vw,90px);margin-top:clamp(28px,4vw,48px)}
+.inst ol{list-style:none;padding:0;counter-reset:s}
+.inst ol li{counter-increment:s;display:grid;grid-template-columns:52px minmax(0,1fr);padding:18px 0;border-top:1px solid #ffffff59}
+.inst ol li::before{content:counter(s);font-weight:600;font-size:34px;line-height:1.1;letter-spacing:-.04em}
+.inst h3+p{margin-top:4px}
+.inst .q{display:grid;gap:22px;align-content:start}
+.inst .btn{margin-top:22px}
+@media(max-width:800px){.inst .g{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band inst dark" id="install"><div class="in">
+  <h2>Install it from this page</h2>
+  <div class="g">
+    <div>
+      <ol>
+        <li><div><h3>Save a backup</h3><p>If your FM-1 runs SLOOP or PAW, open the <a href="companion/">companion</a>, connect, and save a backup. Then close it.</p></div></li>
+        <li><div><h3>Connect the FM-1</h3><p>Use Chrome or Edge on a computer, and a USB cable that carries data.</p></div></li>
+        <li><div><h3>Press Install PAW</h3><p>Allow MIDI when the browser asks, and leave the cable in until it says Done.</p></div></li>
+      </ol>
+      <button class="btn w" type="button" data-install>Install PAW</button>
+    </div>
+    <div class="q">
+      <div><h3>PAW is a beta</h3><p>Its maker has run it on a real FM-1. Install it at your own risk, and back up now and then.</p></div>
+      <div><h3>What happens to your music</h3><p>PAW keeps its song where SLOOP keeps the samples of USR4, and asks before it replaces them. Other firmware may store things its own way, so back up with its own tools first.</p></div>
+      <div><h3>You can go back</h3><p>Install <a href="https://github.com/isod89/sloop-fm1">SLOOP</a> again from its own site, or the official V15 from <a href="https://thefirmwarehub.com/#official">The Firmware Hub</a>.</p></div>
+      <div><h3>Rather have the files?</h3><p><a href="https://github.com/ptolemaea/paw/releases">Download PAW from GitHub</a>. The installer and companion also work offline.</p></div>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<style>
+footer{background:#0d0509;color:#f3bcd3;padding:48px max(5vw,20px) 56px;font-size:15px}
+footer a{color:#fff}
+footer .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px 60px}
+footer ul{list-style:none;padding:0}footer li a{display:inline-flex;min-height:40px;align-items:center}
+footer p+p{margin-top:12px}
+@media(max-width:700px){footer .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<footer class="dark"><div class="in">
+  <ul><li><a href="companion/">Companion</a></li><li><a href="PAW-User-Guide.pdf">User guide (PDF)</a></li><li><a href="https://github.com/ptolemaea/paw">Source code on GitHub</a></li><li><a href="https://github.com/ptolemaea/paw/issues">Report a problem</a></li></ul>
+  <div>
+    <p>PAW is by <a href="https://github.com/ptolemaea">ptolemaea</a>. It is free software under the GPL-3.0, with no warranty. <a href="https://github.com/ptolemaea/paw/blob/main/LICENSING.md">Licences and credits</a> of everything in it.</p>
+    <p>The demo on this page runs on <a href="https://github.com/Quixotic7/FM1VST">FM1VST</a>'s browser build by Quixotic7. The break keys take their idea from <a href="https://github.com/profikid/fm1-break-choppah">CHOPPAH</a> by Laurens Profittlich.</p>
+    <p>M-VAVE and FM-1 are trademarks of their owners. PAW is not affiliated with M-VAVE.</p>
+  </div>
+</div></footer>
+
+<style>
+dialog{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:24px;padding:clamp(24px,5vw,38px);color:var(--ink);background:#fff}
+dialog::backdrop{background:#2a0a19b8}
+dialog h2{font-size:32px}#dt:focus-visible{outline:0}
+dialog p,dialog ul{margin-top:14px}
+dialog li+li{margin-top:6px}
+dialog ul{padding-left:20px}dialog li::marker{color:var(--pink)}
+dialog .go{margin-top:26px}
+dialog progress{display:block;width:100%;height:14px;margin-top:22px;appearance:none;border:0;border-radius:99px;overflow:hidden;background:#ffdce9}
+dialog progress::-webkit-progress-bar{background:#ffdce9}dialog progress::-webkit-progress-value{background:var(--pink)}dialog progress::-moz-progress-bar{background:var(--pink)}
+dialog .btn.o:hover{background:var(--pale)}
+dialog details{margin-top:20px;font-size:14px;color:var(--soft)}dialog summary{cursor:pointer;min-height:32px}
+dialog pre{overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}
+</style>
+<dialog id="dlg" aria-labelledby="dt">
+  <h2 id="dt" tabindex="-1"></h2>
+  <div id="db" role="status"></div>
+  <progress id="dp" max="100" value="0" hidden aria-label="Installing"></progress>
+  <div class="go"><button class="btn a" id="do" type="button"></button><a class="btn o" id="da" hidden></a><button class="btn o" id="dx" type="button">Close</button></div>
+  <details id="dd" hidden><summary>Details for a bug report</summary><pre id="dl"></pre></details>
+</dialog>
+
+<script type="module" src="install.js"></script>
+<script type="module" src="demo.js"></script>
+</body>
+</html>
