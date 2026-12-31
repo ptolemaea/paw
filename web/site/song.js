@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // "Send in your song": emailed to PAW's maker by Web3Forms. KEY stands for the address and is made to be public.
 // Without a KEY, make_pages.py leaves the form out of the site.
-const KEY = "";
+const KEY = "e7e54394-4801-49bc-803c-533a1f6574be";
 const $ = (id) => document.getElementById(id), form = $("sf"), go = $("s-go");
 
 function bad(id, text) {                                   // the message under its field; no text clears it
