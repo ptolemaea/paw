@@ -4,11 +4,17 @@
 
 Song-writing firmware for the M-VAVE FM-1, by [ptolemaea](https://github.com/ptolemaea). The whole song lies on one timeline of up to eight tracks. Move, stretch and copy clips with the knobs, record straight on, chop breaks, and finish the song in the web companion. Export it as WAV, MP3, OGG or MIDI. Free and open source, GPL-3.0.
 
+**[Website](https://ptolemaea.github.io/paw/)** (hear PAW and install it from your browser) · **[Discord](https://discord.gg/dFP7rqcmgr)** · **[User guide](download/PAW-User-Guide.pdf)**
+
 <p align="center"><img src="assets/screens/paw.png" alt="PAW: the timeline on the FM-1 and in the browser, Export as, a break cut into slices, the themes, and what comes from SLOOP" width="720"></p>
 
 **Status: beta.** ptolemaea has run it on a real FM-1, and it passes its tests on a computer (below). Install at your own risk, and save a backup first.
 
 ## Install
+
+**From the website:** save a backup with the [companion](https://ptolemaea.github.io/paw/companion/) and close it. Then open [ptolemaea.github.io/paw](https://ptolemaea.github.io/paw/) in Chrome or Edge on a computer, connect the FM-1 by USB and press **Install PAW**.
+
+**From the files:**
 
 1. Download [PAW-1.4.2.zip](../../raw/main/download/PAW-1.4.2.zip) and unzip it. Open `PAW Installer.html` and `PAW Companion.html` in Chrome or Edge. There is nothing to host. New to it? Read the [user guide](download/PAW-User-Guide.pdf).
 2. Save a backup of your FM-1 with the companion (Backup page). It works with the SLOOP you have now.

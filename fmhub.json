@@ -8,6 +8,7 @@
   "devices": [
     "m-vave-fm-1"
   ],
+  "play": "https://ptolemaea.github.io/paw/",
   "cheat": "https://raw.githubusercontent.com/ptolemaea/paw/main/download/PAW-User-Guide.pdf",
   "image": "assets/card.png",
   "color": "#FF2E88",
