@@ -1,0 +1,143 @@
+diff --git a/core-glue/sloop/core_paw.c b/core-glue/sloop/core_paw.c
+new file mode 100644
+index 0000000..f6bd168
+--- /dev/null
++++ b/core-glue/sloop/core_paw.c
+@@ -0,0 +1,8 @@
++/* SPDX-License-Identifier: GPL-3.0-only */
++/* PAW (https://github.com/ptolemaea/paw), by ptolemaea, a fork of SLOOP 2.8.5: the SLOOP-family glue (sloop_core.c) on
++ * PAW's own tree, with its timeline and themes (FM1CORE_SL_PAW: sloop_firmware.h) */
++#define FM1CORE_SL_C1_BAR 1
++#define FM1CORE_SL_FW 1
++#define FM1CORE_SL_PAW 1
++#define FM1CORE_SL_RD 1
++#include "sloop_core.c"
+diff --git a/core-glue/sloop/core_paw.cmake b/core-glue/sloop/core_paw.cmake
+new file mode 100644
+index 0000000..6d9b1ee
+--- /dev/null
++++ b/core-glue/sloop/core_paw.cmake
+@@ -0,0 +1,17 @@
++# SPDX-License-Identifier: GPL-3.0-only
++# PAW (https://github.com/ptolemaea/paw), by ptolemaea, a fork of SLOOP 2.8.5: the SLOOP-family glue with FM1CORE_SL_PAW.
++# GATED as SLOOP: the Hugelton icon atlas (assets/icons.png).
++fm1_add_core(paw ${CMAKE_CURRENT_LIST_DIR} SOURCE ${CMAKE_SOURCE_DIR}/cores/paw UNIT core_paw.c
++             DESC core_paw_desc.c FAMILY sloop LICENSE GPL-3.0-only
++             CREDITS "PAW by ptolemaea (github.com/ptolemaea/paw), built on SLOOP 2.8.5 by isod89 (github.com/isod89/sloop-fm1), based on Felucca by Leo Kuroshita (Hugelton Instruments). The break keys take their idea from CHOPPAH by Laurens Profittlich. FM6: msfa (Google Inc., Pascal Gauthier), Apache-2.0. Samples: Versilian Studios VSCO-2 CE and VCSL, Sonic Pi, CC0. Screen font: Terminus, SIL OFL 1.1. The logo's letters: Manrope, SIL OFL 1.1. The full notices: LICENSING.md."
++             GATED "the Hugelton icon atlas (assets/icons.png, all rights reserved, its GPL section 7 permission needs asset terms not yet published)"
++             GEN felucca_font.h felucca_icons.h felucca_tables.h felucca_samples.h felucca_drumkits.h felucca_fm6.h
++                 sloop_logo.h
++             PYTHON_NEEDS numpy
++             DEFINES FELUCCA_ID="FM-1_7291042"
++             VERSION_FILE firmware/src/ui.c VERSION_REGEX "#define FELUCCA_VERSION \"PAW ([0-9.]+)\"")
++fm1_add_rfm1(paw WANTS rd1 AUTHORS "ptolemaea" MEMORY_MIB 16
++             LICENSE_FILES "GPL-3.0-only ({name})=LICENSE" "Apache-2.0 (msfa in {name})=LICENSES/Apache-2.0-msfa.txt"
++                           "LICENSING.md ({name})=LICENSING.md"
++                           "OFL-1.1 (the Terminus font in {name})=assets/fonts/Terminus-LICENSE.txt"
++             HOSTED_DESPITE_GATE "built by its author for his own release")
+diff --git a/core-glue/sloop/core_paw_desc.c b/core-glue/sloop/core_paw_desc.c
+new file mode 100644
+index 0000000..eda6002
+--- /dev/null
++++ b/core-glue/sloop/core_paw_desc.c
+@@ -0,0 +1,4 @@
++/* SPDX-License-Identifier: GPL-3.0-only */
++#define FM1CORE_SL_NAME "PAW"
++#define FM1CORE_SL_REPO "https://github.com/ptolemaea/paw"
++#include "sloop_desc.h"
+diff --git a/core-glue/sloop/sloop_core.c b/core-glue/sloop/sloop_core.c
+index 8f2ddc4..cb2b557 100644
+--- a/core-glue/sloop/sloop_core.c
++++ b/core-glue/sloop/sloop_core.c
+@@ -43,8 +43,14 @@ static void fm1core_sl_out(void)
+         for (l = 0; l < FM1P_NLINE; l++) {
+             const uint32_t bit = 1u << (l + 1u);
+             const int id = FM1_KEYMAP[l + 1u][c];
+-            uint32_t v = (fm1_led[c] & bit) ? FM1P_LED_LIT
+-                       : (fm1_led_dim[c] & bit) ? FM1P_LED_DIM
++#ifdef FM1CORE_SL_PAW                          /* lit on one frame in fm1_led_div + 1; the glow's pulse, 96 ticks at full */
++            const uint32_t on = fm1_led_div >= 7u ? 100u : fm1_led_div >= 3u ? 140u : fm1_led_div ? 190u : FM1P_LED_LIT;
++            const uint32_t dim = fm1_led_dim_t >= 96u ? FM1P_LED_DIM : FM1P_LED_DIM * fm1_led_dim_t / 96u;
++#else
++            const uint32_t on = FM1P_LED_LIT, dim = FM1P_LED_DIM;
++#endif
++            uint32_t v = (fm1_led[c] & bit) ? on
++                       : (fm1_led_dim[c] & bit) ? dim
+                        : (fm1_led_bg[c] & bit) ? bg : FM1P_LED_OFF;
+             if (id >= 0 && fm1_led_lv[id]) {      /* (No Man Sky: lit for lv / 16 of each frame) */
+                 const uint32_t lv = fm1_led_lv[id] > 16u ? 255u : fm1_led_lv[id] * 255u / 16u;
+diff --git a/core-glue/sloop/sloop_firmware.h b/core-glue/sloop/sloop_firmware.h
+index cf415d3..8973061 100644
+--- a/core-glue/sloop/sloop_firmware.h
++++ b/core-glue/sloop/sloop_firmware.h
+@@ -36,6 +36,12 @@ __attribute__((unused)) static struct { uint32_t magic, count, vec, pc, rets, em
+ __attribute__((unused)) static struct { uint32_t magic, count, cpu, dbg, emu, pc, rets, uptime_ms; } fm1_core1_last;
+ #endif
+ 
++/* PAW (a fork of SLOOP 2.8.5: FM1CORE_SL_SLOOP with FM1CORE_SL_PAW): the song on a timeline (ui_timeline.c for ui_vis.c) and
++ * its themes (themes.c), where its felucca.c has them */
++#ifdef FM1CORE_SL_PAW
++#define SLOOP_TIMELINE 1
++#endif
++
+ /* ------------------------------------------------------------- the HAL --- */
+ #define __attribute__(x)                           /* (.pool / .noinit / .lowram sections, alignment: the host) */
+ #include "felucca_tables.h"
+@@ -95,11 +101,19 @@ __attribute__((unused)) static struct { uint32_t magic, count, cpu, dbg, emu, pc
+ #if defined(FM1CORE_SL_STALLION) && AT_POPUP
+ #include "ui_atpop.c"                               /* (Stallion) the AT PRESSURE and VOLUME bar */
+ #endif
++#ifdef FM1CORE_SL_PAW
++#include "ui_tl_fwd.h"
++#endif
+ #include "ui_draw.c"
++#ifdef FM1CORE_SL_PAW
++#include "ui_layers.c"
++#include "ui_timeline.c"
++#else
+ #if FM1CORE_SL_FW == FM1CORE_SL_SLOOP || FM1CORE_SL_FW == FM1CORE_SL_KARMA   /* (ORBIT 1.0 dropped it) */
+ #include "ui_vis.c"
+ #endif
+ #include "ui_layers.c"
++#endif
+ #include "ui_menu.c"
+ #if FM1CORE_SL_FW == FM1CORE_SL_NMS
+ #include "ui_nms.c"
+@@ -118,6 +132,9 @@ __attribute__((unused)) static struct { uint32_t magic, count, cpu, dbg, emu, pc
+ /* --------------------------------------------- storage, presets, projects --- */
+ #define FELUCCA_FLASH 1
+ #include "storage.c"
++#ifdef FM1CORE_SL_PAW
++#include "themes.c"
++#endif
+ #include "upreset.c"
+ #include "project.c"
+ #include "sloop_sx.h"                              /* ota.c (the identity) and editor.c, where felucca.c has them */
+diff --git a/core-glue/sloop/sloop_fw.c b/core-glue/sloop/sloop_fw.c
+index 3465e80..2b81d3e 100644
+--- a/core-glue/sloop/sloop_fw.c
++++ b/core-glue/sloop/sloop_fw.c
+@@ -72,6 +72,8 @@ static void fm1core_sl_fw_exit(void)
+ #define FM1CORE_SL_RELEASE_MS 9u          /* fm1_input.h: a release needs FM1_DEB_RELEASE frames open (~9 ms) */
+ #if FM1CORE_SL_FW == FM1CORE_SL_DX
+ #define FM1CORE_SL_SPLASH_MS (30u + 32u * 70u + 800u)   /* splash.c sloopdx_splash_run: 32 algorithms, then 0.8 s */
++#elif defined(FM1CORE_SL_PAW)
++#define FM1CORE_SL_SPLASH_MS (30u + 1600u)
+ #else
+ #define FM1CORE_SL_SPLASH_MS (30u + 900u) /* main.c: fm1_delay_ms(30), the calibration check, fm1_delay_ms(900) */
+ #endif
+diff --git a/core-glue/sloop/sloop_hal.h b/core-glue/sloop/sloop_hal.h
+index bb3fa0a..35ff5dc 100644
+--- a/core-glue/sloop/sloop_hal.h
++++ b/core-glue/sloop/sloop_hal.h
+@@ -133,6 +133,10 @@ static uint8_t fm1_led[FM1_NCOL];                  /* lit: packed row bits per c
+ static uint8_t fm1_led_dim[FM1_NCOL];              /* the glow (~1/24 of lit) */
+ static uint8_t fm1_led_bg[FM1_NCOL];               /* the backlight (menu LIGHTS) */
+ static volatile uint16_t fm1_led_bg_ns;            /* the backlight's pulse a frame, 0 = off */
++#ifdef FM1CORE_SL_PAW
++static volatile uint8_t fm1_led_div;                /* (PAW's Lights page) the lit LEDs' and the glow's brightness: */
++static volatile uint16_t fm1_led_dim_t = 96u;      /* sloop_core.c shows them as levels */
++#endif
+ static uint8_t fm1_led_lv[FM1_NKEY];               /* (No Man Sky) soft brightness, sixteenths of full per key id */
+ static void fm1_input_init(void) {}
+ static void fm1_input_tick(void) {}
