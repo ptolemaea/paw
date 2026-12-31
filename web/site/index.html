@@ -74,7 +74,7 @@ img{max-width:100%;height:auto;display:block}
 <header class="hero"><div class="in">
   <nav class="nav" aria-label="Main">
     <a href="#top" aria-label="PAW"><!--LOGO--></a>
-    <ul><li><a href="companion/">Companion</a></li><li><a href="PAW-User-Guide.pdf">Guide</a></li><li><a href="https://github.com/ptolemaea/paw">GitHub</a></li></ul>
+    <ul><li><a href="companion/">Companion</a></li><li><a href="PAW-User-Guide.pdf">Guide</a></li><li><a href="https://github.com/ptolemaea/paw">GitHub</a></li><!--SONG--><li><a href="#song">Send a song</a></li><!--/SONG--></ul>
     <a class="btn o join" href="https://discord.gg/dFP7rqcmgr">Join the Discord</a>
   </nav>
   <div class="lead" id="top">
@@ -187,6 +187,51 @@ img{max-width:100%;height:auto;display:block}
     </div>
   </div>
 </div></section>
+<!--SONG-->
+<style>
+.song{background:var(--pale)}
+.song .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px clamp(32px,6vw,90px);align-items:start}
+.song h2+p{margin-top:18px;max-width:30em}
+.song form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.song label{display:block;font-weight:600}
+.song label span{font-weight:400;color:var(--soft)}
+.song .w2{grid-column:1/-1}
+.song input:not([type=checkbox]),.song textarea{display:block;width:100%;margin-top:8px;padding:12px 16px;min-height:52px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font:400 17px/1.4 Manrope,system-ui,sans-serif}
+.song textarea{min-height:108px;resize:vertical}
+.song input:focus,.song textarea:focus{border-color:var(--pink);outline:3px solid #d90f6640;outline-offset:0}
+.song [aria-invalid=true]{border-color:var(--pink)!important}
+.song .ok{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;font-weight:400;cursor:pointer}
+.song .ok input{width:24px;height:24px;margin:1px 0 0;accent-color:var(--pink)}
+.song .er{color:#a8064a;font-weight:600;font-size:15px;margin-top:6px}
+.song .fine{font-size:15px;color:var(--soft);margin-top:14px}
+.song .btn[disabled]{opacity:.6;cursor:default}
+.song .trap{position:absolute;left:-9999px}
+.song h3{font-size:28px}.song h3:focus-visible{outline:0}.song h3+p{margin:10px 0 22px}
+@media(max-width:800px){.song .in{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.song form{grid-template-columns:minmax(0,1fr)}.song form .btn{width:100%}}
+</style>
+<section class="band song" id="song"><div class="in">
+  <div>
+    <h2>Send in the song you made with PAW</h2>
+    <p>Put it on SoundCloud, YouTube, Bandcamp or anywhere else people can listen, then send the link.</p>
+  </div>
+  <div>
+    <form id="sf" novalidate>
+      <div><label for="s-name">Your name or artist name</label><input id="s-name" name="name" autocomplete="nickname" maxlength="80" required></div>
+      <div><label for="s-title">Song title</label><input id="s-title" name="title" autocomplete="off" maxlength="120" required></div>
+      <div class="w2"><label for="s-link">Link to the song</label><input id="s-link" name="link" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="500" required></div>
+      <div class="w2"><label for="s-mail">Email <span>(optional, if you'd like a reply)</span></label><input id="s-mail" name="email" type="email" autocomplete="email" maxlength="200"></div>
+      <div class="w2"><label for="s-note">How you made it <span>(optional)</span></label><textarea id="s-note" name="note" maxlength="2000"></textarea></div>
+      <label class="w2 ok" for="s-ok"><input id="s-ok" name="share" type="checkbox"><span>PAW can share this song, with my name, on its website, Discord and social pages.</span></label>
+      <div class="trap" aria-hidden="true"><label for="s-trap">Leave this empty</label><input id="s-trap" name="company" tabindex="-1" autocomplete="off"></div>
+      <div class="w2"><button class="btn a" id="s-go" type="submit">Send the song</button>
+        <p class="er" id="s-er" role="alert" hidden></p>
+        <p class="fine">Your answers are emailed to PAW's maker through <a href="https://web3forms.com/privacy">Web3Forms</a>, which keeps a copy. They aren't posted anywhere unless you tick the box.</p></div>
+    </form>
+    <div id="s-done" hidden><h3 tabindex="-1" id="s-th"></h3><p>PAW's maker will get it by email.</p><button class="btn a" id="s-again" type="button">Send another song</button></div>
+  </div>
+</div></section>
+<!--/SONG-->
 </main>
 
 <style>
@@ -230,5 +275,6 @@ dialog pre{overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:8p
 
 <script type="module" src="install.js"></script>
 <script type="module" src="demo.js"></script>
+<!--SONG--><script type="module" src="song.js"></script><!--/SONG-->
 </body>
 </html>
