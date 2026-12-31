@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PAW for the FM-1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="PAW is free firmware that turns the M-VAVE FM-1 into a portable audio workstation. Write whole songs on one timeline, and install it from this page.">
+<meta name="theme-color" content="#d90f66">
+<meta property="og:title" content="PAW: write whole songs on the FM-1">
+<meta property="og:description" content="Free firmware for the M-VAVE FM-1. Hear it in your browser, then install it from the page.">
+<meta property="og:image" content="https://ptolemaea.github.io/paw/assets/share.png">
+<meta property="og:url" content="https://ptolemaea.github.io/paw/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/manrope-600.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* PAW: pink, white and black. One palette in light and dark, as on the FM-1 and in the companion */
+@font-face{font-family:Manrope;src:url(assets/manrope-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Manrope;src:url(assets/manrope-600.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{color-scheme:light;--pink:#d90f66;--hot:#ff2e88;--pale:#fff0f6;--ink:#2a0a19;--soft:#7a3355;--line:#f7c3d9}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(56px,8vw,112px) max(5vw,20px)}
+.in{max-width:1200px;margin:0 auto}
+h1,h2,h3,p,ul,ol{margin:0}
+h1,h2{font-weight:600;letter-spacing:-.035em;line-height:1.05;text-wrap:balance}
+h2{font-size:clamp(32px,4.4vw,52px)}
+h3{font-size:20px;line-height:1.25;letter-spacing:-.015em;font-weight:600}
+a{color:var(--pink);text-underline-offset:3px}
+img{max-width:100%;height:auto;display:block}
+[hidden]{display:none!important}
+.n{white-space:nowrap}
+.px{image-rendering:pixelated}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border:2px solid transparent;border-radius:999px;font:600 17px/1 Manrope,system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:background .15s,color .15s}
+.btn.a{background:var(--pink);color:#fff}.btn.a:hover{background:#b50a53}
+.btn.w{background:#fff;color:var(--ink)}.btn.w:hover{background:#ffd9e8}
+.btn.o{background:none;color:inherit;border-color:currentColor}.btn.o:hover{background:#ffffff26}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.dark :focus-visible,.hero :focus-visible{outline-color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--pink);color:#fff;padding:0 max(5vw,20px);overflow:clip}
+.hero a{color:#fff}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 0}
+.nav svg{display:block;width:118px;height:auto}
+.nav ul{display:flex;gap:4px 26px;list-style:none;padding:0}
+.nav li a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:600;font-size:16px}
+.nav li a:hover{text-decoration:underline}
+.lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:clamp(32px,5vw,80px);align-items:center;padding:clamp(12px,2vw,28px) 0 0}
+.say{padding-bottom:clamp(24px,6vw,88px)}
+.say h1{font-size:clamp(42px,6vw,76px)}
+.say>p{font-size:clamp(18px,1.6vw,21px);line-height:1.5;max-width:31em;margin-top:22px}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.say .fine{font-size:15px;margin-top:18px}
+/* the instrument: a black slab that runs off the bottom of the band, the firmware's own screen on it */
+.slab{background:#0d0509;border-radius:30px 30px 0 0;padding:clamp(18px,2.4vw,30px) clamp(18px,2.4vw,30px) 0;box-shadow:0 -1px 0 #ffffff2e inset,0 1px 0 #ffffff40 inset,0 30px 80px #6b003078}
+.slab canvas{display:block;width:100%;aspect-ratio:1;border-radius:8px;background:#000 url(assets/timeline.png) center/100% 100%;image-rendering:pixelated}
+.bar{display:flex;align-items:center;gap:16px;padding:18px 0 16px}
+.bar .btn{flex:none;min-width:172px;padding:0 20px;min-height:48px}
+.bar p{font-size:14px;line-height:1.4;color:#f3bcd3}
+.keys{position:relative;display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;height:clamp(84px,10vw,128px);touch-action:none;user-select:none;-webkit-user-select:none}
+.keys i{background:#fff;border-radius:3px 3px 0 0;cursor:pointer}
+.keys b{position:absolute;top:0;width:3.9%;height:58%;margin-left:-1.95%;background:#0d0509;border:1px solid #4a1b31;border-top:0;border-radius:0 0 4px 4px;cursor:pointer}
+.keys .on{background:var(--hot)}
+@media(max-width:900px){.lead{grid-template-columns:minmax(0,1fr);gap:40px}.say{padding-bottom:0}.slab{max-width:520px;width:100%;margin:0 auto}}
+@media(max-width:520px){.nav{flex-wrap:wrap;gap:0 20px}.nav ul{gap:0 18px}.go .btn{flex:1 1 100%}.bar{flex-wrap:wrap;gap:10px}.bar .btn{flex:1 1 100%}}
+</style>
+<header class="hero"><div class="in">
+  <nav class="nav" aria-label="Main">
+    <a href="#top" aria-label="PAW"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 292 88" aria-hidden="true"><path fill="currentColor" d="M41.9 33.8L45 34.1L47.8 34.9L50.3 36.2L52.6 37.9L54.7 39.9L56.6 42.1L58.4 44.6L60.2 47.1L62 49.7L63.8 52.3L65.7 54.8L67.7 57.2L69.7 59.9L71 62.7L71.8 65.6L72.1 68.5L71.9 71.4L71.2 74.1L69.9 76.5L68.3 78.7L66.2 80.4L63.7 81.7L60.8 82.4L57.5 82.4L55.8 82.2L54.3 82L53 81.7L51.7 81.4L50.6 81.1L49.5 80.8L48.4 80.5L47.3 80.3L46.1 80L44.8 79.9L43.5 79.7L41.9 79.7L40.3 79.7L39 79.9L37.7 80L36.5 80.3L35.4 80.5L34.3 80.8L33.2 81.1L32.1 81.4L30.8 81.7L29.5 82L28 82.2L26.3 82.4L23 82.4L20.1 81.7L17.6 80.4L15.5 78.7L13.9 76.5L12.7 74.1L11.9 71.4L11.7 68.5L12 65.6L12.8 62.7L14.1 59.9L16.1 57.2L18.1 54.8L20 52.3L21.8 49.7L23.6 47.1L25.4 44.6L27.2 42.1L29.1 39.9L31.2 37.9L33.5 36.2L36 34.9L38.8 34.1ZM18 37.3L18.9 40.1L19.3 42.8L19.2 45.5L18.5 47.7L17.2 49.5L15.6 50.7L13.6 51.1L11.5 50.9L9.3 49.9L7.2 48.2L5.4 46.1L4 43.5L3.1 40.7L2.7 38L2.8 35.3L3.5 33.1L4.8 31.3L6.4 30.1L8.4 29.7L10.5 29.9L12.7 30.9L14.8 32.6L16.6 34.7ZM37.5 16.9L37.6 20.2L37.2 23.3L36.2 26L34.7 28.2L32.9 29.7L30.8 30.4L28.7 30.2L26.5 29.2L24.6 27.5L23 25L21.8 22.1L21.1 18.9L21 15.6L21.4 12.5L22.4 9.8L23.9 7.6L25.7 6.1L27.8 5.4L29.9 5.6L32.1 6.6L34 8.3L35.6 10.8L36.8 13.7ZM62.7 18.9L62 22.1L60.8 25L59.2 27.5L57.3 29.2L55.1 30.2L53 30.4L50.9 29.7L49.1 28.2L47.6 26L46.6 23.3L46.2 20.2L46.3 16.9L47 13.7L48.2 10.8L49.8 8.3L51.7 6.6L53.9 5.6L56 5.4L58.1 6.1L59.9 7.6L61.4 9.8L62.4 12.5L62.8 15.6ZM79.8 43.5L78.4 46.1L76.6 48.2L74.5 49.9L72.3 50.9L70.2 51.1L68.2 50.7L66.6 49.5L65.3 47.7L64.6 45.5L64.5 42.8L64.9 40.1L65.8 37.3L67.2 34.7L69 32.6L71.1 30.9L73.3 29.9L75.4 29.7L77.4 30.1L79 31.3L80.3 33.1L81 35.3L81.1 38L80.7 40.7ZM100.8 80V8H129.2Q130.3 8 131.8 8.1Q133.2 8.1 134.6 8.4Q140.4 9.3 144.4 12.4Q148.4 15.5 150.4 20.2Q152.4 24.9 152.4 30.7Q152.4 36.4 150.3 41.1Q148.3 45.9 144.3 49Q140.4 52.1 134.6 53Q133.2 53.2 131.8 53.3Q130.3 53.4 129.2 53.4H109.7V80ZM109.7 44.9H129Q129.9 44.9 131.1 44.8Q132.4 44.8 133.5 44.5Q136.9 43.7 139.1 41.6Q141.2 39.4 142.2 36.6Q143.2 33.7 143.2 30.7Q143.2 27.7 142.2 24.8Q141.2 21.9 139.1 19.8Q136.9 17.6 133.5 16.9Q132.4 16.6 131.1 16.5Q129.9 16.4 129 16.4H109.7ZM145.9 80 170 8H182.4L206.5 80H197.2L174.7 13.2H177.5L155.1 80ZM157.5 63.1V54.8H194.9V63.1ZM220.3 80 199.5 8H208.8L224.8 65L240.7 8L250.1 8L266.1 65L282 8H291.4L270.5 80H261.6L245.4 23.5L229.2 80Z"/><path fill="#d90f66" d="M38.7 68L38.9 69.6L38.3 71.2L37 72.6L35.3 73.7L33.3 74.2L31.3 74L29.8 73.3L28.8 72L28.6 70.4L29.2 68.8L30.5 67.4L32.3 66.3L34.3 65.8L36.2 66L37.8 66.7ZM54.8 64.8L55 66.4L54.4 68L53.1 69.5L51.3 70.5L49.3 71L47.4 70.8L45.8 70.1L44.9 68.8L44.7 67.3L45.3 65.7L46.6 64.2L48.3 63.2L50.3 62.7L52.3 62.8L53.8 63.6ZM36.2 51.2L38.7 51.2L38.7 69.8L36.2 69.8ZM52.2 48L54.8 48L54.8 66.6L52.2 66.6ZM36.2 51L54.8 47.4L54.8 53L36.2 56.5Z"/></svg>
+</a>
+    <ul><li><a href="companion/">Companion</a></li><li><a href="PAW-User-Guide.pdf">Guide</a></li><li><a href="https://github.com/ptolemaea/paw">GitHub</a></li></ul>
+  </nav>
+  <div class="lead" id="top">
+    <div class="say">
+      <h1>Write whole songs on your <span class="n">FM-1</span></h1>
+      <p>PAW is free firmware that turns the <span class="n">M-VAVE</span> <span class="n">FM-1</span> into a portable audio workstation. Your song runs along one timeline, up to 200 bars and eight tracks.</p>
+      <div class="go"><button class="btn w" type="button" data-install>Install PAW</button><a class="btn o" href="#install">Before you install</a></div>
+      <p class="fine">Version 1.4.2, beta. Installing needs Chrome or Edge on a computer.</p>
+    </div>
+    <div class="slab">
+      <canvas id="lcd" width="240" height="240" role="img" aria-label="PAW's screen: the timeline of a song with six tracks"></canvas>
+      <div class="bar"><button class="btn a" id="play" type="button">Play the demo</button><p id="note" role="status">This is PAW itself, running in your browser. Try the keys too.</p></div>
+      <div class="keys" id="keys" aria-hidden="true"></div>
+    </div>
+  </div>
+</div></header>
+
+<main>
+<style>
+.do{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px clamp(20px,2.4vw,34px);margin-top:clamp(32px,4.5vw,60px)}
+.do img{width:100%;border:clamp(8px,1vw,14px) solid #000;border-radius:18px;background:#000;margin-bottom:20px}
+.do p{margin-top:8px;color:var(--soft)}
+@media(max-width:1000px){.do{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.do{grid-template-columns:minmax(0,1fr)}.do li{display:grid;grid-template-columns:128px minmax(0,1fr);gap:0 18px;align-items:center}.do img{margin:0;border-radius:12px}}
+.do{list-style:none;padding:0}
+</style>
+<section class="band"><div class="in">
+  <h2>Build the song on the <span class="n">FM-1</span></h2>
+  <ul class="do">
+    <li><img class="px" src="assets/rec.png" width="240" height="240" alt="The timeline while recording on track 6"><div><h3>Record straight on</h3><p>Press REC and play. The take lasts as long as you do, with no loop length to choose first.</p></div></li>
+    <li><img class="px" src="assets/arrange.png" width="240" height="240" alt="The Arrange screen with sixteen edits"><div><h3>Arrange from the keys</h3><p>Hold SAVE and every white key is an edit: copy, split, repeat, insert bars, undo.</p></div></li>
+    <li><img class="px" src="assets/notes.png" width="240" height="240" alt="The notes of a clip on a piano roll"><div><h3>Fix single notes</h3><p>Open a clip as a piano roll, or as steps on the drum track, in any time signature from 2/4 to 9/8.</p></div></li>
+    <li><img class="px" src="assets/chop.png" width="240" height="240" alt="The Chop screen with sixteen ways to cut a loop"><div><h3>Chop your own loops</h3><p>Load any drum loop. It becomes 16 slices to play, roll and reverse, or let the <span class="n">FM-1</span> chop it.</p></div></li>
+  </ul>
+</div></section>
+
+<style>
+.comp{background:var(--pale)}
+.comp .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(32px,5vw,72px);align-items:center}
+.comp p{margin-top:18px;max-width:34em}
+.comp dl{margin:28px 0 32px;border-top:1px solid var(--line)}
+.comp dl div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.comp dt{font-weight:600;color:var(--pink)}.comp dd{margin:0}
+.comp img{width:100%;border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px #d90f6626}
+@media(max-width:900px){.comp .in{grid-template-columns:minmax(0,1fr)}.comp img{order:-1}}
+</style>
+<section class="band comp"><div class="in">
+  <div>
+    <h2>Finish it on your computer</h2>
+    <p>The companion shows the song from your <span class="n">FM-1</span> on a big screen. Drag clips, draw notes, pick sounds and save backups. Every change goes straight to the <span class="n">FM-1</span>.</p>
+    <dl><div><dt>WAV</dt><dd>Full quality, for mixing</dd></div><div><dt>MP3</dt><dd>For sharing</dd></div><div><dt>OGG</dt><dd>A small, clean file</dd></div><div><dt>MIDI</dt><dd>The notes, for Ableton, Logic and others</dd></div></dl>
+    <a class="btn a" href="companion/">Open the companion</a>
+  </div>
+  <img src="assets/companion.png" width="1360" height="850" loading="lazy" alt="The companion's timeline: six tracks with clips from intro to bridge">
+</div></section>
+
+<style>
+.look{background:#000;color:#fff}
+.look p{margin-top:18px;max-width:36em;color:#f3bcd3}
+.look div.t{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.6vw,24px);margin-top:clamp(32px,4.5vw,56px)}
+.look img{width:100%;border-radius:6px}
+@media(max-width:700px){.look div.t{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band look dark"><div class="in">
+  <h2>Give it your colours</h2>
+  <p>Start from 26 themes or mix your own in the companion, and keep up to eight on the <span class="n">FM-1</span>. You choose which keys and buttons glow, and how brightly.</p>
+  <div class="t"><img class="px" src="assets/th-pink.png" width="240" height="240" loading="lazy" alt="The timeline in white and pink"><img class="px" src="assets/th1.png" width="240" height="240" loading="lazy" alt="The timeline in white, orange and green"><img class="px" src="assets/th3.png" width="240" height="240" loading="lazy" alt="The timeline in green on black"><img class="px" src="assets/th5.png" width="240" height="240" loading="lazy" alt="The timeline in orange and violet on dark purple"></div>
+</div></section>
+
+<style>
+.from .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px clamp(32px,6vw,90px);align-items:center}
+.from p{margin-top:18px}
+.from ul{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:28px 32px}
+.from b{display:block;font-size:clamp(52px,7vw,88px);line-height:1;letter-spacing:-.05em;color:var(--pink);font-weight:600}
+@media(max-width:800px){.from .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band from"><div class="in">
+  <div><h2>Every sound from SLOOP</h2><p>PAW is built on <a href="https://github.com/isod89/sloop-fm1">SLOOP 2.8.5</a> by isod89, a groovebox you play live. PAW keeps its sounds and effects and changes how you make a song. SLOOP is based on <a href="https://github.com/hugelton/Felucca">Felucca</a> by Leo Kuroshita, Hügelton Instruments.</p></div>
+  <ul><li><b>153</b>sounds</li><li><b>12</b>synth engines</li><li><b>37</b>drum kits</li><li><b>27</b>live effects</li></ul>
+</div></section>
+
+<style>
+.inst{background:var(--pink);color:#fff}
+.inst a{color:#fff}
+.inst .g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px clamp(32px,6vw,90px);margin-top:clamp(28px,4vw,48px)}
+.inst ol{list-style:none;padding:0;counter-reset:s}
+.inst ol li{counter-increment:s;display:grid;grid-template-columns:52px minmax(0,1fr);padding:18px 0;border-top:1px solid #ffffff59}
+.inst ol li::before{content:counter(s);font-weight:600;font-size:34px;line-height:1.1;letter-spacing:-.04em}
+.inst h3+p{margin-top:4px}
+.inst .q{display:grid;gap:22px;align-content:start}
+.inst .btn{margin-top:22px}
+@media(max-width:800px){.inst .g{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band inst dark" id="install"><div class="in">
+  <h2>Install it from this page</h2>
+  <div class="g">
+    <div>
+      <ol>
+        <li><div><h3>Save a backup</h3><p>If your <span class="n">FM-1</span> runs SLOOP or PAW, open the <a href="companion/">companion</a>, connect, and save a backup. Then close it.</p></div></li>
+        <li><div><h3>Connect the <span class="n">FM-1</span></h3><p>Use Chrome or Edge on a computer, and a USB cable that carries data.</p></div></li>
+        <li><div><h3>Press Install PAW</h3><p>Allow MIDI when the browser asks, and leave the cable in until it says Done.</p></div></li>
+      </ol>
+      <button class="btn w" type="button" data-install>Install PAW</button>
+    </div>
+    <div class="q">
+      <div><h3>PAW is a beta</h3><p>Its maker has run it on a real <span class="n">FM-1</span>. Install it at your own risk, and back up now and then.</p></div>
+      <div><h3>What happens to your music</h3><p>PAW keeps its song where SLOOP keeps the samples of USR4, and asks before it replaces them. Other firmware may store things its own way, so back up with its own tools first.</p></div>
+      <div><h3>You can go back</h3><p>Install <a href="https://github.com/isod89/sloop-fm1">SLOOP</a> again from its own site, or the official V15 from <a href="https://thefirmwarehub.com/#official">The Firmware Hub</a>.</p></div>
+      <div><h3>Rather have the files?</h3><p><a href="https://github.com/ptolemaea/paw/releases">Download PAW from GitHub</a>. The installer and companion also work offline.</p></div>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<style>
+footer{background:#0d0509;color:#f3bcd3;padding:48px max(5vw,20px) 56px;font-size:15px}
+footer a{color:#fff}
+footer .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px 60px}
+footer ul{list-style:none;padding:0}footer li a{display:inline-flex;min-height:40px;align-items:center}
+footer p+p{margin-top:12px}
+@media(max-width:700px){footer .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<footer class="dark"><div class="in">
+  <ul><li><a href="companion/">Companion</a></li><li><a href="PAW-User-Guide.pdf">User guide (PDF)</a></li><li><a href="https://github.com/ptolemaea/paw">Source code on GitHub</a></li><li><a href="https://github.com/ptolemaea/paw/issues">Report a problem</a></li></ul>
+  <div>
+    <p>PAW is by <a href="https://github.com/ptolemaea">ptolemaea</a>. It is free software under the GPL-3.0, with no warranty. <a href="https://github.com/ptolemaea/paw/blob/main/LICENSING.md">Licences and credits</a> of everything in it.</p>
+    <p>The demo on this page runs on <a href="https://github.com/Quixotic7/FM1VST">FM1VST</a>'s browser build by Quixotic7. The break keys take their idea from <a href="https://github.com/profikid/fm1-break-choppah">CHOPPAH</a> by Laurens Profittlich.</p>
+    <p><span class="n">M-VAVE</span> and <span class="n">FM-1</span> are trademarks of their owners. PAW is not affiliated with <span class="n">M-VAVE</span>.</p>
+  </div>
+</div></footer>
+
+<style>
+dialog{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:24px;padding:clamp(24px,5vw,38px);color:var(--ink);background:#fff}
+dialog::backdrop{background:#2a0a19b8}
+dialog h2{font-size:32px}#dt:focus-visible{outline:0}
+dialog p,dialog ul{margin-top:14px}
+dialog li+li{margin-top:6px}
+dialog ul{padding-left:20px}dialog li::marker{color:var(--pink)}
+dialog .go{margin-top:26px}
+dialog progress{display:block;width:100%;height:14px;margin-top:22px;appearance:none;border:0;border-radius:99px;overflow:hidden;background:#ffdce9}
+dialog progress::-webkit-progress-bar{background:#ffdce9}dialog progress::-webkit-progress-value{background:var(--pink)}dialog progress::-moz-progress-bar{background:var(--pink)}
+dialog .btn.o:hover{background:var(--pale)}
+dialog details{margin-top:20px;font-size:14px;color:var(--soft)}dialog summary{cursor:pointer;min-height:32px}
+dialog pre{overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}
+</style>
+<dialog id="dlg" aria-labelledby="dt">
+  <h2 id="dt" tabindex="-1"></h2>
+  <div id="db" role="status"></div>
+  <progress id="dp" max="100" value="0" hidden aria-label="Installing"></progress>
+  <div class="go"><button class="btn a" id="do" type="button"></button><a class="btn o" id="da" hidden></a><button class="btn o" id="dx" type="button">Close</button></div>
+  <details id="dd" hidden><summary>Details for a bug report</summary><pre id="dl"></pre></details>
+</dialog>
+
+<script type="module" src="install.js"></script>
+<script type="module" src="demo.js"></script>
+</body>
+</html>
