@@ -1,6 +1,6 @@
 /* The hub check in Chromium against a simulated FM-1 that asks for every byte of the package, as the real loader does:
      node web/timeline/hubcheck/test_hubcheck.mjs PAGE.html [OUTDIR] */
-import { createRequire } from "node:module"; import fs from "node:fs"; import path from "node:path"; import assert from "node:assert/strict";
+import { createRequire } from "node:module"; import fs from "node:fs"; import path from "node:path"; import assert from "node:assert/strict"; import http from "node:http";
 const need = createRequire(import.meta.url); let pw;
 for (const p of ["playwright", "/opt/npm-tools/node_modules/playwright"]) { try { pw = need(p); break; } catch (e) { /* the next */ } }
 if (!pw) { console.log("skipped: no Playwright"); process.exit(0); }
@@ -46,8 +46,10 @@ const FAKE = (first) => {
   if (localStorage.getItem("fm")) { fm.id = localStorage.getItem("fm"); fm.size = +localStorage.getItem("fmsize"); }
   fm.port(); Object.defineProperty(navigator, "requestMIDIAccess", { configurable: true, value: async () => acc });
 };
+/* (served: on a page from disk Chromium now and then loses localStorage at a reload when Playwright puts a script in) */
+const srv = http.createServer((q, r) => { r.setHeader("content-type", "text/html"); r.end(fs.readFileSync(PAGE)); }).listen(0); await new Promise((r) => srv.on("listening", r)); const URL_ = `http://127.0.0.1:${srv.address().port}/`;
 const PAW = "FM-1_7291043", V = { width: 1100, height: 900 };
-async function open(first = PAW, o = {}) { const c = await b.newContext({ viewport: V, ...o }), p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); p.on("dialog", (d) => d.accept()); await p.addInitScript(FAKE, first); await p.goto("file://" + path.resolve(PAGE)); return p; }
+async function open(first = PAW, o = {}) { const c = await b.newContext({ viewport: V, ...o }), p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); p.on("dialog", (d) => d.accept()); await p.addInitScript(FAKE, first); await p.goto(URL_); return p; }
 const st = (p) => p.evaluate(() => [...document.querySelectorAll("#list>li")].map((x) => x.dataset.st).join(" ")), idle = (p) => p.waitForFunction(() => document.getElementById("go").textContent !== "Running", null, { timeout: 240000 });
 const cable = async (p, pic) => { await p.waitForFunction(() => /Pull the USB/.test(document.querySelector(".ask:not([hidden])")?.textContent || ""), null, { timeout: 240000 }); assert(!/Leave the cable in/.test(await p.textContent("#list"))); if (pic) await p.screenshot({ path: out + "/cable.png" }); await p.waitForTimeout(700); await p.evaluate(() => __fm.pull());
   await p.waitForFunction(() => /back in/.test(document.querySelector(".ask:not([hidden])")?.textContent || "")); if (pic) await p.screenshot({ path: out + "/plug.png" }); await p.waitForTimeout(2500); await p.evaluate(() => __fm.plug()); };
@@ -80,4 +82,4 @@ if (!only || only === "edges") {
   p = await open(); await p.evaluate(() => { __fm.lie = "FM-1_900"; }); await p.evaluate(upto, 1); await p.reload(); await p.evaluate(() => { __fm.lie = "FM-1_904"; }); await p.click("#go"); await idle(p); console.log("another firmware came up:", await p.textContent("#say"));
   p = await open(PAW, { viewport: { width: 390, height: 844 } }); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390); await p.screenshot({ path: out + "/phone.png", fullPage: true });
 }
-console.log("errors", errs); assert.equal(errs.length, 0); await b.close();
+console.log("errors", errs); assert.equal(errs.length, 0); await b.close(); srv.close();
