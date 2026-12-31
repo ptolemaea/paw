@@ -48,9 +48,10 @@ img{max-width:100%;height:auto;display:block}
 .hero a{color:#fff}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 0}
 .nav svg{display:block;width:118px;height:auto}
-.nav ul{display:flex;flex-wrap:wrap;gap:0 26px;list-style:none;padding:0}
+.nav ul{display:flex;flex-wrap:wrap;gap:0 26px;margin-left:auto;list-style:none;padding:0}
 .nav li a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:600;font-size:16px}
 .nav li a:hover{text-decoration:underline}
+.nav .join{min-height:44px;padding:0 20px;font-size:16px;margin-left:6px}
 .lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:clamp(32px,5vw,80px);align-items:center;padding:clamp(12px,2vw,28px) 0 0}
 .say{padding-bottom:clamp(24px,6vw,88px)}
 .say h1{font-size:clamp(42px,6vw,76px)}
@@ -68,12 +69,13 @@ img{max-width:100%;height:auto;display:block}
 .keys b{position:absolute;top:0;width:3.9%;height:58%;margin-left:-1.95%;background:#0d0509;border:1px solid #4a1b31;border-top:0;border-radius:0 0 4px 4px;cursor:pointer}
 .keys .on{background:var(--hot)}
 @media(max-width:900px){.lead{grid-template-columns:minmax(0,1fr);gap:40px}.say{padding-bottom:0}.slab{max-width:520px;width:100%;margin:0 auto}}
-@media(max-width:520px){.nav{flex-wrap:wrap;gap:0 20px}.nav ul{gap:0 18px}.go .btn{flex:1 1 100%}.bar{flex-wrap:wrap;gap:10px}.bar .btn{flex:1 1 100%}}
+@media(max-width:520px){.nav{flex-wrap:wrap;gap:8px 20px}.nav ul{gap:0 22px;order:1;flex:1 0 100%;margin:0}.nav .join{padding:0 18px;margin:0}.go .btn{flex:1 1 100%}.bar{flex-wrap:wrap;gap:10px}.bar .btn{flex:1 1 100%}}
 </style>
 <header class="hero"><div class="in">
   <nav class="nav" aria-label="Main">
     <a href="#top" aria-label="PAW"><!--LOGO--></a>
-    <ul><li><a href="companion/">Companion</a></li><li><a href="PAW-User-Guide.pdf">Guide</a></li><li><a href="https://github.com/ptolemaea/paw">GitHub</a></li><li><a href="https://discord.gg/9cWSV7NkX">Discord</a></li></ul>
+    <ul><li><a href="companion/">Companion</a></li><li><a href="PAW-User-Guide.pdf">Guide</a></li><li><a href="https://github.com/ptolemaea/paw">GitHub</a></li></ul>
+    <a class="btn o join" href="https://discord.gg/dFP7rqcmgr">Join the Discord</a>
   </nav>
   <div class="lead" id="top">
     <div class="say">
