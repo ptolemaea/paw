@@ -11,5 +11,6 @@
   "cheat": "https://raw.githubusercontent.com/ptolemaea/paw/main/download/PAW-User-Guide.pdf",
   "image": "assets/card.png",
   "color": "#FF2E88",
-  "sounds": "licensed: VCSL and VSCO-2 CE by Versilian Studios, Sonic Pi samples, and a Wurlitzer EP200 by Greg Sullivan, CC0 1.0 and CC BY 3.0 (the Wurlitzer)"
+  "sounds": "licensed: VCSL and VSCO-2 CE by Versilian Studios, Sonic Pi samples, and a Wurlitzer EP200 by Greg Sullivan, CC0 1.0 and CC BY 3.0 (the Wurlitzer)",
+  "verify": "hub-396eeed4"
 }
