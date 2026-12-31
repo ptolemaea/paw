@@ -4,7 +4,7 @@
  * every element remembers what it last drew and is redrawn only on change. */
 #ifndef FELUCCA_VERSION
 #if SLOOP_TIMELINE
-#define FELUCCA_VERSION "PAW 1.4.2"  /* SLOOP TIMELINE until 1.1; built on SLOOP 2.8.5 */
+#define FELUCCA_VERSION "PAW 1.4.3"  /* SLOOP TIMELINE until 1.1; built on SLOOP 2.8.5 */
 #else
 #define FELUCCA_VERSION "SLOOP 2.8.5"  /* the beat machine firmware for the FM-1 (based on Felucca) */
 #endif
@@ -440,6 +440,18 @@ UI_SMALL static int32_t note_shift(track_t *t, uint32_t i, int32_t dir, int copy
     uint32_t len = trk_len(t), n = note_len(t, i), j, to;
     if (!step_on(&t->step[i]) || note_span(t, i) != n)
         return -1;                                      /* (2.8.3: one going on under later notes: LEN 1 first) */
+#if SLOOP_TIMELINE
+    /* PAW 1.4.3: a pad that fills its bar has a note right before and after it: it moves into them. To the right it gives up
+     * its own end, to the left the end of the note before (never a note's first step) */
+    if (!copy && dir > 0 && n > 1u && (i + n >= len || !step_free(t, i + n))) {
+        note_set_len(t, i, n - 1u);
+        n = note_len(t, i);
+    } else if (!copy && dir < 0 && i && t->step[i - 1u].time == ST_TIE && !t->step[i - 1u].n) {
+        fm1_irq_off();
+        step_clear(&t->step[i - 1u]);
+        fm1_irq_on();
+    }
+#endif
     to = copy ? i + n : dir > 0 ? i + 1u : i - 1u;
     if ((!copy && dir < 0 && i == 0u) || to + n > len)
         return -1;

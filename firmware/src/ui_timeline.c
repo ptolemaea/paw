@@ -322,8 +322,8 @@ UI_SMALL static void tl_lanes(int32_t x0, int32_t w, const tl_rng_t *rg, int32_t
         }
     }
     if (!tl_end && w == 240 && rec_wait && !song.playing) {     /* an empty song, armed: how the take starts */
-        te_text_c(128, 36, "PLAY: THE TAKE STARTS", TE_G4);
-        te_text_c(128, 65, "WITH YOUR FIRST NOTE", TE_G3);
+        te_text_c(128, 36, rec_count ? "PLAY: A BAR OF CLICKS," : "PLAY: THE TAKE STARTS", TE_G4);
+        te_text_c(128, 65, rec_count ? "THEN IT RECORDS" : "WITH YOUR FIRST NOTE", TE_G3);
     }
     if (px >= 0)
         cv_rect(px - x0, 0, 2, (int32_t)rows * TL_LH, song.rec ? thx.rec : thx.play);

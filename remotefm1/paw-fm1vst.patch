@@ -28,7 +28,7 @@ index 0000000..6d9b1ee
 +             GEN felucca_font.h felucca_icons.h felucca_tables.h felucca_samples.h felucca_drumkits.h felucca_fm6.h
 +                 sloop_logo.h
 +             PYTHON_NEEDS numpy
-+             DEFINES FELUCCA_ID="FM-1_7291042"
++             DEFINES FELUCCA_ID="FM-1_7291043"
 +             VERSION_FILE firmware/src/ui.c VERSION_REGEX "#define FELUCCA_VERSION \"PAW ([0-9.]+)\"")
 +fm1_add_rfm1(paw WANTS rd1 AUTHORS "ptolemaea" MEMORY_MIB 16
 +             LICENSE_FILES "GPL-3.0-only ({name})=LICENSE" "Apache-2.0 (msfa in {name})=LICENSES/Apache-2.0-msfa.txt"

@@ -48,7 +48,7 @@ SDK_SHA256 = {
 }
 
 # the package identity, PAW's own: 729 (P A W on a phone's keys), then the version in firmware/src/ui.c: major, two digits of minor, one of patch.
-# PAW 1.4.2 is FM-1_7291042. The update loader keeps Felucca's ota-FM-1_900: every installer of the family resumes it.
+# PAW 1.4.3 is FM-1_7291043. The update loader keeps Felucca's ota-FM-1_900: every installer of the family resumes it.
 VERSION = re.search(r'FELUCCA_VERSION "PAW (\d+)\.(\d+)(?:\.(\d+))?"', (FW / "src" / "ui.c").read_text(encoding="utf-8")).groups("0")
 PRODUCT = "FM-1_729{:d}{:02d}{:d}".format(*map(int, VERSION))
 

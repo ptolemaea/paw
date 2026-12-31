@@ -408,13 +408,14 @@ UI_SMALL static void tracks_edit(uint32_t slot, int32_t steps)
 }
 
 /* (2.7.2) NOTES: one undo per note edited (its pitch, length, force: EDIT + OCT- brings them back) */
+static uint32_t note_at = 0xFFFFu;
 UI_SMALL static void note_mark(void)
 {
-    static uint32_t sess, at = 0xFFFFu;
+    static uint32_t sess;
     uint32_t here = ui.cursor | (uint32_t)song.sel << 8;
-    if (here != at || !undo.valid || undo.undone || undo.sess != sess) {
+    if (here != note_at || !undo.valid || undo.undone || undo.sess != sess) {
         sess = (undo_sess += 4u) | 3u;
-        at = here;
+        note_at = here;
     }
     undo_mark(TSEL, sess);
 }
@@ -457,6 +458,7 @@ UI_SMALL static void note_sheet_knob(uint32_t slot, int32_t steps)
             }
             cursor_set(to);
             ui.note_k = (uint8_t)k;
+            note_at = ui.cursor | (uint32_t)song.sel << 8;   /* (PAW 1.4.3: the whole way is one undo) */
             n += n > 0 ? -1 : 1;
         }
         break;

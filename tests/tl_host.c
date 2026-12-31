@@ -2,7 +2,7 @@
 /* The firmware as a native program that talks SysEx over stdin / stdout (a 16-bit length, then F0 .. F7), for testing the
  * companion against the real protocol code: web/timeline/test_e2e.mjs. No sound, no hardware.
  * With TL_RT=1 (web/timeline/tester/test_tester.mjs) also notes and sound, each with its time (a double: ms since 1970):
- *   in   2, time, 3 bytes: a MIDI message, played at that time     3, op, a, b: 1 a knob turned (which, + 100 steps), 2 a button (which, down)
+ *   in   2, time, 3 bytes: a MIDI message, played at that time     3, op, a, b: 1 a knob turned (which, + 100 steps), 2 a button (which, down), 3 a key (which, down)
  *        (TL_DROP=1: its sound drops out now and then; TL_LATE=1: it loses 2.9 ms a beat)
  *   out  2, time, 3 bytes: one the FM-1 sent                       4, time, 704 x 2 x 16 bits: what it played from then on */
 #define FELUCCA_OTA 1
@@ -80,7 +80,7 @@ int main(int argc, char **argv)
             if (n > sizeof b || !rd(b, n)) break;
             if (n == 1) { char nm[32]; sprintf(nm, "e2e-%02u", shot++); if (b[0] == 'S') ppm(nm); continue; }
             if (n == 12 && b[0] == 2) { if (duen < 1024u) { memcpy(&due[duen].at, b + 1, 8); due[duen++].pkt = (uint32_t)b[9] >> 4 | (uint32_t)b[9] << 8 | (uint32_t)b[10] << 16 | (uint32_t)b[11] << 24; } continue; }
-            if (n == 4 && b[0] == 3) { if (b[1] == 1) encs[panel.enc[b[2]]] += (int32_t)b[3] - 100; else if (b[3]) edges_btn |= BT(b[2]), fm1_in.buttons |= BT(b[2]); else fm1_in.buttons &= ~BT(b[2]); continue; }
+            if (n == 4 && b[0] == 3) { if (b[1] == 1) encs[panel.enc[b[2]]] += (int32_t)b[3] - 100; else if (b[1] == 3) { if (b[3]) fm1_in.notes |= 1u << b[2]; else fm1_in.notes &= ~(1u << b[2]); } else if (b[3]) edges_btn |= BT(b[2]), fm1_in.buttons |= BT(b[2]); else fm1_in.buttons &= ~BT(b[2]); continue; }
             for (i = 0; i < n; i += 3) {
                 uint32_t k = n - i >= 3 ? 3 : n - i, cin = k == 3 && i + 3 < n ? 4u : k == 3 ? 7u : 4u + k;
                 midi_in_event(cin | (uint32_t)b[i] << 8 | (k > 1 ? (uint32_t)b[i + 1] << 16 : 0) | (k > 2 ? (uint32_t)b[i + 2] << 24 : 0));

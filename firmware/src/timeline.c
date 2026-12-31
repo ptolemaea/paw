@@ -444,6 +444,7 @@ static void seq_stop(void);
 UI_SMALL static void tl_goto(uint32_t b)                 /* (ISR, on a bar line) go on from bar b, notes held go on */
 {
     uint32_t i, s0 = tl_layout(b);
+    rk_reset();                                 /* (a key held over it: its note ends with the bar before) */
     tl_clock(s0 * tl_spb);
     for (i = 0; i < NTRK; i++)
         trk[i].seq_abs = s0 * tl_spb - 1u;      /* (its first step is next; 0 - 1 is SEQ_NONE: the same) */

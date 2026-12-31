@@ -52,7 +52,7 @@ On Linux x86-64 the toolchain runs natively and Docker is not needed.
 (`~/.jieli/toolchain`, `~/fw-AC79_AIoT_SDK`).
 
 The version is in one place, `FELUCCA_VERSION` in `firmware/src/ui.c`. The package identity is PAW's own number and
-follows it: `FM-1_729` (P, A, W on a phone's keys), then the version: major, two digits of minor, one of patch. PAW 1.4.2 is `FM-1_7291042`.
+follows it: `FM-1_729` (P, A, W on a phone's keys), then the version: major, two digits of minor, one of patch. PAW 1.4.3 is `FM-1_7291043`.
 The update loader is Felucca's, unchanged, and answers `ota-FM-1_900`, so any installer of the family can resume an update.
 
 Build options (environment, `0` or `1`; defaults in `firmware/src/felucca.c`):

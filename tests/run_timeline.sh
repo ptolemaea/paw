@@ -11,6 +11,8 @@ $CC $S -DSLOOP_TIMELINE=1 -o $O/timeline_test tests/timeline_test.c -lm; $O/time
 $CC $S -o $O/timeline_ui_test tests/timeline_ui_test.c -lm; $O/timeline_ui_test $O
 $CC $S -o $O/chop_test tests/chop_test.c -lm; $O/chop_test $O
 $CC -O2 -w -Ibuild/gen -Ifirmware/src -Ifirmware/hal -o $O/rec_loop_test tests/rec_loop_test.c -lm; $O/rec_loop_test
+$CC -O2 -w -Ibuild/gen -Ifirmware/src -Ifirmware/hal -o $O/chord_rec_test tests/chord_rec_test.c -lm; $O/chord_rec_test
+$CC $S -o $O/note_move_test tests/note_move_test.c -lm; $O/note_move_test
 $CC $S -o $O/sig_test tests/sig_test.c -lm; $O/sig_test $O
 $CC -O2 -w -Ibuild/gen -Ifirmware/src -Ifirmware/hal -o $O/tracks_test tests/tracks_test.c -lm; $O/tracks_test 60
 $CC $S -fno-sanitize-recover=undefined -fno-sanitize=bounds,object-size -o $O/ed_tl_fuzz tests/ed_tl_fuzz.c -lm; $O/ed_tl_fuzz 30000
@@ -24,7 +26,7 @@ node web/timeline/test_core.mjs
 node web/timeline/test_e2e.mjs $O
 node web/timeline/test_breaks.mjs $O
 node web/timeline/test_export.mjs $O
-# the tester (web/timeline/tester/), its ten checks against the firmware's code with notes and sound: about four minutes. TESTER=1 sh tests/run_timeline.sh
+# the tester (web/timeline/tester/), its fourteen checks against the firmware's code with notes and sound: about four minutes. TESTER=1 sh tests/run_timeline.sh
 if [ -n "$TESTER" ]; then
   R="-O2 -w -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -Ibuild/gen -Ifirmware/src -Ifirmware/hal"
   $CC $R -o $O/tester_songs tests/tester_songs.c -lm; $O/tester_songs web/timeline/tester

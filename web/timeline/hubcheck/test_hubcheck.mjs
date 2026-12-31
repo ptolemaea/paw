@@ -46,7 +46,7 @@ const FAKE = (first) => {
   if (localStorage.getItem("fm")) { fm.id = localStorage.getItem("fm"); fm.size = +localStorage.getItem("fmsize"); }
   fm.port(); Object.defineProperty(navigator, "requestMIDIAccess", { configurable: true, value: async () => acc });
 };
-const PAW = "FM-1_7291042", V = { width: 1100, height: 900 };
+const PAW = "FM-1_7291043", V = { width: 1100, height: 900 };
 async function open(first = PAW, o = {}) { const c = await b.newContext({ viewport: V, ...o }), p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); p.on("dialog", (d) => d.accept()); await p.addInitScript(FAKE, first); await p.goto("file://" + path.resolve(PAGE)); return p; }
 const st = (p) => p.evaluate(() => [...document.querySelectorAll("#list>li")].map((x) => x.dataset.st).join(" ")), idle = (p) => p.waitForFunction(() => document.getElementById("go").textContent !== "Running", null, { timeout: 240000 });
 const cable = async (p, pic) => { await p.waitForFunction(() => /Pull the USB/.test(document.querySelector(".ask:not([hidden])")?.textContent || ""), null, { timeout: 240000 }); assert(!/Leave the cable in/.test(await p.textContent("#list"))); if (pic) await p.screenshot({ path: out + "/cable.png" }); await p.waitForTimeout(700); await p.evaluate(() => __fm.pull());
@@ -62,7 +62,7 @@ if (!only || only === "all") {                                 // the whole run,
 }
 if (!only || only === "faults") {
   let p = await open("FM-1_900"); await p.check("#saved"); await p.click("#go");             // it runs SLOOP: PAW first. Then the cable falls out in check 1
-  await p.waitForFunction(() => __fm.installs.length === 1, null, { timeout: 120000 }); assert.match(await p.textContent("#list"), /Putting PAW 1.4.2 on first/); await p.evaluate(() => { __fm.fault = { ota: true, after: 300, what: "pull" }; });
+  await p.waitForFunction(() => __fm.installs.length === 1, null, { timeout: 120000 }); assert.match(await p.textContent("#list"), /Putting PAW 1.4.3 on first/); await p.evaluate(() => { __fm.fault = { ota: true, after: 300, what: "pull" }; });
   await idle(p); assert.match(await st(p), /^fail wait/); console.log("cut in check 1:", await p.textContent("#say")); await p.screenshot({ path: out + "/fail.png", fullPage: true });
   await p.waitForTimeout(3000); await p.click("#go"); await p.waitForFunction(() => document.querySelector("#list>li").dataset.st === "pass", null, { timeout: 120000 }); console.log("  again:", await p.textContent("#list>li .got"));
   await p.waitForTimeout(3000); await p.reload(); assert.match(await st(p), /^pass fail/); assert.equal(await p.textContent("#go"), "Try again"); await p.click("#back"); await p.waitForFunction(() => document.getElementById("say").textContent === "PAW is on your FM-1.", null, { timeout: 120000 }); console.log("page closed in check 2, PAW put back:", await p.evaluate(() => __fm.id)); assert.equal(await p.evaluate(() => __fm.id), PAW);

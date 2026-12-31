@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """The Firmware Hub's checks (web/timeline/hubcheck/) as one page, with the three packages it installs:
-   python3 web/build_hubcheck.py paw-1.4.2.fwsc FM1_OPEN OUT.html
+   python3 web/build_hubcheck.py paw-1.4.3.fwsc FM1_OPEN OUT.html
    FM1_OPEN: a clone of github.com/m-vave/fm1_open (the official V15 and its Apache-2.0 licence)"""
 import base64, gzip, hashlib, html, json, re, sys
 from pathlib import Path

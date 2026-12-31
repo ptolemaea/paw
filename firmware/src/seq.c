@@ -874,6 +874,10 @@ UI_SMALL static void hold_restart(track_t *t, uint32_t j, uint32_t len, uint32_t
     t->rh_offn = 0;
 }
 
+#if SLOOP_TIMELINE
+static void rk_step(track_t *t, uint32_t abs);
+static void rk_off(track_t *t, uint32_t note);
+#endif
 /* live recording into a synth part: the nearest step (rec_target). Held on: each further step the
  * sequencer enters while the note is held becomes a TIE (rec_hold), up to the pattern length and
  * never over a step with notes (overdub keeps them); a release before the middle of the last one
@@ -961,6 +965,297 @@ UI_SMALL static void rec_note(track_t *t, uint32_t note, uint32_t vel, uint32_t 
         t->rh_note[t->rh_n++] = (uint8_t)note;      /* a chord: held until its last key is up */
 }
 
+#if SLOOP_TIMELINE
+/* ---- PAW 1.4.3: what is held while a POLY part is recorded ----
+ * Each key held has its own start and its own end, up to eight at once: two chords overlap for a moment when a pad is played
+ * by hand. A step has room for four notes, so a note that starts takes the place of one that only goes on; before, the old
+ * chord's keys took the new chord's places. A step is made explicit (a TIE: the notes it carries, all going on), changed,
+ * and made a TIE again when nothing starts or ends in it.
+ *  - a key let go soon after others were pressed (RK_LAP, or a step): it ends where they start, no smear over the change;
+ *  - keys pressed within RK_CHORD of the first of them: one chord, on one step, though the middle of a step lies between */
+#define RK_N 8u
+#define RK_LAP (FS / 5u)                         /* 200 ms, in samples */
+#define RK_CHORD (FS * 45u / 1000u)              /* 45 ms */
+static struct {
+    uint8_t tr, n;                               /* the track + 1; the keys held */
+    uint8_t note[RK_N];
+    uint8_t mine[RK_N];                          /* bit k: it was written into step last - k (else the pattern had it there) */
+    uint8_t conv[RK_N];                          /* the same, but the pattern's own note started there: goes on for now */
+    uint32_t at[RK_N], last[RK_N];               /* where it starts, the last step it is in (the transport's steps) */
+    uint32_t att, att_u;                         /* the last chord: its step; when its first key came (clock units) */
+    uint8_t att_ok;
+} rk;
+static volatile uint8_t tl_short;                /* (timeline.c: the ring is the loop) */
+static uint32_t rk_now(void) { return clk_beat * BEAT_U + clk_pos; }
+static uint32_t rk_units(uint32_t samples) { return samples * (uint32_t)song.g[G_BPM]; }
+static void rk_reset(void) { rk.n = rk.tr = rk.att_ok = 0; }
+static int rk_on(const track_t *t) { return rk.n && rk.tr == trk_index(t) + 1u; }
+static uint32_t rk_find(uint32_t note)
+{
+    uint32_t i;
+    for (i = 0; i < rk.n && rk.note[i] != note; i++)
+        ;
+    return i;
+}
+UI_SMALL static void rk_drop(uint32_t i)         /* no longer followed */
+{
+    for (; i + 1u < rk.n; i++) {
+        rk.note[i] = rk.note[i + 1u];
+        rk.mine[i] = rk.mine[i + 1u];
+        rk.conv[i] = rk.conv[i + 1u];
+        rk.at[i] = rk.at[i + 1u];
+        rk.last[i] = rk.last[i + 1u];
+    }
+    rk.n--;
+}
+UI_SMALL static void st_open(track_t *t, uint32_t j)   /* step j explicit */
+{
+    step_t *s = &t->step[j];
+    uint8_t c[4];
+    uint32_t n, i;
+    if (s->time != ST_TIE)
+        return;
+    n = chain_notes(t, j, c);
+    memset(s, 0, sizeof *s);
+    for (i = 0; i < n; i++) {
+        s->note[i] = c[i];
+        s->flags |= (uint8_t)SF_CONT(i);
+    }
+    s->n = (uint8_t)n;
+    s->time = n ? ST_NOTE : ST_REST;
+}
+UI_SMALL static void st_close(track_t *t, uint32_t j)  /* .. and a TIE again when it only carries what sounds into it */
+{
+    step_t *s = &t->step[j];
+    uint8_t c[4];
+    uint32_t n, i;
+    if (s->time == ST_NOTE && !s->n) {
+        memset(s, 0, sizeof *s);
+        s->time = ST_REST;
+        return;
+    }
+    if (!step_pure_cont(s) || s->rat || (s->flags & (uint8_t)~SF_CONT_ALL) || tl_seam(j) || (n = chain_notes(t, j, c)) != s->n)
+        return;
+    for (i = 0; i < n; i++)
+        if (!span_in(c, n, s->note[i]))
+            return;
+    memset(s, 0, sizeof *s);
+    s->time = ST_TIE;
+}
+UI_SMALL static uint32_t st_find(const step_t *s, uint32_t note)
+{
+    uint32_t k;
+    if (s->time != ST_NOTE)
+        return 4;
+    for (k = 0; k < s->n && k < 4u && s->note[k] != note; k++)
+        ;
+    return k < s->n ? k : 4u;
+}
+/* key i's note out of the steps from `from` on (as far as this hold wrote it) */
+UI_SMALL static void rk_cut(track_t *t, uint32_t i, uint32_t from)
+{
+    uint32_t len = trk_len(t), a, k, d;
+    for (a = rk.last[i]; (int32_t)(a - from) >= 0 && (int32_t)(a - rk.at[i]) > 0; a--) {
+        uint32_t j = a % len, nx = (a + 1u) % len;
+        step_t *s = &t->step[j];
+        d = rk.last[i] - a;
+        if (d < 8u && !((rk.mine[i] >> d) & 1u))
+            continue;                            /* (the pattern's own) */
+        if (!tl_seam(nx))
+            st_open(t, nx);
+        st_open(t, j);
+        k = st_find(s, rk.note[i]);
+        if (k < 4u && (s->flags & SF_CONT(k))) {
+            if (d < 8u && ((rk.conv[i] >> d) & 1u))
+                s->flags &= (uint8_t)~SF_CONT(k);
+            else
+                note_del_one(s, k);
+        }
+        st_close(t, j);
+        if (!tl_seam(nx))
+            st_close(t, nx);
+    }
+}
+/* a note taken out of a step: where the pattern has it going on after that, it goes too (it would start there from nothing) */
+UI_SMALL static void rk_tail(track_t *t, uint32_t a, uint32_t note)
+{
+    uint32_t len = trk_len(t), g, k;
+    for (g = 1; g < len; g++, a++) {
+        uint32_t j = a % len, nx = (a + 1u) % len;
+        step_t *s = &t->step[j];
+        if (tl_seam(j))
+            return;
+        k = st_find(s, note);
+        if (k == 4u || !(s->flags & SF_CONT(k)))
+            return;                              /* (j is explicit: a TIE here does not carry it) */
+        if (!tl_seam(nx))
+            st_open(t, nx);
+        note_del_one(s, k);
+        st_close(t, j);
+    }
+}
+/* key i goes on into the transport's step a; 0: it ends before it */
+UI_SMALL static int rk_carry(track_t *t, uint32_t i, uint32_t a)
+{
+    uint32_t len = trk_len(t), j = a % len, nx = (a + 1u) % len, k, mine = 1, conv = 0;
+    step_t *s = &t->step[j];
+    if (tl_seam(j) || (tl_short && a - rk.at[i] + 1u >= len))
+        return 0;                                /* (the loop goes round; the whole loop is this note) */
+    if (!tl_seam(nx))
+        st_open(t, nx);
+    st_open(t, j);
+    k = st_find(s, rk.note[i]);
+    if (k < 4u) {
+        if (s->flags & SF_CONT(k))
+            mine = 0;
+        else
+            conv = 1;
+        s->flags |= (uint8_t)SF_CONT(k);         /* (it starts there in the pattern: it goes on, not played again) */
+    } else if (s->time == ST_NOTE && s->n && (s->n >= 4u || (s->flags & SF_SLIDE) || s->rat)) {
+        mine = 2;                                /* no room (ratchets, a slide: the step plays as written) */
+    } else {
+        if (s->time != ST_NOTE || !s->n) {
+            memset(s, 0, sizeof *s);
+            s->time = ST_NOTE;
+        }
+        s->note[s->n] = rk.note[i];
+        s->flags |= (uint8_t)SF_CONT(s->n);
+        s->n++;
+    }
+    st_close(t, j);
+    if (!tl_seam(nx))
+        st_close(t, nx);
+    if (mine == 2u)
+        return 0;
+    rk.last[i] = a;
+    rk.mine[i] = (uint8_t)(rk.mine[i] << 1 | mine);
+    rk.conv[i] = (uint8_t)(rk.conv[i] << 1 | conv);
+    return 1;
+}
+UI_SMALL static void rk_note(track_t *t, uint32_t note, uint32_t vel)      /* a key down while its track records */
+{
+    uint32_t len = trk_len(t), later, abs = rec_target(t, &later), now = rk_now(), j, nx, i, k, v = 4;
+    step_t *s;
+    int was_empty;
+    if (rk.tr != trk_index(t) + 1u)
+        rk_reset();
+    rk.tr = (uint8_t)(trk_index(t) + 1u);
+    if ((i = rk_find(note)) < rk.n)
+        rk_drop(i);                              /* (pressed again: a new note) */
+    if (rk.att_ok && now - rk.att_u <= rk_units(RK_CHORD) && abs == rk.att + 1u && !tl_seam(abs % len))
+        abs = rk.att;                            /* the rest of a chord */
+    else if (!rk.att_ok || now - rk.att_u > rk_units(RK_CHORD) || abs != rk.att)
+        rk.att_u = now;
+    rk.att = abs;
+    rk.att_ok = 1;
+    later = t->seq_abs == SEQ_NONE || (int32_t)(abs - t->seq_abs) > 0;
+    j = abs % len;
+    nx = (abs + 1u) % len;
+    s = &t->step[j];
+    was_empty = !(s->time == ST_NOTE && s->n);
+    undo_mark(t, UNDO_REC(t));
+    if (!tl_seam(nx))
+        st_open(t, nx);
+    st_open(t, j);
+    if (s->time != ST_NOTE || !s->n) {
+        memset(s, 0, sizeof *s);
+        s->time = ST_NOTE;
+    }
+    k = st_find(s, note);
+    if (k == 4u && s->n >= 4u) {                 /* full: one that goes on makes room, the one held longest first; else (an
+                                                  * overdub) one that is not of this chord */
+        uint32_t c, old = 0;
+        for (c = 0; c < 4u; c++) {
+            uint32_t h = rk_find(s->note[c]), cont = (s->flags & SF_CONT(c)) != 0u, age;
+            if (h < rk.n && rk.at[h] == abs)
+                continue;
+            age = (cont ? 0x40000000u : 1u) + (h < rk.n ? abs - rk.at[h] : 0u);
+            if (age > old) {
+                old = age;
+                v = c;
+            }
+        }
+        if (v < 4u) {
+            uint32_t h = rk_find(s->note[v]), gone = s->note[v];
+            note_del_one(s, v);
+            if (h < rk.n && (int32_t)(abs - rk.at[h]) > 0) {      /* (a key still down: its note ends here) */
+                rk_cut(t, h, abs + 1u);
+                rk_drop(h);
+            }
+            if (!tl_seam(nx))
+                st_open(t, nx);
+            rk_tail(t, abs + 1u, gone);
+        }
+    }
+    if (k == 4u && s->n < 4u) {
+        k = s->n++;
+        s->note[k] = (uint8_t)note;
+        s->lvl &= (uint8_t)~(3u << (2u * k));
+        s->rat &= (uint8_t)~(3u << (2u * k));
+    }
+    if (k < 4u) {
+        s->flags &= (uint8_t)~SF_CONT(k);        /* it starts here */
+        s->lvl = (uint8_t)((s->lvl & ~(3u << (2u * k))) | (vel_lvl(vel) & 3u) << (2u * k));
+        if (vel > s->vel)
+            s->vel = (uint8_t)vel;
+    }
+    st_close(t, j);
+    if (!tl_seam(nx))
+        st_close(t, nx);
+    if (k == 4u)
+        return;                                  /* (a chord's fifth note: heard, not kept) */
+    rec_micro_set(t, j, was_empty);
+    t->seq_active = 1;
+    if (later) {                                 /* it sounds now: the step must not trigger it again */
+        if (t->rskip_abs != abs)
+            t->rskip_n = 0;
+        t->rskip_abs = abs;
+        if (t->rskip_n < 4u)
+            t->rskip[t->rskip_n++] = (uint8_t)note;
+    }
+    if (rk.n >= RK_N)
+        return;
+    i = rk.n++;
+    rk.note[i] = (uint8_t)note;
+    rk.at[i] = rk.last[i] = abs;
+    rk.mine[i] = 1;
+    rk.conv[i] = 0;
+    while (!later && (int32_t)(t->seq_abs - rk.last[i]) > 0)      /* (kept with its chord, a step ago) */
+        if (!rk_carry(t, i, rk.last[i] + 1u)) {
+            rk_drop(i);
+            break;
+        }
+}
+UI_SMALL static void rk_step(track_t *t, uint32_t abs)   /* the sequencer enters a step: the keys still down go on into it */
+{
+    uint32_t i;
+    if (!rk_on(t))
+        return;
+    if (!((song.rec >> trk_index(t)) & 1u)) {
+        rk_reset();
+        return;
+    }
+    for (i = rk.n; i-- > 0u;)                    /* (the newest first: they have the room) */
+        if ((int32_t)(abs - rk.last[i]) > 0 && (abs != rk.last[i] + 1u || !rk_carry(t, i, abs)))
+            rk_drop(i);
+}
+UI_SMALL static void rk_off(track_t *t, uint32_t note)   /* a key up */
+{
+    uint32_t i, into, slen, abs, end, half, lat, lap;
+    if (!rk_on(t) || (i = rk_find(note)) >= rk.n)
+        return;
+    abs = trk_grid(t, &into, &slen);
+    half = slen / 2u;
+    lat = REC_LAT * (uint32_t)song.g[G_BPM];
+    end = into <= half + (lat < half ? lat : half) ? abs : abs + 1u;      /* the nearest step */
+    lap = rk_units(RK_LAP) > slen ? rk_units(RK_LAP) : slen;
+    if (rk.att_ok && (int32_t)(rk.att - rk.at[i]) > 0 && (int32_t)(end - rk.att) > 0 && rk_now() - rk.att_u <= lap)
+        end = rk.att;                            /* the keys changed over: it ends where the new ones start */
+    rk_cut(t, i, end);
+    rk_drop(i);
+}
+#endif
+
 /* live recording into the drum track: lane, level, ratchet */
 static uint8_t roll_rec;                         /* (2.7) a roll's hit is being recorded (roll_hit) */
 static void rec_hit(track_t *t, uint32_t lane, uint32_t lvl, uint32_t rat)
@@ -1026,6 +1321,9 @@ UI_SMALL static int hold_only(track_t *t, step_t *s, uint32_t idx)
 UI_SMALL static void rec_hold(track_t *t, uint32_t idx, uint32_t len, uint32_t abs)
 {
     step_t *s;
+#if SLOOP_TIMELINE
+    rk_step(t, abs);
+#endif
     if (!t->rh_n)
         return;
     if (!((song.rec >> trk_index(t)) & 1u) || t->rh_ties + 1u >= len) {
@@ -1084,6 +1382,9 @@ UI_SMALL static void rec_hold(track_t *t, uint32_t idx, uint32_t len, uint32_t a
 UI_SMALL static void rec_release(track_t *t, uint32_t note)
 {
     uint32_t i, k = 0, into, slen, half, lat, early, len = trk_len(t);
+#if SLOOP_TIMELINE
+    rk_off(t, note);
+#endif
     for (i = 0; i < t->rh_n; i++)
         if (t->rh_note[i] != note)
             t->rh_note[k++] = t->rh_note[i];
@@ -1164,7 +1465,7 @@ UI_SMALL static void rec_tidy(track_t *t)       /* a take's track, no key down *
 {
     uint32_t i, len = trk_len(t);
     carry_t c = {0xFF, {0, 0, 0, 0}};
-    if (is_drum(t) || t->rh_n)
+    if (is_drum(t) || t->rh_n || rk_on(t))
         return;
     for (i = 0; i < 2u * len; i++) {
         if (tl_seam(i % len))
@@ -1195,6 +1496,14 @@ static volatile uint8_t ci_on;                /* the count-in runs (armed, COUNT
 static volatile uint8_t ci_beat;              /* its beats clicked so far - 1 (the UI shows 4 - ci_beat) */
 static uint32_t ci_u;                         /* clock units since it started */
 static volatile uint8_t rec_go;               /* recording just started (the UI says so) */
+#if SLOOP_TIMELINE
+/* PAW 1.4.3: the first notes of a take, played to the count-in's last click: the ones still held when the bar starts, and the
+ * ones played less than a 1/16 before it, go onto its first step (a hand is never exactly on the "one") */
+static struct { uint8_t note, vel, down; uint32_t u; } ci_k[8];
+static uint8_t ci_kn;
+static struct { uint8_t lvl; uint32_t u; } ci_d[16];   /* the drums, by lane: u the time + 1, 0 none */
+static void ci_forget(void) { ci_kn = 0; memset(ci_d, 0, sizeof ci_d); }
+#endif
 static void seq_start(void);
 static void rec_begin(void)
 {
@@ -2059,8 +2368,32 @@ UI_SMALL static void input_on(track_t *t, uint32_t note, uint32_t vel)
             mono_hint = 1;
     }
     live_set(t, note, 1);                         /* (2.8.3) held by its key: the sequencer leaves it alone */
+#if SLOOP_TIMELINE
+    if (ci_on && t == TSEL) {
+        uint32_t i;
+        for (i = 0; i < ci_kn && ci_k[i].note != note; i++)
+            ;
+        if (i == 8u) {                            /* (the oldest one goes) */
+            for (i = 0; i < 7u; i++)
+                ci_k[i] = ci_k[i + 1u];
+        }
+        ci_k[i].note = (uint8_t)note;
+        ci_k[i].vel = (uint8_t)vel;
+        ci_k[i].down = 1;
+        ci_k[i].u = ci_u;
+        if (i >= ci_kn)
+            ci_kn = (uint8_t)(i + 1u);
+    }
+#endif
     if (((song.rec >> trk_index(t)) & 1u) && song.playing)
-        rec_note(t, note, vel, 0, 1);
+    {
+#if SLOOP_TIMELINE
+        if (t->p[P_VOICE] == V_POLY)
+            rk_note(t, note, vel);
+        else
+#endif
+            rec_note(t, note, vel, 0, 1);
+    }
     if (in_chord)                                 /* a chord from the keys: maybe strummed (voice.c) */
         trk_note_chord(t, in_chord, in_chord_n, in_chord_i, vel);
     else
@@ -2091,6 +2424,12 @@ UI_SMALL static void input_off_now(track_t *t, uint32_t note)
         ft_note_off(note);
     rec_release(t, note);
 #if SLOOP_TIMELINE
+    if (ci_on && t == TSEL) {
+        uint32_t i;
+        for (i = 0; i < ci_kn; i++)
+            if (ci_k[i].note == note)
+                ci_k[i].down = 0;
+    }
     if ((song.rec >> trk_index(t)) & 1u)
         rec_tidy(t);
 #endif
@@ -2112,6 +2451,12 @@ UI_SMALL static void drum_input(uint32_t lane, uint32_t lvl, uint32_t rat, int r
         ft_note_on(lane, lvl);
     if (rec && ((song.rec >> TRK_DRUM) & 1u) && song.playing)
         rec_hit(t, lane, lvl, rat);
+#if SLOOP_TIMELINE
+    if (rec && ci_on && t == TSEL) {
+        ci_d[lane].lvl = (uint8_t)lvl;
+        ci_d[lane].u = ci_u + 1u;
+    }
+#endif
     trk_note_on(t, LANE_NOTE[lane], lvl_vel(lvl, 100));
 }
 
@@ -2771,6 +3116,9 @@ static void seq_reset_tracks(uint32_t pos)
 #if FELUCCA_ARRANGER && !SLOOP_TIMELINE
     live_bar = 0xFFFFFFFFu;                        /* (bar 0 is a new bar: SONG REC can start on it) */
 #endif
+#if SLOOP_TIMELINE
+    rk_reset();
+#endif
     fill_last_bar = 0xFFFFFFFFu;                   /* (the same for an armed fill bar) */
     click_last = SEQ_NONE;
     song.tick = 0;
@@ -2829,6 +3177,9 @@ UI_SMALL static void seq_stop(void)
         srec_stop();                                /* SONG REC: the order played so far is the song */
     live_req = -1;
     chain_n = 0;
+#endif
+#if SLOOP_TIMELINE
+    rk_reset();                                     /* (the keys still down: their notes as far as they got) */
 #endif
     fill_held = 0;                                  /* STOP ends a fill, held or armed */
     fill_arm = 0;
@@ -3478,6 +3829,30 @@ static void clkout_block(uint32_t n)
     }
 }
 
+#if SLOOP_TIMELINE
+UI_SMALL static void ci_flush(void)                 /* the bar starts: what was played to the last click */
+{
+    track_t *t = TSEL;
+    uint32_t i;
+    if (is_drum(t)) {
+        for (i = 0; i < 16u; i++)
+            if (ci_d[i].u && ci_u + 1u - ci_d[i].u <= BEAT_U / 4u)
+                rec_hit(t, i, ci_d[i].lvl, 0);
+    } else if (!t->p[P_AMODE]) {
+        for (i = 0; i < ci_kn; i++) {
+            if (!ci_k[i].down && ci_u - ci_k[i].u > BEAT_U / 4u)
+                continue;
+            if (t->p[P_VOICE] == V_POLY)
+                rk_note(t, ci_k[i].note, ci_k[i].vel);
+            else
+                rec_note(t, ci_k[i].note, ci_k[i].vel, 0, 1);
+            if (!ci_k[i].down)
+                rec_release(t, ci_k[i].note);
+        }
+    }
+    ci_forget();
+}
+#endif
 /* everything that happens between two rendered blocks: transport, input, the steps of every
  * track at the clock, the click, the rolls and the arps; then the clock moves on by n samples */
 static void events_block(uint32_t n)
@@ -3499,6 +3874,9 @@ static void events_block(uint32_t n)
         } else if (!ext && rec_wait && rec_count && !song.playing && !mclk_on() &&
                    (SLOOP_TIMELINE || !(project_empty() && !rec_tempo))) {
             ci_on = 1;                              /* COUNT: one bar of clicks first (below) */
+#if SLOOP_TIMELINE
+            ci_forget();
+#endif
             ci_u = 0;
             ci_beat = 0;
             click_on(1);
@@ -3536,6 +3914,10 @@ static void events_block(uint32_t n)
                 seq_start();
                 if (song.playing)
                     rec_begin();
+#if SLOOP_TIMELINE
+                if (song.playing)
+                    ci_flush();
+#endif
             } else if (b != ci_beat) {
                 ci_beat = (uint8_t)b;
                 click_on(0);

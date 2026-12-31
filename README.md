@@ -1,6 +1,6 @@
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo/paw-logo-dark.svg"><img src="assets/logo/paw-logo-light.svg" alt="PAW" width="300"></picture></p>
 
-# PAW 1.4.2, a portable audio workstation
+# PAW 1.4.3, a portable audio workstation
 
 Song-writing firmware for the M-VAVE FM-1, by [ptolemaea](https://github.com/ptolemaea). The whole song lies on one timeline of up to eight tracks. Move, stretch and copy clips with the knobs, record straight on, chop breaks, and finish the song in the web companion. Export it as WAV, MP3, OGG or MIDI. Free and open source, GPL-3.0.
 
@@ -16,7 +16,7 @@ Song-writing firmware for the M-VAVE FM-1, by [ptolemaea](https://github.com/pto
 
 **From the files:**
 
-1. Download [PAW-1.4.2.zip](../../raw/main/download/PAW-1.4.2.zip) and unzip it. Open `PAW Installer.html` and `PAW Companion.html` in Chrome or Edge. There is nothing to host. New to it? Read the [user guide](download/PAW-User-Guide.pdf).
+1. Download [PAW-1.4.3.zip](../../raw/main/download/PAW-1.4.3.zip) and unzip it. Open `PAW Installer.html` and `PAW Companion.html` in Chrome or Edge. There is nothing to host. New to it? Read the [user guide](download/PAW-User-Guide.pdf).
 2. Save a backup of your FM-1 with the companion (Backup page). It works with the SLOOP you have now.
 3. Connect the FM-1 by USB and press install. To go back, install [SLOOP](https://github.com/isod89/sloop-fm1) again.
 
@@ -52,6 +52,7 @@ Left out of PAW: the sections, the quick chain, the free take, a length and divi
 | PLAY | from the cursor |
 | REC | arms; the first note (or PLAY) starts the take, which goes straight on. REC again ends it (the song plays on), PLAY stops. Pressed while the song plays: records from there |
 | SEQ | the notes of the clip under the cursor: piano roll or drum grid. HOME goes back |
+| SEQ, then OCT+ held | what to do with the note or chord KNOB 1 picked: KNOB 1 turns to MOVE, KNOB 2 slides it by 1/16 steps. NUDGE, COPY and DELETE are there too. OCT- closes it |
 | HOME | the mixer and back; while playing, back to the play head. Held: the menu |
 | SAVE | tap: save the song. Held: ARRANGE, one edit per white key, named on the screen: COPY PASTE DUPE DELETE, SPLIT MARK < MARK MARK >, LOOP REPEAT INSERT REMOVE, UNDO REDO, +TRACK -TRACK; the knobs are LOOP AT, BARS, TIME (the time signature), BPM |
 | SAVE + OCT+ | a new blank track, selected, up to eight |
@@ -104,7 +105,17 @@ The companion's Lights page sets all of them, and shows the FM-1's lights as the
 
 ## Versions
 
-**1.4.2:** no more built-in breaks. The Breaks page opens your own drum loops, as before. A break already on your FM-1 stays there. PAW has an identity number of its own, `FM-1_7291042`, so an installer can tell it from SLOOP. The sound engine and the song are as in 1.4.1.
+**1.4.3:** recording chords by hand. Nothing changes in your songs. Fixed:
+
+- Chords held until the next one is down: the new chord lost its notes, so every second one went missing. A new chord takes over from the old one now, and keys that come up a little late no longer matter.
+- With the count-in on, a chord played just before the "one" was not recorded. It goes on the first step now, drums too.
+- A chord whose keys land a few milliseconds apart stays on one step.
+- MOVE slides notes that fill their bar (it said NO ROOM). One undo takes the whole move back.
+- With the count-in on, the empty timeline says that a bar of clicks comes first.
+
+A step holds four notes: a chord's fifth is heard, not recorded.
+
+**1.4.2:** no more built-in breaks. The Breaks page opens your own drum loops, as before. A break already on your FM-1 stays there. PAW has an identity number of its own, `FM-1_729` and the version, so an installer can tell it from SLOOP. The sound engine and the song are as in 1.4.1.
 
 **1.4.1:** time signatures, from 2/4 to 9/8 (one for the song): SAVE held and KNOB 3 on the FM-1, or the companion's Timeline page. SAVE + OCT+ starts a blank track, SAVE + OCT- twice a blank song. Fixed:
 

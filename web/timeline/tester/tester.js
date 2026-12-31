@@ -1,4 +1,4 @@
-/* ---- PAW tester: ten checks of the firmware on a real FM-1, over USB. It plays and records with MIDI notes, reads the song back
+/* ---- PAW tester: fourteen checks of the firmware on a real FM-1, over USB. It plays and records with MIDI notes, reads the song back
    with the editor protocol, times the notes the FM-1 sends (MIDI OUT: SEQ, CLOCK out), and listens to its USB audio.
    The song that was on the FM-1 is kept first (a file, and this browser) and put back after each run. */
 const G = /*IDS*/{}, SONGS = /*SONGS*/{}, PICS = /*PICS*/{};
@@ -112,10 +112,11 @@ async function testSong(name) {
 }
 async function giveBack() {
   if (!mine) return true;
+  await halt();
+  for (const k of SET) if (WANT[k] !== mine.set[k]) await setG(G[k], mine.set[k]);      /* (first: the FM-1 saves by itself, its settings too) */
   await songSend(mine);
-  for (const k of SET) if (WANT[k] !== mine.set[k]) await setG(G[k], mine.set[k]);
   const s = await songRead(false);
-  if (!same(s.img, mine.img) || !same(s.more, mine.more)) return false;
+  if (!same(s.img, mine.img) || !same(s.more, mine.more)) { const d = []; for (let i = 0; i < Math.max(s.img.length, mine.img.length); i++) if (s.img[i] !== mine.img[i]) d.push(`${i}: ${mine.img[i]} > ${s.img[i]}`); console.warn(`the song differs (${mine.img.length}, ${s.img.length} bytes): ${d.slice(0, 12).join(", ")}`); return false; }
   dirty = false; keep.put(false);
   return true;
 }
@@ -245,7 +246,7 @@ function draw() {
     return el("li", { "data-st": c.st, "data-i": i }, el("span", { class: "no", text: String(i + 1) }), el("div", {}, el("h3", { text: c.name }), el("p", { class: "what", text: c.what })),
       el("div", { class: "end" }, el("span", { class: "st", text: WORD[c.st] }), ...(c.st === "run" ? [] : [el("button", { class: "one", text: c.st === "none" ? "Run" : "Run again", "aria-label": `Run check ${i + 1}: ${c.name}`, onclick: () => go([i]), ...(running ? { disabled: "" } : {}) })])), c.box);
   }));
-  $("all").hidden = running; $("stop").hidden = !running; $("mins").disabled = running; $("ear").disabled = running;
+  $("all").hidden = $("new").hidden = running; $("stop").hidden = !running; $("mins").disabled = running; $("ear").disabled = running;
 }
 /* a question in the check's own row -> the button pressed */
 function ask(c, text, buttons, { img, live: txt, note } = {}) {
@@ -297,19 +298,19 @@ function reportText() {
 }
 function finish() {
   const n = (s) => CHECKS.filter((c) => c.st === s).length, bad = n("fail"), ran = CHECKS.length - n("none");
-  $("endhead").textContent = bad ? `${plural(bad, "check")} found a problem` : n("pass") === CHECKS.length ? "All ten checks passed" : `${n("pass")} of ${ran} passed, no problems found`;
+  $("endhead").textContent = bad ? `${plural(bad, "check")} found a problem` : n("pass") === CHECKS.length ? "All fourteen checks passed" : `${n("pass")} of ${ran} passed, no problems found`;
   $("endsay").textContent = $("say").textContent; $("report").textContent = reportText(); $("end").hidden = false;
   $("end").scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
-/* ---- the ten checks */
+/* ---- the checks (11 to 14: PAW 1.4.3, recording pads) */
 check("The update and your song", "The version on the FM-1, and the song that was already on it.", async (c) => {
   const s = await tl(0), v = await look(s.tracks);
   let clips = 0, notes = 0, first = 999;
   for (const t of s.tracks) for (const k of v.clips(t)) { clips++; first = Math.min(first, k.a); if (t !== 3) notes += v.notes(t, k.a, k.n).length; else for (let b = 0; b < k.n; b++) for (const x of v.bar(3, k.a + b).steps) for (let l = 0; l < 16; l++) notes += TLB.drum.has(x, l); }
   note(c, `${mine.version}. Your song: ${plural(s.end, "bar")}, ${plural(s.tracks.length, "track")}, ${plural(clips, "clip")}, ${plural(notes, "note")}, in ${TLP.SIGS[s.sig].join("/")}.`);
-  const right = /PAW 1\.4\.2\b/.test(mine.version);
-  if (!right) note(c, "This is not PAW 1.4.2. Install it, then run the checks again.");
+  const right = /PAW 1\.4\.3\b/.test(mine.version);
+  if (!right) note(c, "This is not PAW 1.4.3. Install it, then run the checks again.");
   if (!notes) { note(c, "The song on the FM-1 is empty, so there is nothing to compare. Open an older song in the companion and run this check again."); return right ? "part" : "fail"; }
   await tl(10, ...v14enc(first));
   const a = await yes(c, "Your song is playing on the FM-1. Does it sound the way it did before the update?"); await halt();
@@ -552,6 +553,108 @@ check("Save, switch off and on, and export", "Saves the heavy song, checks it af
   return !wav || !kept ? "fail" : half ? "part" : "pass";
 });
 
+/* ---- pads (PAW 1.4.3: a player's report) */
+const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], nn = (n) => NAMES[n % 12] + (Math.floor(n / 12) - 1);
+const PAD = 1;                                        /* the track they are played on: its channel too */
+async function padTrack() { await testSong("blank"); await cursor(PAD, 0); await rq([CMD.SET, [0, G.P_VOICE, ...v14enc(0)]]); }
+const FOUR = [[57, 60, 64, 67], [53, 58, 62, 65], [48, 52, 55, 59], [50, 54, 57, 61]];      /* no key stays from one to the next */
+check("Chords that overlap", "Plays four chords and lets each one go a moment after the next is down, as hands do.", async (c) => {
+  let ok = true;
+  for (const [ms, how] of [[60, "60 ms"], [150, "150 ms"]]) {
+    await padTrack(); await kicks(0, 4);
+    const st = stepMs(120), q = await take(PAD, 4, 1, () => FOUR.flatMap((ch, k) => ch.map((note, i) => ({ at: k * 16 + i * 6 / st, len: 16 + ms / st, note }))));
+    await until(q.next + q.P - q.st); const heard = ons(PAD, q.next - q.st, q.next + q.P - q.st).length;
+    await halt();
+    const got = (await look([PAD])).notes(PAD, 0, 4), whole = FOUR.map((ch, k) => ch.every((n) => got.some((g) => g.note === n && g.at === k * 16 && Math.abs(g.len - 16) <= 1)) && got.filter((g) => g.at >= k * 16 && g.at < k * 16 + 16).length === 4);
+    const good = whole.every(Boolean) && heard === 16; ok = ok && good;
+    note(c, `Old keys up ${how} after the new ones: ${good ? "all four chords are whole and start on their bar" : `chord ${whole.map((w, k) => (w ? 0 : k + 1)).filter(Boolean).join(", ") || "playback"} is not right (${got.length} of 16 notes in the song, ${heard} played back)`}.`);
+  }
+  return ok ? "pass" : "fail";
+});
+
+/* REC, then PLAY: -> { wait: ms from PLAY to the first step, or 0 when the count-in is off }; at(t0): what to send meanwhile */
+async function countIn(at = () => {}) {
+  await halt(); EV = [];
+  await rq([CMD.LIVE, [4, 0]]);
+  if (!(await tl(0)).armed) throw new Error("The FM-1 did not get ready to record.");
+  const t0 = now(); await rq([CMD.LIVE, [1, 1]]); at(t0);
+  for (;;) { await nap(4); live(); const s = EV.find((e) => e.d[0] === 0xFA); if (s) return { T: s.t, wait: s.t - t0 }; if (now() - t0 > 6000) throw new Error("The FM-1 did not start."); }
+}
+let lead = 0;                                         /* from asking for PLAY to the "one", with a count-in at 120 */
+async function countOn(c) {
+  for (let k = 0; k < 4; k++) {
+    await padTrack(); const q = await countIn(); await halt();
+    if (q.wait > 1500) { lead = q.wait; return true; }
+    const a = await ask(c, "Turn the count-in on: on the FM-1, hold HOME until the menu opens, turn SELECT to SEQ, and turn KNOB 3 to the right until REC COUNT-IN says ON. Then press OCT- to close the menu.", ["It's on", "Skip"]).done;
+    if (stopped) throw new Stopped("Stopped.");
+    if (a !== "It's on") return false;
+  }
+  throw new Error("The count-in is still off.");
+}
+check("A chord just before the “one”", "Records with the count-in and hits the first chord a little early.", async (c) => {
+  if (!(await countOn(c))) return "skip";
+  const st = stepMs(120), out = [];
+  for (const early of [15, 45, 90]) {
+    await padTrack();
+    const q = await countIn((t0) => { for (const [i, n] of FOUR[0].entries()) hold(PAD, n, t0 + lead - early + i * 3, t0 + lead + 15 * st); });
+    await until(q.T + 18 * st); await halt();
+    const got = (await look([PAD])).notes(PAD, 0, 2), good = got.length === 4 && got.every((g) => g.at === 0 && g.len >= 13 && g.len <= 16);
+    out.push(good); note(c, `${early} ms early: ${good ? "the whole chord is on the first step" : got.length ? `${plural(got.length, "note")}, from step ${Math.min(...got.map((g) => g.at)) + 1}` : "nothing was recorded"}.`);
+  }
+  return out.every(Boolean) ? "pass" : "fail";
+});
+
+check("Your own chords", "You play four chords after the count-in. The tester compares your keys with the recording.", async (c) => {
+  for (let turn = 0; turn < 3; turn++) {
+    if (!(await countOn(c))) return "skip";
+    const a = await ask(c, "Play four chords on the FM-1's keys, one on each bar, and hold each one until you change to the next. You hear four clicks first, then bar 1 starts.", ["Start", "Skip"], { note: "Two to four keys for each chord. Turn MASTER up so you hear the clicks." }).done;
+    if (stopped) throw new Stopped("Stopped."); if (a !== "Start") return "skip";
+    await padTrack(); await setG(G.CLICK, 1); await setG(G.MIDI, 0);          /* (it sends your keys only) */
+    const st = stepMs(120), P = 16 * st, q0 = ask(c, "Play now: one chord on each bar.", ["Stop"], { live: "Four clicks" }); let skip = false; q0.done.then(() => { skip = true; });
+    const q = await countIn((t0) => { [1, 2, 3].forEach((k) => setTimeout(() => q0.line("Clicks: " + "1 2 3 4".slice(0, 2 * k + 1)), k * 500)); void t0; });
+    while (now() < q.T + 4 * P + 150 && !skip) { live(); q0.line(`Bar ${Math.min(4, Math.max(1, Math.floor((now() - q.T + 60) / P) + 1))} of 4`); await nap(30); }
+    const left = skip; q0.close(); await halt(); await nap(300); const keys = ons(PAD, q.T - P, q.T + 4 * P - st / 2).map((e) => { const f = offOf(e); return { n: e.d[1], t: e.t - q.T, end: f ? f.t - q.T : Infinity }; }).filter((k) => k.t > -st || k.end > 0);
+    await setG(G.MIDI, 1);
+    if (left) return "skip";
+    const got = (await look([PAD])).notes(PAD, 0, 4), chords = [];
+    for (const k of keys) { const l = chords[chords.length - 1]; if (l && k.t - l[0].t < 130) l.push(k); else chords.push([k]); }
+    if (chords.length < 3 || keys.length < 6) { note(c, `Only ${plural(keys.length, "key")} came over USB. Let's try that again.`); continue; }
+    let miss = 0, split = 0, big = 0, moved = 0;
+    for (const [i, ch] of chords.entries()) {
+      const want = Math.max(0, (ch[0].t - LATE) / st), in4 = ch.slice(0, 4), at = in4.map((k) => { const g = got.filter((x) => x.note === k.n).sort((x, y) => Math.abs(x.at - want) - Math.abs(y.at - want))[0]; return g && Math.abs(g.at - want) <= 1.2 ? g.at : null; });
+      if (ch.length > 4) big++;
+      const lost = at.filter((x) => x == null).length, steps = new Set(at.filter((x) => x != null)); miss += lost; if (steps.size > 1) split++;
+      const s = [...steps][0], bar1 = Math.round(ch[0].t / P), off = Math.round(ch[0].t - LATE - bar1 * P); if (s != null && s !== bar1 * 16) moved++;
+      note(c, `Chord ${i + 1} (${in4.map((k) => nn(k.n)).join(" ")}), ${Math.abs(off)} ms ${off < 0 ? "early" : "late"}: ${lost ? `${lost} of ${in4.length} notes missing` : steps.size > 1 ? "its notes are on two steps" : `recorded whole, on bar ${Math.floor(s / 16) + 1} step ${(s % 16) + 1}`}.`);
+    }
+    if (big) note(c, "A step holds four notes, so a chord's fifth key is heard but not recorded.");
+    if (moved && !miss && !split) note(c, "A chord more than 62 ms off the beat goes to the step next to it. That is the grid, not a fault.");
+    return miss || split ? "fail" : "pass";
+  }
+  note(c, "Too few keys to compare."); return "part";
+});
+
+check("Slide a chord", "You move a long chord two steps to the right in the note editor.", async (c) => {
+  await padTrack();
+  const A = FOUR[0].slice(0, 3), B = FOUR[1].slice(0, 3), C3 = FOUR[2].slice(0, 3), put3 = [[0, A], [16, B], [32, C3]];
+  await clip(PAD, 0, 3); await put(PAD, 0, 3, put3.flatMap(([at, ch]) => ch.map((note) => ({ at, len: 16, note })))); await cursor(PAD, 1);
+  const read = async () => (await look([PAD])).notes(PAD, 0, 3), at = (v) => { const g = v.filter((n) => B.includes(n.note)); return g.length === 3 && g.every((n) => n.at === g[0].at) ? g[0] : null; };
+  const q = ask(c, "On the FM-1, press SEQ to see the notes. The chord in bar 2 is picked. Hold OCT+ until a strip shows at the bottom of the screen and let go. Turn KNOB 1 until it says MOVE. Then turn KNOB 2 two clicks to the right.", ["Skip"], { live: "The chord is on bar 2, step 1", note: "The tester watches and goes on by itself." });
+  let skip = false, last = 16, since = 0, v; q.done.then(() => { skip = true; });
+  for (;;) {
+    live(); if (skip) return "skip";
+    v = await read(); const g = at(v), s = g ? g.at : last;
+    if (s !== last) { last = s; since = now(); } if (g) q.line(`The chord is on bar ${(s >> 4) + 1}, step ${(s & 15) + 1}`);
+    if (last !== 16 && now() - since > 1800) break;
+    await nap(120);
+  }
+  q.close();
+  const g = at(v), right = g && g.at !== 16, rest = [[0, A], [32, C3]].every(([a, ch]) => ch.every((n) => v.some((x) => x.note === n && x.at === a))) && v.length === 9;
+  note(c, right ? `The whole chord moved ${plural(Math.abs(g.at - 16), "step")} to the ${g.at > 16 ? "right" : "left"}.` : "The chord did not move as one.");
+  if (!rest) note(c, "The chords beside it changed.");
+  return right && rest ? "pass" : "fail";
+});
+
 /* ---- connecting */
 function lose() { if (!D) return; D.link.close(); D.input.onmidimessage = null; D = null; if (!running) { say("The FM-1 is gone. Plug it in and connect again.", true); $("setup").hidden = $("list").hidden = true; $("connect").hidden = false; $("connect").disabled = false; } }
 async function reach() {                              /* the first pair of ports that answers */
@@ -600,6 +703,7 @@ $("ear").addEventListener("click", async () => {
   $("ear").disabled = false;
 });
 $("all").addEventListener("click", () => go(CHECKS.map((_, i) => i)));
+$("new").addEventListener("click", () => go([10, 11, 12, 13]));
 $("stop").addEventListener("click", () => { stopped = true; say("Stopping..."); });
 $("copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("report").textContent); } catch (e) { const r = document.createRange(); r.selectNodeContents($("report")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand("copy"); } $("copy").textContent = "Copied"; setTimeout(() => { $("copy").textContent = "Copy the report"; }, 1500); });
 $("save").addEventListener("click", () => file(`PAW tester report ${stamp()}.txt`, $("report").textContent, "text/plain"));

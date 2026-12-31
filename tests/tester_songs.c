@@ -15,8 +15,8 @@ static void note(uint32_t t, uint32_t b, uint32_t s, uint32_t len, uint32_t n, u
 static void ids(const char *dir)                  /* the numbers of the settings the page turns */
 {
     char p[300]; FILE *f; snprintf(p, sizeof p, "%s/ids.json", dir); f = fopen(p, "w"); assert(f);
-    fprintf(f, "{\"BPM\": %d, \"CLICK\": %d, \"MIDI\": %d, \"SYNC\": %d, \"ROUTE\": %d, \"CH1\": %d, \"CH2\": %d, \"CH3\": %d, \"DRCH\": %d, \"OTHER\": %d, \"FXCH\": %d, \"RMCH\": %d, \"CLKOUT\": %d, \"P_LEVEL\": %d}\n",
-            G_BPM, G_CLOCK, G_MIDI, G_SYNC, G_ROUTE, G_CH1, G_CH2, G_CH3, G_DRCH, G_CHOTH, G_FXCH, G_RMCH, G_CLKOUT, P_LEVEL); fclose(f);
+    fprintf(f, "{\"BPM\": %d, \"CLICK\": %d, \"MIDI\": %d, \"SYNC\": %d, \"ROUTE\": %d, \"CH1\": %d, \"CH2\": %d, \"CH3\": %d, \"DRCH\": %d, \"OTHER\": %d, \"FXCH\": %d, \"RMCH\": %d, \"CLKOUT\": %d, \"P_VOICE\": %d, \"P_LEVEL\": %d}\n",
+            G_BPM, G_CLOCK, G_MIDI, G_SYNC, G_ROUTE, G_CH1, G_CH2, G_CH3, G_DRCH, G_CHOTH, G_FXCH, G_RMCH, G_CLKOUT, P_VOICE, P_LEVEL); fclose(f);
 }
 int main(int argc, char **argv)
 {

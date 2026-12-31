@@ -61,13 +61,20 @@ await page.click("#connect"); for (let k = 0; k < 60 && await page.evaluate(() =
 if (EAR) { await page.click("#ear"); await page.waitForFunction(() => document.getElementById("ear").hidden, null, { timeout: 8000 }); }
 await page.screenshot({ path: path.join(out, "2-ready.png"), fullPage: true });
 await page.selectOption("#mins", process.env.MINS || "1");
-const idx = ONLY || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const BT = { HOME: 6, SEQ: 9, OCTDN: 12, OCTUP: 13 }, HANDS = +(process.env.HANDS || 40), btn = async (b, ms) => { ctl(2, b, 1); await page.waitForTimeout(ms); ctl(2, b, 0); await page.waitForTimeout(150); }, turn = async (e, n) => { for (let k = 0; k < Math.abs(n); k++) { ctl(1, e, n > 0 ? 101 : 99); await page.waitForTimeout(110); } };
 /* the robot: answers, turns the knobs, switches it off and on */
 let seen = "", shots = 0; const robot = setInterval(async () => {
   const q = await page.evaluate(() => { const a = document.querySelector(".ask"); return a && { t: a.querySelector("p").textContent, n: +a.closest("li, ol").dataset.i + 1 || 0, b: [...a.querySelectorAll("button")].map((x) => x.textContent) }; }).catch(() => null);
   if (!q || q.t === seen) { if (!q) seen = ""; return; }
   seen = q.t; await page.waitForTimeout(500); await page.screenshot({ path: path.join(out, `ask-${++shots}.png`) }); raw(Buffer.from([0x53]));
-  if (/KNOB 2/.test(q.t)) { const g = process.env.SLOWHANDS && shots < 3 ? 2500 : 300; for (const [a, b, w] of [[1, 101, 150], [1, 101, g], [4, 101, 250], [1, 101, 150], [1, 101, 0]]) { ctl(1, +(process.env["E" + a] ?? a), b); await page.waitForTimeout(w); } }
+  if (/count-in on/.test(q.t)) { await btn(BT.HOME, 900); await turn(0, 3); raw(Buffer.from([0x53])); await turn(5, 1); await btn(BT.OCTDN, 80); await page.waitForTimeout(300); await page.click('.ask button:has-text("It\'s on")'); }
+  else if (/Play four chords/.test(q.t)) await page.click('.ask button:has-text("Start")');
+  else if (/^Play now/.test(q.t)) {                    /* four chords by hand: the keys a little apart, off the beat, the old ones up after the new ones */
+    const W = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26], CH = [[0, 2, 4], [3, 5, 7], [4, 6, 8], [1, 3, 5]], OFF = [-45, 25, -30, 10], T = await page.evaluate(() => 0) || Date.now() - 500 + +(process.env.COUNT || 2000), at = (t, f) => setTimeout(f, Math.max(0, t - Date.now()));
+    CH.forEach((ch, k) => ch.forEach((w, i) => { const on = T + k * 2000 + OFF[k] + i * 12, up = T + (k + 1) * 2000 + (OFF[k + 1] || 0) + (CH[k + 1] && CH[k + 1].includes(w) ? -25 : HANDS); at(on, () => ctl(3, W[w], 1)); at(up, () => ctl(3, W[w], 0)); }));
+  }
+  else if (/press SEQ/.test(q.t)) { await btn(BT.SEQ, 80); raw(Buffer.from([0x53])); await btn(BT.OCTUP, 700); await turn(3, 5); raw(Buffer.from([0x53])); await turn(3, -2); raw(Buffer.from([0x53])); await turn(4, 2); await page.waitForTimeout(400); raw(Buffer.from([0x53])); }
+  else if (/KNOB 2/.test(q.t)) { const g = process.env.SLOWHANDS && shots < 3 ? 2500 : 300; for (const [a, b, w] of [[1, 101, 150], [1, 101, g], [4, 101, 250], [1, 101, 150], [1, 101, 0]]) { ctl(1, +(process.env["E" + a] ?? a), b); await page.waitForTimeout(w); } }
   else if (/Switch the FM-1 off/.test(q.t)) { await off(); await page.evaluate(() => window.__plug(false)); await page.waitForTimeout(2500); await page.screenshot({ path: path.join(out, "off.png") }); boot(); await page.waitForTimeout(800); await page.evaluate(() => window.__plug(true)); }
   else await page.click(`.ask button:has-text("${process.env.SAY || "Yes"}")`).catch(() => {});
 }, 200);

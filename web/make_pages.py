@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """PAW's website, https://ptolemaea.github.io/paw/ (the branch gh-pages), from web/site/:
-     web/make_pages.py build/felucca.fwsc paw-1.4.2.rfm1 OUT_DIR
+     web/make_pages.py build/felucca.fwsc paw-1.4.3.rfm1 OUT_DIR
    The page, its Install button's firmware (checked against firmware.json), the demo (the .rfm1), the companion and the guide.
    --preview keeps the song form in, even without its key."""
 import hashlib
