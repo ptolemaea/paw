@@ -1,5 +1,5 @@
 /* ---- the Breaks page (firmware chop.c): a loop cut into 16 slices, sent to a USR slot with the same slices backwards */
-const BRP = { x: null, nov: null, name: "", lib: -1, marks: [], end: 0, moved: false, drag: -1, on: -1, slot: 0, ctx: null, src: [], loop: 0, dev: null, v: 0 };
+const BRP = { x: null, nov: null, name: "", marks: [], end: 0, moved: false, drag: -1, on: -1, slot: 0, ctx: null, src: [], loop: 0, dev: null, v: 0 };
 const brOk = () => tlOk() && dev.info.proto >= 16;
 const brSay = (s) => { $("bksay").textContent = s; };
 const brFail = (s) => { $("bkhint").textContent = s; };
@@ -10,17 +10,13 @@ function brCut() {                                          /* the 16 cuts, on t
   ({ marks: BRP.marks, end: BRP.end } = BRK.cut(BRP.x, $("bksnap").checked ? BRP.nov : null, at, brLen()));
   BRP.moved = false; brStop(); brPaint();
 }
-function brTake(x, name, bpm, bars, lib) {
+function brTake(x, name) {
   brStop();
-  Object.assign(BRP, { x, name, lib, nov: chopNovelty(x) });
-  const g = bpm ? { bpm, bars } : BRK.guess(x.length / SMP.RATE);
+  Object.assign(BRP, { x, name, nov: chopNovelty(x) });
+  const g = BRK.guess(x.length / SMP.RATE);
   $("bkbars").value = g.bars; $("bkbpm").value = +g.bpm.toFixed(2); $("bkat").value = 0;
-  brFail(lib >= 0 ? "Your own: any drum loop, in any format your browser plays. You can also drop it here." : `${name}: taken for ${g.bars} ${g.bars > 1 ? "bars" : "bar"} at ${g.bpm.toFixed(1)} BPM. Set the bars and the tempo if that is not it.`);
-  brCut(); brRender();
-}
-async function brLib(i) {
-  const b = BRK_LIB[i];
-  try { brTake(Float64Array.from(await chopDecode(b64dec(b.data).buffer)), b.name, b.bpm, b.bars, i); } catch (e) { brFail(`This browser could not read the break: ${e.message}`); }
+  brFail(`${name}: taken for ${g.bars} ${g.bars > 1 ? "bars" : "bar"} at ${g.bpm.toFixed(1)} BPM. Set the bars and the tempo if that is not it.`);
+  $("bkcut").hidden = false; brRender(); brCut();
 }
 async function brOpen(f) {
   if (!f) return;
@@ -28,7 +24,7 @@ async function brOpen(f) {
     const x = Float64Array.from(await chopDecode(await f.arrayBuffer()));
     if (x.length < SMP.RATE / 4) throw new Error("it is too short");
     if (x.length > SMP.RATE * 600) throw new Error("it is longer than ten minutes");
-    brTake(x, f.name.replace(/\.[^.]*$/, "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").trim().slice(0, 8).trim() || "BREAK", 0, 0, -1);
+    brTake(x, f.name.replace(/\.[^.]*$/, "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").trim().slice(0, 8).trim() || "BREAK");
   } catch (e) { brFail(`That file could not be opened: ${e.message}.`); }
 }
 /* ---- to hear it here */
@@ -92,8 +88,7 @@ $("bkcv").addEventListener("pointermove", (e) => {
 const brTracks = () => (dev && TS.st ? TS.st.tr : [0, 1, 2]).filter((k) => k !== 3);
 function brRender() {
   const on = !!dev && !!dev.dump, ok = on && brOk();
-  $("bklib").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(i === BRP.lib)));
-  $("bkold").hidden = !on || ok; $("bksend").hidden = $("bkchop").hidden = on && !ok;
+  $("bkold").hidden = !on || ok; $("bkchop").hidden = on && !ok; $("bksend").hidden = !BRP.x || (on && !ok);
   $("bkslots").replaceChildren(...[0, 1, 2].map((k) => { const s = ok && dev.smp && dev.smp.slots && dev.smp.slots[k]; return el("button", { type: "button", "aria-pressed": String(k === BRP.slot), text: `break ${k + 1}${s && s.zones ? `: ${s.name.trim()}` : ok ? ": empty" : ""}`, onclick: () => { BRP.slot = k; brRender(); } }); }));
   const t = $("bktrk"), keep = t.value; t.replaceChildren(...brTracks().map((k) => el("option", { value: k, text: String((TS.st ? tlRow(k) : k) + 1) })));
   if ([...t.options].some((o) => o.value === keep)) t.value = keep;
@@ -130,12 +125,11 @@ const brChop = (v) => tlAct(async () => {
 });
 $("bkvar").append(...Array.from({ length: 16 }, (_, i) => el("button", { type: "button", text: i ? String(i) : "as it is", onclick: () => brChop(i) })));
 ["bkc", "bkr", "bkx"].forEach((id) => { const e = $(id), o = e.parentNode.querySelector("output"); o.textContent = e.value; e.addEventListener("input", () => { o.textContent = e.value; }); e.addEventListener("change", () => { if (BRP.v && brOk()) brChop(BRP.v); }); });
-$("bklib").append(...BRK_LIB.map((b, i) => el("button", { type: "button", text: `${b.name.toLowerCase()}, ${Math.round(b.bpm)} bpm`, onclick: () => brLib(i) })));
 $("bkopen").addEventListener("click", () => $("bkfile").click());
 $("bkfile").addEventListener("change", () => { const f = $("bkfile").files[0]; $("bkfile").value = ""; brOpen(f); });
 $("bkplay").addEventListener("click", () => { if (BRP.x) brPlay(); });
 ["bkbars", "bkbpm", "bkat", "bksnap"].forEach((id) => $(id).addEventListener("change", (e) => {
-  if (id === "bkbars" && BRP.lib < 0 && BRP.x) { const d = BRP.x.length / SMP.RATE - (+$("bkat").value || 0), b = +$("bkbars").value * 240 / d; if (Math.abs(+$("bkbpm").value * d / 240 - Math.round(+$("bkbpm").value * d / 240)) < 0.02 && b >= 60 && b <= 240) $("bkbpm").value = +b.toFixed(2); }
+  if (id === "bkbars" && BRP.x) { const d = BRP.x.length / SMP.RATE - (+$("bkat").value || 0), b = +$("bkbars").value * 240 / d; if (Math.abs(+$("bkbpm").value * d / 240 - Math.round(+$("bkbpm").value * d / 240)) < 0.02 && b >= 60 && b <= 240) $("bkbpm").value = +b.toFixed(2); }
   brCut();
 }));
 { const p = $("p-breaks");
@@ -143,7 +137,6 @@ $("bkplay").addEventListener("click", () => { if (BRP.x) brPlay(); });
 window.addEventListener("resize", () => { if (tab === "breaks") brPaint(); });
 function brShow() {
   if (tab !== "breaks") { if (BRP.loop) brStop(); return; }
-  if (!BRP.x) brLib(0);
   brRender(); requestAnimationFrame(brPaint);
   if (brOk() && dev.dump && BRP.dev !== dev) { BRP.dev = dev; tlAct(async () => { if (!dev.smp) await smpInfo(); await tlTake(tlState(await tlrq([0])), true); $("bktrk").value = String(TS.st.sel === 3 ? 0 : TS.st.sel); $("bktempo").value = TS.st.end ? "break" : "song"; brRender(); }); }
   else if (brOk() && dev.dump) tlAct(async () => { await tlTake(tlState(await tlrq([0])), true); brRender(); });

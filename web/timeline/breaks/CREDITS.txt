@@ -1,5 +1,0 @@
-tape.flac, oldskool.flac, jungle.flac: "cw_amen_tape", "cw_amen_oldskool" and "cw_amen_jungle" from the "Huge Amen Break
-Loops Collection" by Dmitriy "Cyberworm" Vasilyev, http://www.rhythm-lab.com ("All offered samples royalty free."), as
-found in CHOPPAH (https://github.com/profikid/fm1-break-choppah, breaks/huge/). The first two bars of each, mono, 22.05 kHz.
-They are his versions of the Amen break (The Winstons, "Amen, Brother").
-The four breaks built into CHOPPAH itself are commercial recordings and are not used here.

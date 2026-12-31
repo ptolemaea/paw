@@ -1,6 +1,6 @@
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo/paw-logo-dark.svg"><img src="assets/logo/paw-logo-light.svg" alt="PAW" width="300"></picture></p>
 
-# PAW 1.4.1, a portable audio workstation
+# PAW 1.4.2, a portable audio workstation
 
 Song-writing firmware for the M-VAVE FM-1, by [ptolemaea](https://github.com/ptolemaea). The whole song lies on one timeline of up to eight tracks. Move, stretch and copy clips with the knobs, record straight on, chop breaks, and finish the song in the web companion. Export it as WAV, MP3, OGG or MIDI. Free and open source, GPL-3.0.
 
@@ -10,7 +10,7 @@ Song-writing firmware for the M-VAVE FM-1, by [ptolemaea](https://github.com/pto
 
 ## Install
 
-1. Download [PAW-1.4.1.zip](../../raw/main/download/PAW-1.4.1.zip) and unzip it. Open `PAW Installer.html` and `PAW Companion.html` in Chrome or Edge. There is nothing to host. New to it? Read the [user guide](download/PAW-User-Guide.pdf).
+1. Download [PAW-1.4.2.zip](../../raw/main/download/PAW-1.4.2.zip) and unzip it. Open `PAW Installer.html` and `PAW Companion.html` in Chrome or Edge. There is nothing to host. New to it? Read the [user guide](download/PAW-User-Guide.pdf).
 2. Save a backup of your FM-1 with the companion (Backup page). It works with the SLOOP you have now.
 3. Connect the FM-1 by USB and press install. To go back, install [SLOOP](https://github.com/isod89/sloop-fm1) again.
 
@@ -71,7 +71,7 @@ Sounds, effects, arpeggiator, scales, punch-in effects, mixer, samples and USB a
 
 ## Chopping breaks
 
-The companion's Breaks page cuts a drum loop into 16 slices and puts it on the FM-1. Three breaks are built in (TAPE, OLDSKOOL, JUNGLE); **open your own** takes any loop your browser can play. The FM-1 keeps three at a time, in USR1 to USR3. PRESETS has them last in the list: BREAK 1, 2 and 3.
+The companion's Breaks page cuts a drum loop into 16 slices and puts it on the FM-1. Bring your own: **open a drum loop** takes any file your browser can play. The FM-1 keeps three at a time, in USR1 to USR3. PRESETS has them last in the list: BREAK 1, 2 and 3.
 
 On a track that plays one:
 
@@ -97,6 +97,8 @@ What runs freely on an FM-1 (the LFOs, the chorus) starts from the same place in
 The companion's Lights page sets all of them, and shows the FM-1's lights as they are at that moment: which buttons and keys glow, and how brightly (8 levels); how bright a lit one is; what PLAY does while the song plays; notes and drum hits on the keys; the marks on keys 1, 5, 9 and 13; all dark after 1 to 30 minutes untouched. The FM-1 keeps them by itself once it is stopped. MENU > LIGHTS on the FM-1 has the brightness, the keys and the notes. The FM-1 has one light per key and button, without colours.
 
 ## Versions
+
+**1.4.2:** no more built-in breaks. The Breaks page opens your own drum loops, as before. A break already on your FM-1 stays there. PAW has an identity number of its own, `FM-1_7291042`, so an installer can tell it from SLOOP. The sound engine and the song are as in 1.4.1.
 
 **1.4.1:** time signatures, from 2/4 to 9/8 (one for the song): SAVE held and KNOB 3 on the FM-1, or the companion's Timeline page. SAVE + OCT+ starts a blank track, SAVE + OCT- twice a blank song. Fixed:
 
@@ -144,7 +146,6 @@ New files: `firmware/src/timeline.c` (engine), `ui_timeline.c`, `tl_store.c`, `c
 
 PAW is by [ptolemaea](https://github.com/ptolemaea), built on [SLOOP 2.8.5](https://github.com/isod89/sloop-fm1) by isod89, which is based on [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita (@kurogedelic), Hügelton Instruments. [SLOOP's README](SLOOP-README.md#credits-and-thanks) thanks everyone who worked on it.
 
-- The three built-in breaks: Dmitriy "Cyberworm" Vasilyev, [rhythm-lab.com](http://www.rhythm-lab.com), who offers them royalty free. They are his versions of the Amen break.
 - The idea of the break keys and pads: [CHOPPAH](https://github.com/profikid/fm1-break-choppah) by Laurens Profittlich. The code here is PAW's own.
 - MP3 and OGG: [LAME](https://lame.sourceforge.io), and [libvorbis and libogg](https://xiph.org) by the Xiph.Org Foundation, in the form of [wasm-media-encoders](https://github.com/arseneyr/wasm-media-encoders) by arseneyr.
 - The letters of the logo and the boot screen: [Manrope](https://github.com/sharanda/manrope) by the Manrope Project Authors (SIL OFL 1.1), drawn by `tools/gen_splash.py`.

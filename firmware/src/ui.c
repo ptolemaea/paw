@@ -4,7 +4,7 @@
  * every element remembers what it last drew and is redrawn only on change. */
 #ifndef FELUCCA_VERSION
 #if SLOOP_TIMELINE
-#define FELUCCA_VERSION "PAW 1.4.1"  /* SLOOP TIMELINE until 1.1; built on SLOOP 2.8.5 */
+#define FELUCCA_VERSION "PAW 1.4.2"  /* SLOOP TIMELINE until 1.1; built on SLOOP 2.8.5 */
 #else
 #define FELUCCA_VERSION "SLOOP 2.8.5"  /* the beat machine firmware for the FM-1 (based on Felucca) */
 #endif

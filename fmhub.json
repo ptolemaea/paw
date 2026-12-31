@@ -1,0 +1,15 @@
+{
+  "what": "A portable audio workstation for whole songs. Record clips onto one timeline of up to 200 bars and eight tracks, then move, stretch, copy and loop them. With synths, drums, your own samples and chopped drum loops, time signatures from 2/4 to 9/8 and your own colour themes. Built on SLOOP.",
+  "displayname": "PAW",
+  "author": "ptolemaea",
+  "kinds": [
+    "groove"
+  ],
+  "devices": [
+    "m-vave-fm-1"
+  ],
+  "cheat": "https://raw.githubusercontent.com/ptolemaea/paw/main/download/PAW-User-Guide.pdf",
+  "image": "assets/card.png",
+  "color": "#FF2E88",
+  "sounds": "licensed: VCSL and VSCO-2 CE by Versilian Studios, Sonic Pi samples, and a Wurlitzer EP200 by Greg Sullivan, CC0 1.0 and CC BY 3.0 (the Wurlitzer)"
+}

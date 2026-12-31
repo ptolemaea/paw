@@ -308,8 +308,8 @@ check("The update and your song", "The version on the FM-1, and the song that wa
   let clips = 0, notes = 0, first = 999;
   for (const t of s.tracks) for (const k of v.clips(t)) { clips++; first = Math.min(first, k.a); if (t !== 3) notes += v.notes(t, k.a, k.n).length; else for (let b = 0; b < k.n; b++) for (const x of v.bar(3, k.a + b).steps) for (let l = 0; l < 16; l++) notes += TLB.drum.has(x, l); }
   note(c, `${mine.version}. Your song: ${plural(s.end, "bar")}, ${plural(s.tracks.length, "track")}, ${plural(clips, "clip")}, ${plural(notes, "note")}, in ${TLP.SIGS[s.sig].join("/")}.`);
-  const right = /PAW 1\.4\.1\b/.test(mine.version);
-  if (!right) note(c, "This is not PAW 1.4.1. Install it, then run the checks again.");
+  const right = /PAW 1\.4\.2\b/.test(mine.version);
+  if (!right) note(c, "This is not PAW 1.4.2. Install it, then run the checks again.");
   if (!notes) { note(c, "The song on the FM-1 is empty, so there is nothing to compare. Open an older song in the companion and run this check again."); return right ? "part" : "fail"; }
   await tl(10, ...v14enc(first));
   const a = await yes(c, "Your song is playing on the FM-1. Does it sound the way it did before the update?"); await halt();

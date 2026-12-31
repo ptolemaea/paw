@@ -112,9 +112,7 @@ s = block("MARKUP", r("markup.html"), s, "    <!-- 2.7: LIVE, the FM-1 under the
 s = block("THEME", r("theme.html"), s, "    <footer>PAW", False)
 s = block("BREAKS", r("breaks.html"), s, '    <section class="panel" id="p-samples"', False)
 s = block("LIGHTS", r("lights.html"), s, "<!--TL-THEME-BEGIN-->", False)
-lib = [("TAPE", "tape", 140, 2), ("OLDSKOOL", "oldskool", 159.56, 2), ("JUNGLE", "jungle", 175, 2)]
-lib = "const BRK_LIB = [\n" + "".join(f'  {{ name: "{n}", bpm: {b}, bars: {k}, data: "{base64.b64encode((P / "breaks" / (f_ + ".flac")).read_bytes()).decode()}" }},\n' for n, f_, b, k in lib) + "];"
-s = block("CORE", r("core.js").replace("/*BRK-LIB*/", lib), s, "/*PROTO-END*/", False)
+s = block("CORE", r("core.js"), s, "/*PROTO-END*/", False)
 s = block("PAGE", r("page.js") + r("studio.js") + r("lights.js") + r("breaks.js") + "(() => {\n" + r("export/enc/encoder.min.js").strip() + "\n})();\n" + r("export/export.js"), s, "/* (SLOOP TIMELINE: the Theme studio is in web/timeline/studio.js) */")
 z64 = lambda n: base64.b64encode(gzip.compress((P / "export" / n).read_bytes(), 9, mtime=0)).decode()   # (unpacked when first used)
 s = block("EXPORT", "<!-- Export as: the FM-1's code (GPL-3.0-only), LAME (LGPL-2.0-or-later) and libvorbis / libogg (BSD), see LICENSING.md -->\n" +

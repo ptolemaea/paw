@@ -18,7 +18,7 @@ const send = (b) => { const h = Buffer.alloc(2); h.writeUInt16LE(b.length); host
 const off = () => new Promise((r) => { host.on("exit", r); host.stdin.end(); });
 let n = 0; const ok = (w) => { n++; console.log("  ok", w); };
 /* what the tests look at, out of the page's own scope */
-const HOOK = ["TS", "ST", "TLB", "TH2", "THEME", "tlClips", "tlNW", "tlBarOf", "stSet", "LI", "liMask", "EXP", "BRP", "BRK", "BRK_LIB", "dev", "$"].map((k) => `if (!Object.getOwnPropertyDescriptor(window, "${k}")) Object.defineProperty(window, "${k}", { get: () => ${k} });`).join("\n");
+const HOOK = ["TS", "ST", "TLB", "TH2", "THEME", "tlClips", "tlNW", "tlBarOf", "stSet", "LI", "liMask", "EXP", "BRP", "BRK", "dev", "$"].map((k) => `if (!Object.getOwnPropertyDescriptor(window, "${k}")) Object.defineProperty(window, "${k}", { get: () => ${k} });`).join("\n");
 const srv = http.createServer((q, r) => { if (q.url.length > 1) { r.statusCode = 404; r.end(); return; } r.setHeader("content-type", "text/html"); r.end(fs.readFileSync(path.join(root, "web/editor.html"), "utf8").replace("/*TL-PAGE-END*/", () => HOOK)); }).listen(0);
 const url = `http://127.0.0.1:${srv.address().port}/`;
 browser = await pw.chromium.launch({ args: ["--no-sandbox"] });
@@ -40,10 +40,12 @@ const save = async (kind) => { const [dl] = await Promise.all([page.waitForEvent
 /* a file as the browser hears it, against the WAV: the loudest 20 s, moved to fit -> how much is different (dB) */
 const far = (kind) => page.evaluate(async ([a, b]) => { const g = async (u) => { const d = Uint8Array.from(atob(u), (c) => c.charCodeAt(0)); return (await new OfflineAudioContext(2, 1, 44100).decodeAudioData(d.buffer)); }; const A = await g(a), B = await g(b), x = A.getChannelData(0), y = B.getChannelData(0); let best = 1e9, at = 0; const o = 44100, n = Math.min(200000, x.length - 2 * o);
   for (let k = -200; k < 2600; k++) { let e = 0; for (let i = o; i < o + 4000; i++) e += (x[i] - (y[i + k] || 0)) ** 2; if (e < best) { best = e; at = k; } } let e = 0, p = 0; for (let i = o; i < o + n; i++) { e += (x[i] - (y[i + at] || 0)) ** 2; p += x[i] ** 2; } return { db: 10 * Math.log10(e / p), at, sec: [A.duration, B.duration], ch: B.numberOfChannels }; }, [fs.readFileSync(path.join(out, "export.wav")).toString("base64"), fs.readFileSync(path.join(out, "export." + kind)).toString("base64")]);
+const wav = (sec, bpm) => { const sr = 44100, n = Math.round(sec * sr), b = Buffer.alloc(44 + 2 * n); b.write("RIFF", 0); b.writeUInt32LE(36 + 2 * n, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(2 * n, 40);
+  const st = 60 / bpm / 2 * sr; for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(26000 * Math.exp(-((i % st) / 2500)) * Math.sin(i * (0.02 + 0.01 * (Math.floor(i / st) % 3)))), 44 + 2 * i); return b; };
 try {
   boot(true); await page.goto(url);
   if (!process.env.SONG) {                                   /* a song: two breaks, one chopped, on a synth track and an added one */
-    await page.click('nav [data-tab="breaks"]'); await page.waitForFunction(() => BRP.x && BRP.marks.length === 16); await page.click("#connect"); await page.waitForFunction(() => !document.getElementById("bkgo").disabled, null, { timeout: 30000 });
+    await page.click('nav [data-tab="breaks"]'); await page.setInputFiles("#bkfile", { name: "Beat.wav", mimeType: "audio/wav", buffer: wav(480 / 140, 140) }); await page.waitForFunction(() => BRP.x && BRP.marks.length === 16); await page.click("#connect"); await page.waitForFunction(() => !document.getElementById("bkgo").disabled, null, { timeout: 30000 });
     await page.click("#bkgo"); await say("On the FM-1, track 1, from bar 1"); await page.locator("#bkvar button").nth(6).click(); await page.waitForTimeout(500); await page.click('nav [data-tab="timeline"]');
   } else await page.click("#connect");
   let s = await until((q) => q.end > 0 && q.clips && q.clips.length, "song", 30000); await page.waitForTimeout(500); const bpm = await page.evaluate(() => dev.dump.g[0]);

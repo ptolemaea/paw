@@ -51,8 +51,9 @@ On Linux x86-64 the toolchain runs natively and Docker is not needed.
 `JIELI_TOOLCHAIN` and `AC79_SDK` override the default locations
 (`~/.jieli/toolchain`, `~/fw-AC79_AIoT_SDK`).
 
-`./build.sh --release 0.9-beta` makes a release build: the package identity becomes
-`FM-1_909` and the version string `0.9-BETA`; the package is `build/felucca-0.9-beta.fwsc`.
+The version is in one place, `FELUCCA_VERSION` in `firmware/src/ui.c`. The package identity is PAW's own number and
+follows it: `FM-1_729` (P, A, W on a phone's keys), then the version: major, two digits of minor, one of patch. PAW 1.4.2 is `FM-1_7291042`.
+The update loader is Felucca's, unchanged, and answers `ota-FM-1_900`, so any installer of the family can resume an update.
 
 Build options (environment, `0` or `1`; defaults in `firmware/src/felucca.c`):
 

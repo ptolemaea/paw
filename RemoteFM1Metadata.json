@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Quixotic7/RemoteFM1FW/main/docs/RemoteFM1Metadata.schema.json",
+  "schema": 1,
+  "target": "paw-1.4.2",
+  "card": {
+    "tag": "Write whole songs on one timeline",
+    "what": "A portable audio workstation for whole songs. Record clips onto one timeline of up to 200 bars and eight tracks, then move, stretch, copy and loop them. With synths, drums, your own samples and chopped drum loops, time signatures from 2/4 to 9/8 and your own colour themes. Built on SLOOP. The companion, a page for your computer, edits the song and exports it as WAV, MP3, OGG or MIDI.",
+    "category": "Groovebox",
+    "site": "https://github.com/ptolemaea/paw",
+    "port": "Felucca",
+    "image": "assets/card.png"
+  },
+  "skin": {
+    "theme": {
+      "body": "#1A0A12",
+      "key": "#33121F",
+      "knob": "#FFD9E8",
+      "led": "#FF2E88",
+      "bezel": "#000000"
+    }
+  }
+}

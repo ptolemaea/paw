@@ -18,7 +18,7 @@ const send = (b) => { const h = Buffer.alloc(2); h.writeUInt16LE(b.length); host
 const off = () => new Promise((r) => { host.on("exit", r); host.stdin.end(); });
 let n = 0; const ok = (w) => { n++; console.log("  ok", w); };
 /* what the tests look at, out of the page's own scope */
-const HOOK = ["TS", "ST", "TLB", "TH2", "THEME", "tlClips", "tlNW", "tlBarOf", "stSet", "LI", "liMask", "BRP", "BRK", "BRK_LIB", "dev", "$"].map((k) => `if (!Object.getOwnPropertyDescriptor(window, "${k}")) Object.defineProperty(window, "${k}", { get: () => ${k} });`).join("\n");
+const HOOK = ["TS", "ST", "TLB", "TH2", "THEME", "tlClips", "tlNW", "tlBarOf", "stSet", "LI", "liMask", "BRP", "BRK", "dev", "$"].map((k) => `if (!Object.getOwnPropertyDescriptor(window, "${k}")) Object.defineProperty(window, "${k}", { get: () => ${k} });`).join("\n");
 const srv = http.createServer((q, r) => { if (q.url.length > 1) { r.statusCode = 404; r.end(); return; } r.setHeader("content-type", "text/html"); r.end(fs.readFileSync(path.join(root, "web/editor.html"), "utf8").replace("/*TL-PAGE-END*/", () => HOOK)); }).listen(0);
 const url = `http://127.0.0.1:${srv.address().port}/`;
 browser = await pw.chromium.launch({ args: ["--no-sandbox"] });
@@ -41,10 +41,10 @@ const wav = (sec, bpm) => { const sr = 44100, n = Math.round(sec * sr), b = Buff
   const st = 60 / bpm / 2 * sr; for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(26000 * Math.exp(-((i % st) / 2500)) * Math.sin(i * (0.02 + 0.01 * (Math.floor(i / st) % 3)))), 44 + 2 * i); return b; };
 const say = (re, ms = 40000) => page.waitForFunction((r) => new RegExp(r).test(document.getElementById("bksay").textContent), re, { timeout: ms });
 try {
-  boot(true); await page.goto(url); await page.click('nav [data-tab="breaks"]'); await page.waitForFunction(() => BRP.x && BRP.marks.length === 16);
-  assert.equal(await page.locator("#bklib button").count(), 3); ok("three breaks built in, no more");
-  const x = await page.evaluate(() => [0, 1, 2].map((i) => i)); for (const i of x) { await page.locator("#bklib button").nth(i).click(); await page.waitForFunction((k) => BRP.lib === k, i); const m = await page.evaluate(() => ({ m: BRP.marks, e: BRP.end, n: BRP.x.length, b: +$("bkbpm").value })); assert(m.m.every((v, k) => !k || v > m.m[k - 1] + 1000) && m.e <= m.n && Math.abs((m.e - m.m[0]) / 22050 - 480 / m.b) < 0.01); } ok("each opens, cut into 16");
-  await page.locator("#bklib button").nth(0).click(); await page.waitForFunction(() => BRP.lib === 0); await shot("web-breaks-off.png"); assert(await page.isDisabled("#bkgo"));
+  boot(true); await page.goto(url); await page.click('nav [data-tab="breaks"]'); await page.waitForTimeout(300); assert.deepEqual(await page.evaluate(() => [BRP.x, $("bkcut").hidden, $("bksend").hidden]), [null, true, true]); await shot("web-breaks-empty.png"); ok("no break of its own: it waits for yours");
+  await page.setInputFiles("#bkfile", { name: "Beat.wav", mimeType: "audio/wav", buffer: wav(480 / 140, 140) }); await page.waitForFunction(() => BRP.x && BRP.marks.length === 16 && document.getElementById("bkcv").width > 100);
+  { const m = await page.evaluate(() => ({ m: BRP.marks, e: BRP.end, n: BRP.x.length, b: +$("bkbpm").value })); assert(m.m.every((v, k) => !k || v > m.m[k - 1] + 1000) && m.e <= m.n && Math.abs(m.b - 140) < 0.2); } ok("your loop opens, cut into 16");
+  await shot("web-breaks-off.png"); assert(await page.isDisabled("#bkgo"));
   const bx = await page.locator("#bkcv").boundingBox(), was = await page.evaluate(() => BRP.marks[4]), sx = await page.evaluate(() => { const a = BRP.marks[0], w = BRP.end - a, p = w * 0.02; return (BRP.marks[4] - a + p) / (w + 2 * p); });
   await drag([bx.x + sx * bx.width, bx.y + 80], [bx.x + sx * bx.width + 9, bx.y + 80]); assert((await page.evaluate(() => BRP.marks[4])) > was + 100); ok("a cut dragged"); await page.uncheck("#bksnap"); await page.check("#bksnap"); assert.equal(await page.evaluate(() => BRP.marks[4]), was);
   await page.click("#connect"); await page.waitForFunction(() => !document.getElementById("bkgo").disabled, null, { timeout: 30000 }); assert.equal(await page.inputValue("#bktempo"), "song");
