@@ -11,11 +11,12 @@ const p = (t) => { const e = document.createElement("p"); e.textContent = t; ret
 const list = (a) => { const e = document.createElement("ul"); e.append(...a.map((t) => { const l = document.createElement("li"); l.textContent = t; return l; })); return e; };
 const log = (t) => { $("dl").textContent += t + "\n"; };
 
-function show(title, body, { go, does, link, bar = false, close = "Close", details = false } = {}) {
+function show(title, body, { go, does, link, tip = false, bar = false, close = "Close", details = false } = {}) {
   $("dt").textContent = title;
   $("db").replaceChildren(...body);
   $("do").hidden = !go; $("do").textContent = go || ""; run = does || null;
   $("da").hidden = !link; if (link) { $("da").textContent = link[0]; $("da").href = link[1]; }
+  $("tip").hidden = !tip;
   $("dp").hidden = !bar; $("dx").hidden = busy; $("dx").textContent = close; $("dd").hidden = !details;
 }
 
@@ -67,8 +68,8 @@ async function install() {
   } catch (e) { bad = e; log(String(e && e.stack || e)); }
   busy = false;
   if (!bad) {
-    show("Done. PAW is on your FM-1", [p("You should see an empty timeline. Press REC and play to start a song, or open the companion to work on the big screen.")],
-      { link: ["Read the guide", "PAW-User-Guide.pdf"] });
+    show("Done. PAW is on your FM-1", [p("You should see an empty timeline. Press REC and play to start a song, or open the companion to work on the big screen."), p("PAW is free. If you like it, you can leave a tip.")],
+      { tip: true, link: ["Read the guide", "PAW-User-Guide.pdf"] });
   } else {
     const [t, m] = PROBLEMS[bad.code] || ["Something went wrong", "Unplug the cable, plug it back in and try again."];
     show(t, [p(m)], { go: "Try again", does: install, details: true });
